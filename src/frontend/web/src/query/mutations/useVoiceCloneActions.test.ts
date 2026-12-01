@@ -152,6 +152,64 @@ describe("voice clone library writes", () => {
     ).toEqual(["source-ref", "catalog-ref"]);
   });
 
+  it("keeps the server reference when renaming a clone that has one", async () => {
+    const reference = {
+      file_ref: "reference-ref",
+      filename: "reference.wav",
+      logical_path: "reference.wav",
+      role: "engine_reference",
+      media_type: "audio/wav",
+      size_bytes: 9,
+      sha256: "reference-hash",
+      ordinal: 3,
+      url: "/v1/content/files/reference-ref",
+    };
+    const withReference = { ...clone, files: [...clone.files!, reference] };
+    const withReferenceDescriptor = {
+      ...descriptor,
+      files: [
+        ...descriptor.files,
+        { path: "reference.wav", role: "engine_reference" },
+      ],
+    };
+    api.get.mockResolvedValueOnce({
+      data: {
+        revision_sha256: withReference.revision_sha256,
+        relative_locator: "voices/original-folder",
+        metadata: withReferenceDescriptor,
+      },
+    });
+    api.stream.mockImplementation(
+      async ({ path }: { path: { file_ref: string } }) => ({
+        data: new Blob([
+          {
+            "source-ref": "original",
+            "catalog-ref": "catalog",
+            "reference-ref": "reference",
+          }[path.file_ref] ?? "",
+        ]),
+      }),
+    );
+
+    await renameSavedVoiceClone(testApiClient, {
+      clone: withReference,
+      name: "Renamed voice",
+      operationId: "rename-reference",
+    });
+
+    const { body } = api.save.mock.calls[0][0];
+    expect(JSON.parse(body.descriptor_json)).toEqual({
+      ...withReferenceDescriptor,
+      name: "Renamed voice",
+    });
+    expect(JSON.parse(body.companion_paths_json)).toEqual([
+      "original.wav",
+      "voice.bin",
+      "reference.wav",
+    ]);
+    expect(await body.files[2].text()).toBe("reference");
+  });
+
   it("renames an imported encoded-only clone without adding a recording or changing provenance", async () => {
     const importedClone = {
       ...clone,

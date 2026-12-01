@@ -3,14 +3,18 @@ import { useCallback, useEffect, useRef } from "react";
 import { createLogger } from "@/lib/logger";
 import { emitSpeechPcm } from "@/lib/speech/speech-pcm-tap";
 
-const FINALIZED_SAMPLE_RATE = 24000;
+/** The rate of a chunk that names none: Gemini's, the first finalized voice's. */
+const DEFAULT_FINALIZED_SAMPLE_RATE = 24000;
+const PCM_OUTPUT_FORMAT = /^pcm_([1-9][0-9]{3,5})$/;
 const FIRST_BUFFER_START_LEAD_SEC = 0.08;
 const NEXT_BUFFER_START_LEAD_SEC = 0.02;
 
 type AudioEndedReason = "natural" | "error";
 
-// Plays the PCM a finalized provider (Gemini) pushes over the chat stream; the
-// caller attaches the run's provider to these events.
+// Plays the PCM a finalized provider (Gemini or audio.cpp, including Pocket
+// spoken by the owner's audio.cpp server) pushes over the chat stream, each
+// chunk at the rate its `output_format` names; the caller attaches the run's
+// provider to these events.
 type UseFinalizedTtsRuntimeOptions = {
   onAudioStarted?: (event: {
     runId: string;
@@ -26,13 +30,17 @@ type UseFinalizedTtsRuntimeOptions = {
   onWarning?: (runId: string, reason: string, message: string) => void;
 };
 
+/** A provider whose audio the server pushes over the chat stream. */
+export type FinalizedTtsProvider = "gemini" | "audiocpp";
+
 type ActiveFinalizedRuntime = {
   runId: string;
+  provider: FinalizedTtsProvider;
   audioContext: AudioContext | null;
   gainNode: GainNode | null;
   sources: Set<AudioBufferSourceNode>;
-  /** Samples on the run clock: the audio and any gap silence before a late chunk. */
-  totalSamples: number;
+  /** Seconds on the run clock: the audio and any gap silence before a late chunk. */
+  totalSeconds: number;
   durationResolved: boolean;
   closed: boolean;
   ended: boolean;
@@ -44,9 +52,15 @@ type ActiveFinalizedRuntime = {
   pendingPcm: PendingFinalizedChunk[];
   pendingFinish: boolean;
   nextStartTime: number;
+  /** A byte of a sample split across two chunks, held for the next one. */
+  carryByte: number | null;
 };
 
-type PendingFinalizedChunk = { pcm: Int16Array; partText: string | null };
+type PendingFinalizedChunk = {
+  pcm: Int16Array;
+  sampleRate: number;
+  partText: string | null;
+};
 
 export type FinalizedTtsAudioPayload = {
   run_id?: string | null;
@@ -74,14 +88,41 @@ function asSpeechAudioWindow(): SpeechAudioWindow | null {
   return window as SpeechAudioWindow;
 }
 
-export function decodeBase64Pcm16(audioBase64: string): Int16Array {
+/** The sample rate an `output_format` such as `pcm_44100` names, or 24 kHz. */
+export function finalizedSampleRate(outputFormat: unknown): number {
+  const match =
+    typeof outputFormat === "string"
+      ? PCM_OUTPUT_FORMAT.exec(outputFormat)
+      : null;
+  return match ? Number(match[1]) : DEFAULT_FINALIZED_SAMPLE_RATE;
+}
+
+/**
+ * Little-endian 16-bit PCM from base64, whatever the platform's byte order.
+ * `carry` is a byte left over from the previous chunk; the result's `carry` is
+ * the odd byte this chunk leaves for the next one.
+ */
+export function decodeBase64Pcm16(
+  audioBase64: string,
+  carry: number | null = null,
+): { pcm: Int16Array; carry: number | null } {
   const binary = atob(audioBase64);
-  const buffer = new ArrayBuffer(binary.length);
-  const bytes = new Uint8Array(buffer);
+  const offset = carry === null ? 0 : 1;
+  const bytes = new Uint8Array(binary.length + offset);
+  if (carry !== null) bytes[0] = carry;
   for (let index = 0; index < binary.length; index += 1) {
-    bytes[index] = binary.charCodeAt(index);
+    bytes[index + offset] = binary.charCodeAt(index);
   }
-  return new Int16Array(buffer);
+  const sampleCount = Math.floor(bytes.length / 2);
+  const view = new DataView(bytes.buffer);
+  const pcm = new Int16Array(sampleCount);
+  for (let index = 0; index < sampleCount; index += 1) {
+    pcm[index] = view.getInt16(index * 2, true);
+  }
+  return {
+    pcm,
+    carry: bytes.length % 2 === 1 ? bytes[bytes.length - 1]! : null,
+  };
 }
 
 export function convertPcm16ToFloat32(
@@ -123,13 +164,17 @@ async function createAudioResources(): Promise<{
   return { audioContext, gainNode };
 }
 
-function createRuntime(runId: string): ActiveFinalizedRuntime {
+function createRuntime(
+  runId: string,
+  provider: FinalizedTtsProvider,
+): ActiveFinalizedRuntime {
   return {
     runId,
+    provider,
     audioContext: null,
     gainNode: null,
     sources: new Set(),
-    totalSamples: 0,
+    totalSeconds: 0,
     durationResolved: false,
     closed: false,
     ended: false,
@@ -140,6 +185,7 @@ function createRuntime(runId: string): ActiveFinalizedRuntime {
     pendingPcm: [],
     pendingFinish: false,
     nextStartTime: 0,
+    carryByte: null,
   };
 }
 
@@ -153,11 +199,11 @@ export function useFinalizedTtsRuntime(options: UseFinalizedTtsRuntimeOptions) {
   const emitDurationResolved = useCallback(
     (runtime: ActiveFinalizedRuntime) => {
       if (runtime.durationResolved) return;
-      if (runtime.totalSamples <= 0) return;
+      if (runtime.totalSeconds <= 0) return;
       runtime.durationResolved = true;
       optionsRef.current.onAudioDurationResolved?.({
         runId: runtime.runId,
-        audioDurationSec: runtime.totalSamples / FINALIZED_SAMPLE_RATE,
+        audioDurationSec: runtime.totalSeconds,
       });
     },
     [],
@@ -247,7 +293,7 @@ export function useFinalizedTtsRuntime(options: UseFinalizedTtsRuntimeOptions) {
   const scheduleAudioChunk = useCallback(
     (
       runtime: ActiveFinalizedRuntime,
-      { pcm, partText }: PendingFinalizedChunk,
+      { pcm, sampleRate, partText }: PendingFinalizedChunk,
     ): boolean => {
       const audioContext = runtime.audioContext;
       const gainNode = runtime.gainNode;
@@ -263,24 +309,27 @@ export function useFinalizedTtsRuntime(options: UseFinalizedTtsRuntimeOptions) {
 
       const hadAudio = runtime.sawAudio;
       runtime.sawAudio = true;
-      runtime.totalSamples += pcm.length;
+      runtime.totalSeconds += pcm.length / sampleRate;
       if (!hadAudio) {
         loggerRef.current.info(
           "Audio",
           "Received first finalized audio chunk",
           {
             runId: runtime.runId,
+            provider: runtime.provider,
             samples: pcm.length,
+            sampleRate,
           },
         );
       }
 
       try {
         const samples = convertPcm16ToFloat32(pcm);
+        // The buffer keeps the speech's own rate; Web Audio resamples on playback.
         const audioBuffer = audioContext.createBuffer(
           1,
           samples.length,
-          FINALIZED_SAMPLE_RATE,
+          sampleRate,
         );
         audioBuffer.copyToChannel(samples, 0);
 
@@ -304,20 +353,20 @@ export function useFinalizedTtsRuntime(options: UseFinalizedTtsRuntimeOptions) {
         // A part's text goes with its first audio, after any gap before it.
         // The gap counts toward the reported length, so the run's duration
         // stays on the same clock as its plan and talking hands.
-        const gapSamples = Math.round(gapSec * FINALIZED_SAMPLE_RATE);
+        const gapSamples = Math.round(gapSec * sampleRate);
         if (gapSamples > 0) {
-          runtime.totalSamples += gapSamples;
+          runtime.totalSeconds += gapSamples / sampleRate;
           emitSpeechPcm({
             runId: runtime.runId,
-            provider: "gemini",
-            sampleRate: FINALIZED_SAMPLE_RATE,
+            provider: runtime.provider,
+            sampleRate,
             pcm: new Float32Array(gapSamples),
           });
         }
         emitSpeechPcm({
           runId: runtime.runId,
-          provider: "gemini",
-          sampleRate: FINALIZED_SAMPLE_RATE,
+          provider: runtime.provider,
+          sampleRate,
           pcm,
           ...(partText ? { partText } : {}),
         });
@@ -385,7 +434,10 @@ export function useFinalizedTtsRuntime(options: UseFinalizedTtsRuntimeOptions) {
   );
 
   const ensureRuntime = useCallback(
-    (runId: string): ActiveFinalizedRuntime | null => {
+    (
+      runId: string,
+      provider: FinalizedTtsProvider = "gemini",
+    ): ActiveFinalizedRuntime | null => {
       if (!runId) return null;
       const current = activeRuntimeRef.current;
       if (current?.runId === runId && !current.closed) {
@@ -394,7 +446,7 @@ export function useFinalizedTtsRuntime(options: UseFinalizedTtsRuntimeOptions) {
       if (current) {
         void closeRuntime(current);
       }
-      const runtime = createRuntime(runId);
+      const runtime = createRuntime(runId, provider);
       activeRuntimeRef.current = runtime;
       return runtime;
     },
@@ -451,25 +503,33 @@ export function useFinalizedTtsRuntime(options: UseFinalizedTtsRuntimeOptions) {
   );
 
   const prepareRun = useCallback(
-    (runId: string) => {
-      const runtime = ensureRuntime(runId);
+    (runId: string, provider: FinalizedTtsProvider = "gemini") => {
+      const runtime = ensureRuntime(runId, provider);
       if (!runtime || runtime.closed) return;
       void startAudioResources(runtime);
     },
     [ensureRuntime, startAudioResources],
   );
 
+  // Each entry point names the run's provider, so a run it starts is tagged right.
   const acceptAudioChunk = useCallback(
-    (runId: string, payload: FinalizedTtsAudioPayload) => {
+    (
+      runId: string,
+      payload: FinalizedTtsAudioPayload,
+      provider: FinalizedTtsProvider = "gemini",
+    ) => {
       const audioBase64 =
         typeof payload.audio_base64 === "string" ? payload.audio_base64 : "";
       if (!runId || !audioBase64) return;
-      const runtime = ensureRuntime(runId);
+      const runtime = ensureRuntime(runId, provider);
       if (!runtime || runtime.closed) return;
 
       try {
+        const decoded = decodeBase64Pcm16(audioBase64, runtime.carryByte);
+        runtime.carryByte = decoded.carry;
         runtime.pendingPcm.push({
-          pcm: decodeBase64Pcm16(audioBase64),
+          pcm: decoded.pcm,
+          sampleRate: finalizedSampleRate(payload.output_format),
           partText:
             typeof payload.part_text === "string" && payload.part_text.trim()
               ? payload.part_text
@@ -499,8 +559,8 @@ export function useFinalizedTtsRuntime(options: UseFinalizedTtsRuntimeOptions) {
   );
 
   const finishPushedStream = useCallback(
-    (runId: string) => {
-      const runtime = ensureRuntime(runId);
+    (runId: string, provider: FinalizedTtsProvider = "gemini") => {
+      const runtime = ensureRuntime(runId, provider);
       if (!runtime || runtime.closed) return;
       runtime.pendingFinish = true;
       if (
@@ -516,8 +576,12 @@ export function useFinalizedTtsRuntime(options: UseFinalizedTtsRuntimeOptions) {
   );
 
   const failPushedStream = useCallback(
-    (runId: string, payload: FinalizedTtsErrorPayload | string) => {
-      const runtime = ensureRuntime(runId);
+    (
+      runId: string,
+      payload: FinalizedTtsErrorPayload | string,
+      provider: FinalizedTtsProvider = "gemini",
+    ) => {
+      const runtime = ensureRuntime(runId, provider);
       if (!runtime || runtime.closed) return;
       const message =
         typeof payload === "string"
@@ -525,7 +589,14 @@ export function useFinalizedTtsRuntime(options: UseFinalizedTtsRuntimeOptions) {
           : typeof payload.error === "string" && payload.error.trim()
             ? payload.error.trim()
             : "Text-to-speech failed for this response.";
-      handleRuntimeFailure(runtime, "finalized_error", message);
+      // A coded failure keeps its code, so the reply's warning words it.
+      const code =
+        typeof payload !== "string" &&
+        typeof payload.code === "string" &&
+        payload.code.trim()
+          ? payload.code.trim()
+          : "finalized_error";
+      handleRuntimeFailure(runtime, code, message);
     },
     [ensureRuntime, handleRuntimeFailure],
   );

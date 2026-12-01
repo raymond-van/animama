@@ -237,5 +237,28 @@
     "rate_limited",
     "timeout",
     "unreachable"
+  ],
+  "audiocpp": [
+    "audiocpp_busy",
+    "audiocpp_insufficient_memory",
+    "audiocpp_model_failed",
+    "audiocpp_model_missing",
+    "audiocpp_model_not_chosen",
+    "audiocpp_no_pocket_model",
+    "audiocpp_pocket_model_missing",
+    "audiocpp_pocket_model_not_chosen",
+    "audiocpp_server_not_local",
+    "audiocpp_server_not_set",
+    "audiocpp_server_unreachable",
+    "audiocpp_stream_failed",
+    "audiocpp_stream_setup_failed",
+    "audiocpp_unauthorized",
+    "audiocpp_unsupported_server",
+    "audiocpp_voice_missing",
+    "invalid_base_url",
+    "invalid_model_id",
+    "pocket_server_stream_failed",
+    "pocket_server_stream_setup_failed",
+    "pocket_voice_not_on_server"
   ]
 }

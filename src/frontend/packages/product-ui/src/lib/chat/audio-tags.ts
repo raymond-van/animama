@@ -336,6 +336,15 @@ export function hideSpeechTags(text: string): string {
 }
 
 /**
+ * Prepares speech for a voice that performs no tags (audio.cpp), as the
+ * backend prepares the text it sends: every tag is dropped, and no bracket
+ * character remains, so no tag is spoken as words.
+ */
+export function createTaglessSpeechText(): (text: string) => string {
+  return createSpeechText(() => null);
+}
+
+/**
  * Prepares one reply's speech for a tag-capable voice, a chunk at a time.
  *
  * Accepted tags are respelled for the provider, and everything else that reads
@@ -372,6 +381,13 @@ export function createProviderSpeechText(
     return label;
   };
 
+  return createSpeechText(accepted);
+}
+
+/** Speech text with each tag replaced by its `accepted` spelling or dropped, and no stray bracket. */
+function createSpeechText(
+  accepted: (tag: AudioTagMatch) => string | null,
+): (text: string) => string {
   return (text) => {
     let prepared = "";
     let afterSquareTag = false;

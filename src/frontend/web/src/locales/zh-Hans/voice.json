@@ -1,4 +1,68 @@
 {
+  "audiocpp": {
+    "clones": {
+      "fileTooLarge": "语音参考太大。请使用更短的录音。",
+      "silent": "录音中没有声音。",
+      "transcriptTooLong": "转写文本太长。请控制在 8 KB 以内。",
+      "unreadable": "此浏览器无法读取该录音。请使用 WAV、MP3 或 Ogg 文件。"
+    },
+    "models": {
+      "choosePerAnima": "请在每个 Anima 的“语音”部分为其选择模型和语音。",
+      "empty": "该服务器没有文字转语音模型。请在其配置中添加一个。",
+      "followsTone": "会跟随回复的语气",
+      "languages": "语言：{{languages}}",
+      "licence": {
+        "conditional": "{{name}}：可有条件地商用",
+        "no": "{{name}}：不可商用",
+        "unclear": "{{name}}：是否可商用尚不明确",
+        "yes": "{{name}}：可商用"
+      },
+      "memory": "在 M5 Mac 上约占 {{gb}} GB 内存",
+      "speaksWhenDone": "每句准备好后再说出",
+      "streams": "流式输出",
+      "title": "此服务器上的模型"
+    },
+    "pocket": {
+      "choose": "选择模型",
+      "model": "PocketTTS 模型",
+      "saved": "已保存 PocketTTS 模型。",
+      "speaksWith": "PocketTTS 通过此服务器上的 {{model}} 说话。",
+      "title": "PocketTTS",
+      "voices": "请在服务器上安装 Animama 的 PocketTTS 语音，使其听起来一样。服务器上没有的语音会在浏览器中说话。"
+    },
+    "server": {
+      "address": "服务器地址",
+      "addressHelp": "这台电脑上的 audio.cpp 服务器：localhost 或环回地址，在 Docker 中则使用 host.docker.internal。",
+      "connected": "已连接。",
+      "connectedVersion": "已连接到 audio.cpp {{version}}。",
+      "description": "Animama 可以使用你在这台电脑上运行的 audio.cpp 服务器说话。它不会启动或下载服务器。",
+      "forget": "移除服务器",
+      "forgotten": "已移除 audio.cpp 服务器。",
+      "guide": "运行方法",
+      "loadFailed": "无法加载 audio.cpp 设置。",
+      "notAnswering": "服务器没有响应。",
+      "noTokenWarning": "此服务器不要求令牌，因此这台电脑上的任何程序或网页都可以使用它。指南中介绍了如何要求令牌。",
+      "opensInBrowser": "（在浏览器中打开）",
+      "saved": "已保存 audio.cpp 服务器。"
+    },
+    "token": {
+      "configured": "已为此地址保存令牌。",
+      "encrypted": "仅用于构建时要求令牌的服务器。在这台电脑上加密存储，并且只发送到此地址。",
+      "label": "令牌",
+      "noOrigin": "已保存的令牌没有对应的地址，因此不会发送。请重新输入。",
+      "noOriginEnv": "已设置令牌但未设置 {{origin}}，因此不会发送。",
+      "notRemoved": "无法移除令牌。",
+      "notRemovedReason": "无法移除令牌：{{reason}}",
+      "notSet": "未保存令牌。",
+      "notSetEnv": "未设置令牌。如需使用，请为后端设置 {{key}} 和 {{origin}}。",
+      "notStored": "地址已保存，但令牌未能保存。",
+      "notStoredReason": "地址已保存，但令牌未能保存：{{reason}}",
+      "otherAddress": "已保存的令牌属于另一个地址，因此不会发送到这里。请重新输入。",
+      "otherAddressEnv": "{{origin}} 指定的是另一个地址，因此令牌不会发送到这里。",
+      "remove": "移除令牌",
+      "replacePlaceholder": "已保存；输入新令牌即可替换"
+    }
+  },
   "cloning": {
     "changeFailed": "语音克隆模型的更改未完成。请稍后重试。",
     "checking": "正在检查语音克隆…",
@@ -192,6 +256,9 @@
       "browserLanguages": "<link>支持大多数语言。</link>"
     },
     "tts": {
+      "audiocpp": {
+        "description": "来自你在这台电脑上运行的 audio.cpp 服务器的语音。"
+      },
       "audioWorkletUnsupported": "此浏览器不支持 AudioWorklet。",
       "browser": {
         "description": "通过 Web Speech API 进行的浏览器语音合成。",

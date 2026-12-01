@@ -25,24 +25,29 @@ from uuid import uuid4
 import httpx
 import pytest
 from fastapi import FastAPI
-from sqlalchemy import select
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from animama.adapters.repositories.sqlalchemy.audiocpp_settings_repo import SQLAlchemyAudiocppSettingsRepository
 from animama.app.model_clients import (
     ModelClientModeration,
     ModelClientProviderError,
     StaticModelClientRegistry,
 )
 from animama.app.model_clients.credential_store import GEMINI_CREDENTIAL_ENV
+from animama.domain.audiocpp import AudiocppServerSettings
 from animama.domain.emotions import normalize_emotional_state
 from animama.domain.request_principal import RequestPrincipal
-from animama.orm import ORMAnima, ORMChat
+from animama.orm import ORMAnima, ORMAudiocppServerSettings, ORMChat
+from animama.orm.settings import ORMAnimaSettings
 from animama.product_http.ports import install_product_ports
-from animama.server import elevenlabs_service
+from animama.server import audiocpp as audiocpp_composition, elevenlabs_service
+from animama.server.audiocpp_tts_service import reset_audiocpp_formats
 from animama.server.config import settings
 from animama.server.deps import get_current_principal
 from animama.server.product_ports import LocalProductPorts
 from animama.server.routers import router as api_router
+from tests.audiocpp_support import POCKET, QWEN3_CUSTOMVOICE, FakeAudiocppServer
 from tests.chat_turn_support import (
     REVISION,
     STORED_MOOD,
@@ -196,6 +201,84 @@ async def test_finalized_speech_streams_audio_with_the_stored_mood(world: ChatWo
         [{"type": "text", "text": "Hello there.", "annotations": style}],
         [{"type": "text", "text": "The kettle is on.", "annotations": style}],
     ]
+
+
+AUDIOCPP_FINALIZED = {"tts": {"enabled": True, "provider": "audiocpp"}}
+
+
+async def test_audiocpp_speech_streams_at_the_models_own_rate(world: ChatWorld) -> None:
+    # A 44.1 kHz model, with very short audio so the transcript stays readable.
+    fake = FakeAudiocppServer(models=[QWEN3_CUSTOMVOICE], formats={"qwen3": (44_100, 1)}, seconds=0.01)
+    world.app.state.audiocpp_enabled = True
+    world.app.state.audiocpp_transport = fake.transport()
+    audiocpp_composition.reset_discovery_cache()
+    reset_audiocpp_formats()
+    voice = {"model_id": "qwen3", "voice": {"kind": "builtin", "id": "ryan"}}
+    async with world.factory() as session:
+        await SQLAlchemyAudiocppSettingsRepository(session).save(
+            AudiocppServerSettings(base_url="http://127.0.0.1:8080")
+        )
+        await session.execute(
+            update(ORMAnimaSettings)
+            .where(ORMAnimaSettings.anima_id == world.anima_id)
+            .values(preferences={"speech": {"audiocpp": voice}})
+        )
+        await session.commit()
+    try:
+        world.model.replies.append(structured("Hello there. The kettle is on.", tone="joy", intensity=3))
+        assert_golden("tts-audiocpp", await world.turn("tts-audiocpp", dispatch_options=AUDIOCPP_FINALIZED), world)
+        bodies = fake.bodies()
+        # Each sentence as written, with the confirmed model's style sentence and the Anima's voice.
+        assert [body["input"] for body in bodies] == ["Hello there.", "The kettle is on."]
+        assert {(body["options"]["voice_id"], body["options"]["instruct"]) for body in bodies} == {
+            ("ryan", "Speak in a happy tone.")
+        }
+        # The first segment teaches the model's format as a WAV; the next one streams.
+        assert "stream_format" not in bodies[0] and bodies[1]["stream_format"] == "sse"
+    finally:
+        async with world.factory() as session:
+            await session.execute(delete(ORMAudiocppServerSettings))
+            await session.commit()
+        audiocpp_composition.reset_discovery_cache()
+        reset_audiocpp_formats()
+
+
+POCKET_SERVER = {
+    "tts": {
+        "enabled": True,
+        "provider": "pocket_tts",
+        "transport": "server",
+        "pocket_voice": {"kind": "builtin", "id": "eve"},
+        "finalized_chunking": "sentence",
+    }
+}
+
+
+async def test_pocket_through_the_owners_server_streams_the_text_it_speaks(world: ChatWorld) -> None:
+    fake = FakeAudiocppServer(models=[POCKET], seconds=0.01)
+    world.app.state.audiocpp_enabled = True
+    world.app.state.audiocpp_transport = fake.transport()
+    audiocpp_composition.reset_discovery_cache()
+    reset_audiocpp_formats()
+    async with world.factory() as session:
+        await SQLAlchemyAudiocppSettingsRepository(session).save(
+            AudiocppServerSettings(base_url="http://127.0.0.1:8080")
+        )
+        await session.commit()
+    try:
+        world.model.replies.append(structured("Hello there. I have 2 cats.", tone="joy", intensity=3))
+        assert_golden("tts-pocket-server", await world.turn("tts-pocket-server", dispatch_options=POCKET_SERVER), world)
+        bodies = fake.bodies()
+        # Each sentence spelled out as the browser engine would speak it, in the voice the browser named.
+        assert [body["input"] for body in bodies] == ["Hello there.", "I have two cats."]
+        assert {(body["model"], body["voice"]) for body in bodies} == {("pocket", "eve")}
+        assert all("options" not in body for body in bodies)
+    finally:
+        async with world.factory() as session:
+            await session.execute(delete(ORMAudiocppServerSettings))
+            await session.commit()
+        audiocpp_composition.reset_discovery_cache()
+        reset_audiocpp_formats()
 
 
 async def test_flagged_moderation_adds_the_crisis_card(world: ChatWorld) -> None:

@@ -176,6 +176,8 @@
     "pocketVoiceUnavailable": "Pocket voice unavailable",
     "unavailable": "Text-to-speech unavailable",
     "warnings": {
+      "audiocppMissingAnima": "audio.cpp speech requires an Anima context for this response.",
+      "audiocppUnsupported": "audio.cpp voices need the Web Audio API, which this browser lacks.",
       "browserGenerateFailed": "Failed to generate browser speech for this response.",
       "browserPlayFailed": "Failed to play browser speech for this response.",
       "browserUnsupported": "Speech synthesis is not supported in this browser.",

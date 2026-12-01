@@ -176,6 +176,8 @@
     "pocketVoiceUnavailable": "Pocket の音声を利用できません",
     "unavailable": "読み上げを利用できません",
     "warnings": {
+      "audiocppMissingAnima": "この返信の audio.cpp 読み上げには Anima のコンテキストが必要です。",
+      "audiocppUnsupported": "audio.cpp の音声には Web Audio API が必要ですが、このブラウザーは対応していません。",
       "browserGenerateFailed": "この返信のブラウザー音声を生成できませんでした。",
       "browserPlayFailed": "この返信のブラウザー音声を再生できませんでした。",
       "browserUnsupported": "このブラウザーは音声合成に対応していません。",

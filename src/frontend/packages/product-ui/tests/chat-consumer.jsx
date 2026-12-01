@@ -24,10 +24,14 @@ let markdownEnabled = true;
 let speechModel = "eleven_v4_turbo";
 let speechProvider = "elevenlabs";
 let pocketFallback = true;
+let pocketServer = false;
 let attachmentHold = "none";
 const speechSessions = [];
 const speechFailures = [];
 const speechFallbacks = [];
+const serverFallbacks = [];
+const ttsParts = [];
+const ttsRunStarts = [];
 const ttsStreamStarts = [];
 const ttsTokens = [];
 const ttsCompletions = [];
@@ -145,7 +149,11 @@ function SessionConsumer() {
           provider: speechProvider,
           elevenLabsModelId:
             speechProvider === "elevenlabs" ? speechModel : null,
-          finalizedServerAudio: speechProvider === "gemini",
+          finalizedServerAudio:
+            speechProvider === "gemini" ||
+            speechProvider === "audiocpp" ||
+            (speechProvider === "pocket_tts" && pocketServer),
+          runPlayback: { server: pocketServer },
         }
       : undefined,
     effects: {
@@ -164,13 +172,26 @@ function SessionConsumer() {
         speechFallbacks.push(runId);
         return pocketFallback;
       },
-      appendTtsToken: (runId, token, options) =>
+      // Pocket through the owner's server continues in the browser if it can.
+      fallBackFromPocketServer: (runId, error) => {
+        serverFallbacks.push({
+          runId,
+          code: error.code,
+          partIndex: error.part_index,
+        });
+        return pocketFallback;
+      },
+      appendTtsToken: (runId, token, options) => {
         ttsTokens.push(
           options?.speechToneTag
             ? { runId, token, speechToneTag: options.speechToneTag }
             : { runId, token },
-        ),
+        );
+        ttsParts.push(options?.partIndex ?? null);
+      },
       completeTtsRun: (runId) => ttsCompletions.push(runId),
+      startTtsRun: (runId, runPlayback) =>
+        ttsRunStarts.push({ runId, runPlayback }),
       markTtsStreamStarted: (runId) => ttsStreamStarts.push(runId),
     },
     getAttachmentHold: () => attachmentHold,
@@ -251,8 +272,10 @@ window.fixture = {
     provider = "elevenlabs",
     fallback = true,
     markdown = true,
+    server = false,
   } = {}) => {
     speechEnabled = true;
+    pocketServer = server;
     markdownEnabled = markdown;
     speechModel = model;
     speechProvider = provider;
@@ -262,6 +285,9 @@ window.fixture = {
   speechSessions: () => speechSessions,
   speechFailures: () => speechFailures,
   speechFallbacks: () => speechFallbacks,
+  serverFallbacks: () => serverFallbacks,
+  ttsParts: () => ttsParts,
+  ttsRunStarts: () => ttsRunStarts,
   ttsStreamStarts: () => ttsStreamStarts,
   ttsTokens: () => ttsTokens,
   ttsCompletions: () => ttsCompletions,

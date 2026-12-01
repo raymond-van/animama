@@ -1,4 +1,68 @@
 {
+  "audiocpp": {
+    "clones": {
+      "fileTooLarge": "The voice reference is too large. Use a shorter recording.",
+      "silent": "The recording has no sound.",
+      "transcriptTooLong": "The transcript is too long. Keep it under 8 KB.",
+      "unreadable": "This browser could not read the recording. Use a WAV, MP3 or Ogg file."
+    },
+    "models": {
+      "choosePerAnima": "Choose a model and a voice for each Anima in its Voice section.",
+      "empty": "The server has no text-to-speech models. Add one to its configuration.",
+      "followsTone": "follows the reply's tone",
+      "languages": "Languages: {{languages}}",
+      "licence": {
+        "conditional": "{{name}}: commercial use with conditions",
+        "no": "{{name}}: no commercial use",
+        "unclear": "{{name}}: commercial use unclear",
+        "yes": "{{name}}: commercial use allowed"
+      },
+      "memory": "about {{gb}} GB of memory on an M5 Mac",
+      "speaksWhenDone": "speaks each sentence once it is ready",
+      "streams": "streams",
+      "title": "Models on this server"
+    },
+    "pocket": {
+      "choose": "Choose a model",
+      "model": "PocketTTS model",
+      "saved": "PocketTTS model saved.",
+      "speaksWith": "PocketTTS speaks through this server with {{model}}.",
+      "title": "PocketTTS",
+      "voices": "Install Animama's PocketTTS voices on the server so they sound the same. Voices it lacks speak in the browser."
+    },
+    "server": {
+      "address": "Server address",
+      "addressHelp": "An audio.cpp server on this computer: localhost or a loopback address, or host.docker.internal from Docker.",
+      "connected": "Connected.",
+      "connectedVersion": "Connected to audio.cpp {{version}}.",
+      "description": "Animama can speak with an audio.cpp server you run on this computer. It never starts or downloads one.",
+      "forget": "Forget server",
+      "forgotten": "audio.cpp server forgotten.",
+      "guide": "How to run one",
+      "loadFailed": "The audio.cpp settings could not be loaded.",
+      "notAnswering": "The server is not answering.",
+      "noTokenWarning": "This server takes no token, so any program or web page on this computer can use it. The guide shows how to require one.",
+      "opensInBrowser": "(opens in your browser)",
+      "saved": "audio.cpp server saved."
+    },
+    "token": {
+      "configured": "A token is saved for this address.",
+      "encrypted": "Only for a server built to require one. Encrypted on this computer and sent only to this address.",
+      "label": "Token",
+      "noOrigin": "A token is saved without its address, so it is not sent. Enter it again.",
+      "noOriginEnv": "A token is set without {{origin}}, so it is not sent.",
+      "notRemoved": "The token could not be removed.",
+      "notRemovedReason": "The token could not be removed: {{reason}}",
+      "notSet": "No token is saved.",
+      "notSetEnv": "No token is set. To use one, set {{key}} and {{origin}} for the backend.",
+      "notStored": "The address was saved, but the token could not be.",
+      "notStoredReason": "The address was saved, but the token could not be: {{reason}}",
+      "otherAddress": "The saved token is for another address, so it is not sent here. Enter it again.",
+      "otherAddressEnv": "{{origin}} names another address, so the token is not sent here.",
+      "remove": "Remove token",
+      "replacePlaceholder": "Saved; enter a new token to replace it"
+    }
+  },
   "cloning": {
     "changeFailed": "The cloning model change did not finish. Retry in a moment.",
     "checking": "Checking voice cloning…",
@@ -229,6 +293,9 @@
       "variantsLabel": "{{engine}} versions"
     },
     "tts": {
+      "audiocpp": {
+        "description": "Speech from an audio.cpp server you run on this computer."
+      },
       "audioWorkletUnsupported": "AudioWorklet is not supported in this browser.",
       "browser": {
         "description": "Browser speech synthesis via the Web Speech API.",

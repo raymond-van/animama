@@ -575,6 +575,37 @@
     "savedAvatar": "Current saved avatar"
   },
   "voices": {
+    "audiocpp": {
+      "chooseModel": "Choose a model",
+      "chooseVoice": "Choose a voice",
+      "clone": "Clone: {{name}}",
+      "cloneHelp": "Use 5 to 15 seconds of clear speech. The recording stays on this computer.",
+      "cloneMissing": "The equipped voice is not an audio.cpp clone. Choose a clone or another voice.",
+      "cloneName": "Clone name",
+      "cloneNeedsTranscript": "Clone: {{name}} (needs a transcript)",
+      "cloneSave": "Save clone",
+      "cloneSaved": "Clone saved. Choose it as the voice.",
+      "cloneSaveFailed": "The clone could not be saved.",
+      "cloneSaving": "Saving…",
+      "languageNotice": "{{model}} does not list {{language}}, so it may not speak it well.",
+      "model": "Model",
+      "modelGone": "The server no longer has {{model}}. Choose another model.",
+      "modelVoice": "The model's own voice",
+      "newClone": "New audio.cpp clone",
+      "noModels": "The server has no text-to-speech models yet.",
+      "saved": "audio.cpp voice saved.",
+      "saveFailed": "The audio.cpp voice could not be saved.",
+      "sectionLabel": "audio.cpp voice",
+      "transcriptOptional": "What the recording says (optional; some models clone better with it)",
+      "transcriptRequired": "What the recording says (this model needs it)",
+      "voice": "Voice"
+    },
+    "cloneCodec": {
+      "confirm": "Continue",
+      "description": "This Anima uses the clone “{{name}}”, which {{provider}} cannot speak with. It is removed from this Anima and stays in your library.",
+      "failed": "The voice could not be changed.",
+      "title": "Switch to {{provider}}?"
+    },
     "cloning": {
       "change": "Change sample",
       "checking": "Checking voice cloning…",

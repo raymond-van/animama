@@ -56,7 +56,7 @@ from .content_image import MAX_APPEARANCE_SOURCE_BYTES, validate_appearance_imag
 from .content_package_capabilities import validate_scene_effect_definition
 from .content_pose import validate_resolved_pose
 from .content_svg import validate_svg_file
-from .content_voice import validate_pocket_clone_document, validate_pocket_clone_files
+from .content_voice import validate_clone_document, validate_clone_files
 from .effect_art_validation import validate_particle_texture_files, validate_scene_image_files
 
 MAX_JSON_BYTES = 16 * 1024 * 1024
@@ -962,7 +962,7 @@ class ContentTypeHandler:
                 sample_rate_hz=_optional_positive_int(raw.get("sample_rate_hz"), field_name="sample_rate_hz"),
                 voices=_string_list(raw.get("voices", []), field_name="voices"),
             )
-            validate_pocket_clone_document(voice)
+            validate_clone_document(voice)
             return voice
         raise ContentDocumentError("content_kind_unsupported", f"{kind.value} is not admit-able")
 
@@ -1139,7 +1139,7 @@ class ContentTypeHandler:
         """Apply format-specific whole-entry admission without adding a storage path."""
 
         if isinstance(document, VoiceDocumentV1):
-            return validate_pocket_clone_files(document, files)
+            return validate_clone_files(document, files)
         if isinstance(document, GestureDocumentV1 | ReactionDocumentV1):
             return validate_action_clip_files(document, files)
         if isinstance(document, ParticleEffectDocumentV1):
@@ -1279,8 +1279,9 @@ class ContentTypeHandler:
             return RuntimeProjection("avatar", avatar)
         if isinstance(document, VoiceDocumentV1):
             # Legacy standalone catalogs have the old audio role. New clones
-            # expose only the encoded catalog; source recordings stay private
-            # authoring resources and are not eagerly prepared by chat.
+            # expose only the encoded catalog; source recordings and server
+            # references stay private authoring resources and are not eagerly
+            # prepared by chat.
             catalogs = [file for file in projection.files if str(file.get("filename", "")).lower().endswith(".bin")]
             if len(catalogs) != 1:
                 return RuntimeProjection("none", None)
@@ -1294,6 +1295,8 @@ class ContentTypeHandler:
                     "codec": document.codec,
                     "voices": list(document.voices),
                     "files": catalogs,
+                    # The backend reads the reference itself when the owner's server speaks the clone (#962 P12).
+                    "has_engine_reference": any(file.role == "engine_reference" for file in document.files),
                 },
             )
         if isinstance(document, AppearanceDocumentV1):

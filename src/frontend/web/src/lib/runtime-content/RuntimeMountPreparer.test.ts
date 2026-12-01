@@ -190,6 +190,31 @@ describe("RuntimeMountPreparer", () => {
     expect(selected?.assertActive).toThrow("selected PocketTTS voice");
   });
 
+  it("offers the owner's server only a clone that keeps a reference for it", async () => {
+    const { typed, fetcher } = voiceFixture();
+    const preparer = new RuntimeMountPreparer({
+      loader: new VerifiedByteLoader({ fetcher }),
+      createObjectURL: () => "blob:clone",
+      revokeObjectURL: vi.fn(),
+    });
+    const older = await preparer.prepare(typed);
+    expect(resolveMountedPocketVoice(typed, older)?.serverClone).toBeNull();
+    older.dispose();
+
+    typed.voice!.has_engine_reference = true;
+    // Named by the clone itself, not the Anima's voice slot.
+    const identity = `item-0@${"a".repeat(64)}`;
+    // The server can speak it while the browser's catalog is still prepared.
+    expect(resolveMountedPocketVoice(typed, null)?.serverClone).toBe(identity);
+    const kept = await preparer.prepare(typed);
+    expect(resolveMountedPocketVoice(typed, kept)?.serverClone).toBe(identity);
+    kept.dispose();
+    typed.voice!.source = { ...typed.voice!.source, item_id: "other-clone" };
+    expect(resolveMountedPocketVoice(typed, null)?.serverClone).toBe(
+      `other-clone@${"a".repeat(64)}`,
+    );
+  });
+
   it("gives each new mount its own catalog identity while preserving legacy bin catalogs", async () => {
     const { typed, fetcher } = voiceFixture();
     typed.voice!.codec = null;

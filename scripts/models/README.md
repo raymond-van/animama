@@ -146,6 +146,21 @@ optional Mimi encoder and its two notices for release and voice-authoring
 preparation; it always acquires from the reviewed upstream. The installed
 application downloads it only after an explicit cloning or download action.
 
+`python3 scripts/models/audiocpp_pocket_voices.py install|check --package-dir DIR`
+copies the core voices from the verified browser set, and any voices downloaded
+in the app (`--data-dir`), into an audio.cpp Pocket package's `embeddings`
+folder, verifying each against its pinned size and SHA-256. It never downloads;
+see [Run an audio.cpp server](../../docs/backend/operations/local-models.md#pocket-voices-on-the-server).
+
+`python3 scripts/models/audiocpp_families.py check` validates the tracked audio.cpp
+family table (`src/backend/animama/resources/audiocpp-families.v1.json`): names,
+languages, licences and cloning taken from a pinned audio.cpp release, plus the
+facts Animama measured or decided (how a family takes a voice, its language
+codes, the variants that follow a speaking style, measured memory). For a new
+audio.cpp release, or to change those facts in the script, run
+`generate --source <audio.cpp checkout at the pinned tag>`; `check --source`
+fails when the table differs from what the checkout produces.
+
 ## Release-only bootstrap
 
 An unpublished release cannot fetch its own new model objects. From a clean,

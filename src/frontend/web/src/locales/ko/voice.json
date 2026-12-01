@@ -1,4 +1,68 @@
 {
+  "audiocpp": {
+    "clones": {
+      "fileTooLarge": "음성 참조가 너무 큽니다. 더 짧은 녹음을 사용하세요.",
+      "silent": "녹음에 소리가 없습니다.",
+      "transcriptTooLong": "전사 텍스트가 너무 깁니다. 8KB 미만으로 줄이세요.",
+      "unreadable": "이 브라우저에서 녹음을 읽을 수 없습니다. WAV, MP3 또는 Ogg 파일을 사용하세요."
+    },
+    "models": {
+      "choosePerAnima": "각 Anima의 음성 섹션에서 모델과 음성을 선택하세요.",
+      "empty": "서버에 텍스트 음성 변환 모델이 없습니다. 서버 구성에 모델을 추가하세요.",
+      "followsTone": "답변의 어조를 따름",
+      "languages": "언어: {{languages}}",
+      "licence": {
+        "conditional": "{{name}}: 조건부 상업적 사용 가능",
+        "no": "{{name}}: 상업적 사용 불가",
+        "unclear": "{{name}}: 상업적 사용 여부 불분명",
+        "yes": "{{name}}: 상업적 사용 가능"
+      },
+      "memory": "M5 Mac에서 메모리 약 {{gb}}GB",
+      "speaksWhenDone": "각 문장이 준비되면 말함",
+      "streams": "스트리밍",
+      "title": "이 서버의 모델"
+    },
+    "pocket": {
+      "choose": "모델 선택",
+      "model": "PocketTTS 모델",
+      "saved": "PocketTTS 모델을 저장했습니다.",
+      "speaksWith": "PocketTTS가 이 서버의 {{model}}(으)로 말합니다.",
+      "title": "PocketTTS",
+      "voices": "같은 목소리로 들리도록 Animama의 PocketTTS 음성을 서버에 설치하세요. 서버에 없는 음성은 브라우저에서 말합니다."
+    },
+    "server": {
+      "address": "서버 주소",
+      "addressHelp": "이 컴퓨터의 audio.cpp 서버입니다. localhost나 루프백 주소, Docker에서는 host.docker.internal을 사용하세요.",
+      "connected": "연결되었습니다.",
+      "connectedVersion": "audio.cpp {{version}}에 연결되었습니다.",
+      "description": "Animama는 이 컴퓨터에서 실행하는 audio.cpp 서버로 말할 수 있습니다. Animama가 서버를 시작하거나 다운로드하지는 않습니다.",
+      "forget": "서버 설정 삭제",
+      "forgotten": "audio.cpp 서버 설정을 삭제했습니다.",
+      "guide": "실행 방법",
+      "loadFailed": "audio.cpp 설정을 불러올 수 없습니다.",
+      "notAnswering": "서버가 응답하지 않습니다.",
+      "noTokenWarning": "이 서버는 토큰을 요구하지 않으므로 이 컴퓨터의 모든 프로그램이나 웹 페이지가 사용할 수 있습니다. 토큰을 요구하는 방법은 가이드를 참고하세요.",
+      "opensInBrowser": "(브라우저에서 열림)",
+      "saved": "audio.cpp 서버를 저장했습니다."
+    },
+    "token": {
+      "configured": "이 주소에 대한 토큰이 저장되어 있습니다.",
+      "encrypted": "토큰을 요구하도록 빌드한 서버에만 필요합니다. 이 컴퓨터에 암호화되어 저장되며 이 주소로만 전송됩니다.",
+      "label": "토큰",
+      "noOrigin": "저장된 토큰에 주소가 없어 전송되지 않습니다. 다시 입력하세요.",
+      "noOriginEnv": "토큰은 설정되어 있지만 {{origin}}이(가) 없어 전송되지 않습니다.",
+      "notRemoved": "토큰을 삭제할 수 없습니다.",
+      "notRemovedReason": "토큰을 삭제할 수 없습니다: {{reason}}",
+      "notSet": "저장된 토큰이 없습니다.",
+      "notSetEnv": "설정된 토큰이 없습니다. 토큰을 사용하려면 백엔드에 {{key}}와(과) {{origin}}을(를) 설정하세요.",
+      "notStored": "주소는 저장되었지만 토큰은 저장할 수 없습니다.",
+      "notStoredReason": "주소는 저장되었지만 토큰은 저장할 수 없습니다: {{reason}}",
+      "otherAddress": "저장된 토큰은 다른 주소용이라 여기로 전송되지 않습니다. 다시 입력하세요.",
+      "otherAddressEnv": "{{origin}}이(가) 다른 주소를 가리키므로 토큰이 여기로 전송되지 않습니다.",
+      "remove": "토큰 삭제",
+      "replacePlaceholder": "저장됨. 바꾸려면 새 토큰을 입력하세요"
+    }
+  },
   "cloning": {
     "changeFailed": "음성 복제 모델 변경이 완료되지 않았습니다. 잠시 후 다시 시도하세요.",
     "checking": "음성 복제를 확인하는 중…",
@@ -192,6 +256,9 @@
       "browserLanguages": "<link>대부분의 언어를 지원합니다.</link>"
     },
     "tts": {
+      "audiocpp": {
+        "description": "이 컴퓨터에서 실행하는 audio.cpp 서버의 음성입니다."
+      },
       "audioWorkletUnsupported": "이 브라우저는 AudioWorklet을 지원하지 않습니다.",
       "browser": {
         "description": "Web Speech API를 통한 브라우저 음성 합성입니다.",

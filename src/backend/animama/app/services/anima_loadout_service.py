@@ -205,6 +205,17 @@ class AnimaLoadoutService:
             ).scalars()
         )
 
+    async def voice_item_id(self, *, user_id: str, anima_id: str) -> str | None:
+        """The catalog item in the owned Anima's ``voice`` slot, or ``None``; reads only that row."""
+
+        await self._root(user_id=user_id, anima_id=anima_id)
+        item_id = await self._session.scalar(
+            select(ORMAnimaContentBinding.catalog_item_id).where(
+                ORMAnimaContentBinding.anima_id == anima_id, ORMAnimaContentBinding.slot_key == "voice"
+            )
+        )
+        return item_id if isinstance(item_id, str) else None
+
     async def read_model(self, *, user_id: str, anima_id: str) -> AnimaLoadout:
         """Return the Anima's typed catalog selections; its Gestures are exactly its ``gesture:`` rows."""
 

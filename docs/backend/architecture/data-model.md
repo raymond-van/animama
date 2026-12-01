@@ -429,6 +429,14 @@ application web search `backend` (`searxng` or `brave`), a nullable SearXNG
 `base_url`, a nullable `credential_env` (a variable name, never a key) and a
 nullable `timeout_seconds`. No row means application web search is off.
 
+### audio.cpp Server Settings
+
+`audiocpp_server_settings` holds at most one row (`id = 'installation'`): the
+`base_url` of the owner's audio.cpp server on this computer and a nullable
+`pocket_model_id`, the server model Pocket TTS uses when the server has more
+than one. The server's token is never stored here. No row means audio.cpp voices
+are off.
+
 ### Memory
 
 The schema stores scoped markdown memory as a hybrid tree plus cached

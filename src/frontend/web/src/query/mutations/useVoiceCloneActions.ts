@@ -94,18 +94,24 @@ export async function renameSavedVoiceClone(
         "This voice changed. Reload the voice library before renaming it.",
       );
     }
-    // The typed inventory also contains the descriptor; Save generates that file.
+    // The typed inventory also contains the descriptor; Save generates that
+    // file. Save removes every companion the descriptor leaves out, so the
+    // server reference (#962 P12) is kept with the catalog and recording.
     const files = (clone.files ?? []).filter(
       (file) =>
-        file.role === "source_sample" || file.role === "pocket_voice_catalog",
+        file.role === "source_sample" ||
+        file.role === "pocket_voice_catalog" ||
+        file.role === "engine_reference",
     );
+    const count = (role: string) =>
+      files.filter((file) => file.role === role).length;
     if (
-      files.filter((file) => file.role === "pocket_voice_catalog").length !==
-        1 ||
-      files.filter((file) => file.role === "source_sample").length > 1
+      count("pocket_voice_catalog") !== 1 ||
+      count("source_sample") > 1 ||
+      count("engine_reference") > 1
     ) {
       throw new Error(
-        "This voice requires one encoded catalog and at most one original recording.",
+        "This voice requires one encoded catalog and at most one original recording and server reference.",
       );
     }
     const retainedFiles = await Promise.all(

@@ -26,6 +26,8 @@ type TtsError = {
   code?: string | null;
   status_code?: number | null;
   details?: unknown;
+  /** The reply's speech part whose pushed audio failed; earlier parts were spoken. */
+  part_index?: number | null;
 };
 
 /** Playback adapters own browser/native audio and avatar instances; the session owns lifecycle order. */
@@ -58,18 +60,27 @@ export type ChatSessionEffects = {
     options?: ClearOptions,
   ) => void;
   clearAvatarVisemeBridgeAll: (options?: ClearOptions) => void;
-  startTtsRun: (runId: string) => void;
+  /**
+   * Starts the run's speech. `runPlayback` is the speech policy's value from
+   * the request's own snapshot, so playback follows the options the request
+   * was sent with.
+   */
+  startTtsRun: (runId: string, runPlayback?: unknown) => void;
   /**
    * The run's response delivered its first event. A realtime voice times its
    * session wait from here rather than from `startTtsRun`, because a server
    * may hold the turn before its stream starts.
    */
   markTtsStreamStarted?: (runId: string) => void;
-  /** `speechToneTag` comes from the reply's first speech frame (ElevenLabs only). */
+  /**
+   * `speechToneTag` comes from the reply's first speech frame (ElevenLabs
+   * only); `partIndex` is the speech part the text belongs to, so a voice that
+   * takes over mid-reply knows which parts were already spoken.
+   */
   appendTtsToken: (
     runId: string,
     token: string,
-    options?: { speechToneTag?: string | null },
+    options?: { speechToneTag?: string | null; partIndex?: number | null },
   ) => void;
   completeTtsRun: (runId: string) => void;
   acceptElevenLabsSession: (
@@ -110,6 +121,13 @@ export type ChatSessionEffects = {
    * adapter), the run's speech ends as for any other speech error.
    */
   fallBackToPocketTts?: (runId: string) => boolean;
+  /**
+   * Speak the rest of a run in the browser after the owner's audio.cpp server
+   * failed to speak its Pocket TTS (an error frame, before or after audio),
+   * from the part the error names. Returns whether the run switched; when it
+   * did not, the run's speech ends as for any other speech error.
+   */
+  fallBackFromPocketServer?: (runId: string, error: TtsError) => boolean;
   cancelTts: () => void;
   isTtsAudioActive: boolean;
 };
@@ -139,17 +157,30 @@ export const textOnlyChatEffects: ChatSessionEffects = {
   completeFinalizedAudio: ignore,
   markFinalizedAudioFailed: ignore,
   fallBackToPocketTts: () => false,
+  fallBackFromPocketServer: () => false,
   cancelTts: ignore,
   isTtsAudioActive: false,
 };
 
 export type ChatSpeechPolicy = {
   enabled: boolean;
-  provider: "browser" | "pocket_tts" | "elevenlabs" | "gemini" | null;
+  provider:
+    | "browser"
+    | "pocket_tts"
+    | "elevenlabs"
+    | "gemini"
+    | "audiocpp"
+    | null;
   elevenLabsModelId: string | null;
-  /** The server pushes the reply's audio as `tts.audio` frames (Gemini). */
+  /** The server pushes the reply's audio as `tts.audio` frames (Gemini, audio.cpp). */
   finalizedServerAudio: boolean;
   dispatchOptions?: PyAnimaDispatchOptions;
+  /**
+   * The host's playback choice made with `dispatchOptions` (opaque here),
+   * handed back to `startTtsRun` even if the host's state changes while the
+   * turn starts, for example while a new chat is created.
+   */
+  runPlayback?: unknown;
 };
 
 export const textOnlySpeechPolicy: ChatSpeechPolicy = {

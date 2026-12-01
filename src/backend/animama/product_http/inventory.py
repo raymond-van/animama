@@ -7,8 +7,8 @@ Each route has one disposition:
   composition mounts it.
 - ``local``: owned by the local composition (installation bootstrap and runtime
   context, model custody, owner events, archive, per-owner Avatar settings,
-  ElevenLabs audio isolation, Gemini voice samples, health, telemetry and the web
-  asset catch-all). A consumer serves its own equivalent or nothing.
+  ElevenLabs audio isolation, Gemini voice samples, the owner's audio.cpp server,
+  health, telemetry and the web asset catch-all). A consumer serves its own equivalent or nothing.
 - ``hosted-excluded``: withheld by a false permission in
   ``contracts/runtime-capabilities/hosted.json``, named by ``capability``.
 
@@ -368,6 +368,12 @@ ROUTES: tuple[RouteSpec, ...] = (
     _excluded("web_search.configuration", "PUT", "/v1/web-search/settings", "update_web_search_settings", "write"),
     _excluded("web_search.configuration", "DELETE", "/v1/web-search/settings", "clear_web_search_settings", "write"),
     _excluded("web_search.configuration", "POST", "/v1/web-search/settings/test", "test_web_search_settings", "write"),
+    # The owner's audio.cpp server (the local composition only, spec #962)
+    _local("GET", "/v1/audiocpp", "get_audiocpp_status", "read"),
+    _local("PUT", "/v1/audiocpp/server", "update_audiocpp_server", "write"),
+    _local("DELETE", "/v1/audiocpp/server", "clear_audiocpp_server", "write"),
+    _local("GET", "/v1/audiocpp/models", "list_audiocpp_models", "read"),
+    _local("GET", "/v1/audiocpp/models/{model_id}/voices", "list_audiocpp_voices", "read"),
     # Automatic episode processing (the local composition only, spec #775)
     _excluded(
         "automatic_episode_processing",

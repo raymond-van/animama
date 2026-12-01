@@ -122,6 +122,22 @@ see the measurements; no key or audio is printed or saved:
 ANIMAMA_RUN_LIVE_TESTS=1 uv run --env-file "$HOME/.config/animama/dev-secrets.env" pytest -q -s tests/live/test_gemini_tts_contract.py
 ```
 
+`test_audiocpp_contract.py` pins the audio.cpp server behaviour the audio.cpp
+voice and Pocket's server mode rely on: model discovery, SSE speech, errors
+before and during a stream, WAV sample rates, inline references, cancellation
+and, for a server built with `bearer_auth`, the token. It runs only against a
+server you start on this computer, with a Pocket model in both `streaming` and
+`offline` mode (see the test's docstring for the config), and needs no key:
+
+```bash
+ANIMAMA_TEST_AUDIOCPP_SERVER_URL=http://127.0.0.1:<port> uv run pytest -q tests/live/test_audiocpp_contract.py
+```
+
+`ANIMAMA_TEST_AUDIOCPP_POCKET_VOICE` names an installed Pocket voice (default
+`alba`), `ANIMAMA_TEST_AUDIOCPP_REFERENCE_WAV` a short 16-bit WAV for the
+reference check, and `ANIMAMA_TEST_AUDIOCPP_TOKEN` the token of a `bearer_auth`
+server; the token case skips without it.
+
 ## Manual OpenAI Stream Metadata Smoke
 
 Use this checklist only when validating a real OpenAI-backed local or staging

@@ -1,0 +1,1740 @@
+{
+  "schema": "animama-audiocpp-families/1",
+  "source": {
+    "repository": "https://github.com/0xShug0/audio.cpp",
+    "tag": "v0.9.6",
+    "commit": "04a37f2e80ff2dbcdd84cc67848a970bd02a73e0"
+  },
+  "families": {
+    "audio8_tts": {
+      "display_name": "Audio8 TTS",
+      "status": "community",
+      "languages": [
+        "auto",
+        "yue",
+        "zh",
+        "nl",
+        "en",
+        "fr",
+        "de",
+        "it",
+        "ja",
+        "ko",
+        "pl",
+        "es"
+      ],
+      "streaming": true,
+      "clone": true,
+      "reference_text": "optional",
+      "licence": {
+        "name": "Apache-2.0",
+        "commercial": "yes",
+        "url": null
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "auk": {
+      "display_name": "AuK",
+      "status": "experimental",
+      "languages": [
+        "auto"
+      ],
+      "streaming": false,
+      "clone": true,
+      "reference_text": "unused",
+      "licence": {
+        "name": "MIT",
+        "commercial": "yes",
+        "url": null
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "breeze_tts": {
+      "display_name": "BreezeTTS 2",
+      "status": "supported",
+      "languages": [
+        "zh",
+        "en"
+      ],
+      "streaming": true,
+      "clone": true,
+      "reference_text": "required",
+      "licence": {
+        "name": "BreezeBlue Research and Non-Commercial License",
+        "commercial": "no",
+        "url": "https://huggingface.co/BreezeBlue/Breeze-TTS-2/blob/main/LICENSE"
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [
+        {
+          "label": "BreezeTTS 2",
+          "confirmed_style": true,
+          "voices": true,
+          "file_contains": "breeze-tts-2"
+        }
+      ],
+      "measured": [
+        {
+          "file_name": "breeze-tts-2-q8_0.gguf",
+          "memory_gb": 6.3
+        }
+      ]
+    },
+    "chatterbox": {
+      "display_name": "Chatterbox",
+      "status": "supported",
+      "languages": [
+        "ar",
+        "da",
+        "de",
+        "el",
+        "en",
+        "es",
+        "fi",
+        "fr",
+        "hi",
+        "it",
+        "ko",
+        "ms",
+        "nl",
+        "no",
+        "pl",
+        "pt",
+        "sv",
+        "sw",
+        "tr"
+      ],
+      "streaming": false,
+      "clone": true,
+      "reference_text": "unused",
+      "licence": {
+        "name": "MIT",
+        "commercial": "yes",
+        "url": null
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "chatterbox_turbo": {
+      "display_name": "Chatterbox Turbo",
+      "status": "testing",
+      "languages": [
+        "en"
+      ],
+      "streaming": false,
+      "clone": false,
+      "reference_text": "unused",
+      "licence": {
+        "name": "MIT",
+        "commercial": "yes",
+        "url": null
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "confucius4_tts": {
+      "display_name": "Confucius4-TTS",
+      "status": "experimental",
+      "languages": [
+        "zh",
+        "en",
+        "ja",
+        "ko",
+        "de",
+        "fr",
+        "es",
+        "id",
+        "it",
+        "th",
+        "pt",
+        "ru",
+        "ms",
+        "vi"
+      ],
+      "streaming": true,
+      "clone": true,
+      "reference_text": "unused",
+      "licence": {
+        "name": "Apache-2.0",
+        "commercial": "yes",
+        "url": null
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "cosyvoice3": {
+      "display_name": "CosyVoice3",
+      "status": "supported",
+      "languages": [
+        "zh",
+        "en",
+        "ja",
+        "ko",
+        "de",
+        "es",
+        "fr",
+        "it",
+        "ru",
+        "yue"
+      ],
+      "streaming": false,
+      "clone": true,
+      "reference_text": "optional",
+      "licence": {
+        "name": "Apache-2.0",
+        "commercial": "yes",
+        "url": null
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "dots_tts": {
+      "display_name": "DotTTS",
+      "status": "supported",
+      "languages": [
+        "multilingual"
+      ],
+      "streaming": true,
+      "clone": true,
+      "reference_text": "optional",
+      "licence": {
+        "name": "Apache-2.0",
+        "commercial": "yes",
+        "url": null
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "dramabox": {
+      "display_name": "DramaBox",
+      "status": "experimental",
+      "languages": [
+        "en"
+      ],
+      "streaming": false,
+      "clone": true,
+      "reference_text": "unused",
+      "licence": {
+        "name": "LTX-2 Community License",
+        "commercial": "conditional",
+        "url": "https://huggingface.co/ResembleAI/Dramabox/blob/main/LICENSE"
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "echo_tts": {
+      "display_name": "Echo-TTS",
+      "status": "experimental",
+      "languages": [
+        "en"
+      ],
+      "streaming": false,
+      "clone": true,
+      "reference_text": "unused",
+      "licence": {
+        "name": "CC-BY-NC-SA-4.0",
+        "commercial": "no",
+        "url": null
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "f5_tts": {
+      "display_name": "F5-TTS",
+      "status": "community",
+      "languages": [
+        "en",
+        "ar"
+      ],
+      "streaming": false,
+      "clone": true,
+      "reference_text": "required",
+      "licence": {
+        "name": "CC-BY-NC-4.0 (F5-TTS); CC-BY-NC-SA-4.0 (Habibi-TTS)",
+        "commercial": "no",
+        "url": null
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "firered_audio": {
+      "display_name": "FireRedAudio",
+      "status": "experimental",
+      "languages": [
+        "zh",
+        "en"
+      ],
+      "streaming": false,
+      "clone": true,
+      "reference_text": "optional",
+      "licence": {
+        "name": "Apache-2.0",
+        "commercial": "yes",
+        "url": null
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "fireredtts3": {
+      "display_name": "FireRedTTS3",
+      "status": "experimental",
+      "languages": [
+        "Chinese",
+        "English",
+        "Cantonese",
+        "Japanese",
+        "Korean",
+        "Spanish",
+        "French",
+        "Russian",
+        "Arabic",
+        "Turkish",
+        "Indonesian",
+        "Portuguese",
+        "Italian",
+        "Dutch",
+        "Vietnamese",
+        "German",
+        "Ukrainian",
+        "Thai",
+        "Polish",
+        "Romanian",
+        "Greek",
+        "Czech",
+        "Finnish",
+        "Hindi",
+        "ZH_Anhui",
+        "ZH_Fujian",
+        "ZH_Gansu",
+        "ZH_Guizhou",
+        "ZH_Hebei",
+        "ZH_Henan",
+        "ZH_Hubei",
+        "ZH_Hunan",
+        "ZH_Jiangxi",
+        "ZH_Liaoning",
+        "ZH_Minnan",
+        "ZH_Ningxia",
+        "ZH_Shaanxi",
+        "ZH_Shandong",
+        "ZH_Shanghai",
+        "ZH_Shanxi",
+        "ZH_Sichuan",
+        "ZH_Tianjin",
+        "ZH_Wenzhou",
+        "ZH_Wu",
+        "ZH_Yunnan"
+      ],
+      "streaming": false,
+      "clone": true,
+      "reference_text": "optional",
+      "licence": {
+        "name": "Apache-2.0",
+        "commercial": "yes",
+        "url": null
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "fish_audio": {
+      "display_name": "Fish Audio S2 Pro",
+      "status": "supported",
+      "languages": [
+        "80+ languages"
+      ],
+      "streaming": true,
+      "clone": true,
+      "reference_text": "required",
+      "licence": {
+        "name": "Fish Audio Research License",
+        "commercial": "no",
+        "url": "https://huggingface.co/fishaudio/s2-pro/blob/main/LICENSE.md"
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "fish_drama3": {
+      "display_name": "Fish Audio Drama 3",
+      "status": "experimental",
+      "languages": [
+        "auto"
+      ],
+      "streaming": true,
+      "clone": true,
+      "reference_text": "optional",
+      "licence": {
+        "name": "Fish Audio Community License v1.0",
+        "commercial": "conditional",
+        "url": "https://huggingface.co/fishaudio/drama-3/blob/main/LICENSE"
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "glm_tts": {
+      "display_name": "GLM-TTS",
+      "status": "community",
+      "languages": [
+        "zh",
+        "en"
+      ],
+      "streaming": false,
+      "clone": true,
+      "reference_text": "required",
+      "licence": {
+        "name": "MIT",
+        "commercial": "yes",
+        "url": null
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "gradium_phonon": {
+      "display_name": "Gradium Phonon",
+      "status": "experimental",
+      "languages": [
+        "en"
+      ],
+      "streaming": true,
+      "clone": false,
+      "reference_text": "unused",
+      "licence": {
+        "name": "Apache-2.0",
+        "commercial": "yes",
+        "url": null
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": [
+        {
+          "file_name": "phonon-31m-en-q8_0.gguf",
+          "memory_gb": 0.35
+        }
+      ]
+    },
+    "higgs_audio_tts": {
+      "display_name": "Higgs Audio v3 TTS",
+      "status": "supported",
+      "languages": [
+        "100+ languages"
+      ],
+      "streaming": true,
+      "clone": true,
+      "reference_text": "optional",
+      "licence": {
+        "name": "Boson Higgs TTS 3 Research and Non-Commercial License",
+        "commercial": "no",
+        "url": "https://huggingface.co/bosonai/higgs-tts-3-4b/blob/main/LICENSE"
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "index_tts2": {
+      "display_name": "IndexTTS2",
+      "status": "supported",
+      "languages": [
+        "zh",
+        "en",
+        "ja",
+        "es",
+        "ar"
+      ],
+      "streaming": true,
+      "clone": true,
+      "reference_text": "unused",
+      "licence": {
+        "name": "bilibili Model Use License",
+        "commercial": "conditional",
+        "url": "https://huggingface.co/IndexTeam/IndexTTS-2.5/blob/main/LICENSE"
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "inflect_v2": {
+      "display_name": "Inflect Micro v2",
+      "status": "community",
+      "languages": [
+        "en"
+      ],
+      "streaming": false,
+      "clone": false,
+      "reference_text": "unused",
+      "licence": {
+        "name": "Apache-2.0",
+        "commercial": "yes",
+        "url": null
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "irodori_tts": {
+      "display_name": "Irodori-TTS",
+      "status": "supported",
+      "languages": [
+        "ja"
+      ],
+      "streaming": true,
+      "clone": true,
+      "reference_text": "unused",
+      "licence": {
+        "name": "MIT",
+        "commercial": "yes",
+        "url": null
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "kitten_tts": {
+      "display_name": "KittenTTS Mini 0.8",
+      "status": "community",
+      "languages": [
+        "en"
+      ],
+      "streaming": false,
+      "clone": false,
+      "reference_text": "unused",
+      "licence": {
+        "name": "Apache-2.0",
+        "commercial": "yes",
+        "url": null
+      },
+      "builtin_voice": {
+        "option": "voice_id"
+      },
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "kitten_tts2": {
+      "display_name": "Kitten TTS 2",
+      "status": "experimental",
+      "languages": [
+        "en",
+        "ar",
+        "zh",
+        "fr",
+        "de",
+        "hi",
+        "it",
+        "pt",
+        "ru",
+        "es",
+        "nl",
+        "id",
+        "ja",
+        "ko",
+        "pl",
+        "tr"
+      ],
+      "streaming": false,
+      "clone": true,
+      "reference_text": "required",
+      "licence": {
+        "name": "Stellon Labs Community License",
+        "commercial": "conditional",
+        "url": "https://huggingface.co/KittenML/kitten-tts-2/blob/main/LICENSE.md"
+      },
+      "builtin_voice": {
+        "option": "voice_id"
+      },
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "kokoro_tts": {
+      "display_name": "Kokoro 82M",
+      "status": "community",
+      "languages": [
+        "en-us",
+        "en-gb",
+        "es",
+        "fr-fr",
+        "hi",
+        "it",
+        "ja",
+        "pt-br",
+        "zh"
+      ],
+      "streaming": true,
+      "clone": false,
+      "reference_text": "unused",
+      "licence": {
+        "name": "Apache-2.0",
+        "commercial": "yes",
+        "url": null
+      },
+      "builtin_voice": {
+        "option": "voice_id"
+      },
+      "language_option": null,
+      "variants": [],
+      "measured": [
+        {
+          "file_name": "kokoro-82m-q8_0.gguf",
+          "memory_gb": 0.92
+        }
+      ]
+    },
+    "kugelaudio": {
+      "display_name": "KugelAudio-0-Open",
+      "status": "experimental",
+      "languages": [
+        "en",
+        "de",
+        "fr",
+        "es",
+        "it",
+        "pt",
+        "nl",
+        "pl",
+        "ru",
+        "uk",
+        "cs",
+        "ro",
+        "hu",
+        "sv",
+        "da",
+        "fi",
+        "no",
+        "el",
+        "bg",
+        "sk",
+        "hr",
+        "sr",
+        "tr"
+      ],
+      "streaming": true,
+      "clone": true,
+      "reference_text": "unused",
+      "licence": {
+        "name": "MIT",
+        "commercial": "yes",
+        "url": null
+      },
+      "builtin_voice": {
+        "option": "voice_id"
+      },
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "lfm2_audio": {
+      "display_name": "LFM2.5-Audio",
+      "status": "experimental",
+      "languages": [
+        "en",
+        "ja"
+      ],
+      "streaming": true,
+      "clone": false,
+      "reference_text": "unused",
+      "licence": {
+        "name": "LFM Open License v1.0",
+        "commercial": "conditional",
+        "url": "https://huggingface.co/LiquidAI/LFM2.5-Audio-1.5B/blob/main/LICENSE"
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "lfm3_audio": {
+      "display_name": "LFM3-Audio",
+      "status": "experimental",
+      "languages": [
+        "en",
+        "ar",
+        "da",
+        "de",
+        "el",
+        "es",
+        "fi",
+        "fr",
+        "he",
+        "it",
+        "ja",
+        "ko",
+        "nl",
+        "pl",
+        "pt",
+        "sv",
+        "tr",
+        "zh"
+      ],
+      "streaming": true,
+      "clone": false,
+      "reference_text": "unused",
+      "licence": {
+        "name": "LFM Open License v1.0",
+        "commercial": "conditional",
+        "url": "https://huggingface.co/LiquidAI/LFM3-Audio-2B/blob/main/LICENSE"
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "m5_tts": {
+      "display_name": "M5-TTS",
+      "status": "experimental",
+      "languages": [
+        "zh",
+        "yue",
+        "zh-Sichuan",
+        "en",
+        "de",
+        "fr",
+        "ja",
+        "ko"
+      ],
+      "streaming": true,
+      "clone": true,
+      "reference_text": "optional",
+      "licence": {
+        "name": "Not stated",
+        "commercial": "unclear",
+        "url": null
+      },
+      "builtin_voice": {
+        "option": "voice_id"
+      },
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "magpie_tts": {
+      "display_name": "MagpieTTS Multilingual 357M",
+      "status": "supported",
+      "languages": [
+        "ar-AE",
+        "ar-MSA",
+        "ar-SA",
+        "de",
+        "en",
+        "es",
+        "fr",
+        "hi",
+        "it",
+        "ko",
+        "pt-BR",
+        "vi",
+        "zh"
+      ],
+      "streaming": false,
+      "clone": false,
+      "reference_text": "unused",
+      "licence": {
+        "name": "NVIDIA Open Model License",
+        "commercial": "yes",
+        "url": "https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/"
+      },
+      "builtin_voice": {
+        "option": "voice_id"
+      },
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "maya1": {
+      "display_name": "Maya1",
+      "status": "supported",
+      "languages": [
+        "en"
+      ],
+      "streaming": false,
+      "clone": false,
+      "reference_text": "unused",
+      "licence": {
+        "name": "Apache-2.0 (Maya1); MIT (SNAC)",
+        "commercial": "yes",
+        "url": null
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "ming3_audio": {
+      "display_name": "Ming 3.0 Audio Tiny",
+      "status": "experimental",
+      "languages": [
+        "zh",
+        "en"
+      ],
+      "streaming": false,
+      "clone": true,
+      "reference_text": "optional",
+      "licence": {
+        "name": "MIT",
+        "commercial": "yes",
+        "url": null
+      },
+      "builtin_voice": {
+        "option": "voice_id"
+      },
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "ming3_tts": {
+      "display_name": "Ming 3.0 TTS 0.5B",
+      "status": "supported",
+      "languages": [
+        "zh",
+        "en",
+        "ja",
+        "ko",
+        "de",
+        "fr",
+        "es"
+      ],
+      "streaming": true,
+      "clone": true,
+      "reference_text": "optional",
+      "licence": {
+        "name": "MIT",
+        "commercial": "yes",
+        "url": null
+      },
+      "builtin_voice": {
+        "option": "voice_id",
+        "with": {
+          "template_name": "ip"
+        }
+      },
+      "language_option": {
+        "en": "en",
+        "ja": "ja",
+        "ko": "ko",
+        "zh-Hans": "zh",
+        "zh-Hant": "zh"
+      },
+      "variants": [
+        {
+          "label": "0.5B",
+          "confirmed_style": false,
+          "voices": true,
+          "file_contains": "ming-3.0-tts-0.5b"
+        }
+      ],
+      "measured": [
+        {
+          "file_name": "ming-3.0-tts-0.5b-q8_0.gguf",
+          "memory_gb": 2.2
+        }
+      ]
+    },
+    "minimax_h3": {
+      "display_name": "MiniMax-H3",
+      "status": "experimental",
+      "languages": [
+        "auto"
+      ],
+      "streaming": false,
+      "clone": false,
+      "reference_text": "unused",
+      "licence": {
+        "name": "MiniMax H3 Community License",
+        "commercial": "conditional",
+        "url": "https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE"
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "miotts": {
+      "display_name": "MioTTS",
+      "status": "supported",
+      "languages": [
+        "en",
+        "ja"
+      ],
+      "streaming": false,
+      "clone": true,
+      "reference_text": "unused",
+      "licence": {
+        "name": "Apache-2.0",
+        "commercial": "yes",
+        "url": null
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "mira_tts": {
+      "display_name": "MiraTTS",
+      "status": "experimental",
+      "languages": [
+        "en"
+      ],
+      "streaming": true,
+      "clone": true,
+      "reference_text": "unused",
+      "licence": {
+        "name": "CC-BY-NC-SA-4.0",
+        "commercial": "no",
+        "url": null
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "moss_tts_local": {
+      "display_name": "MOSS-TTS-Local",
+      "status": "supported",
+      "languages": [
+        "ar",
+        "cs",
+        "da",
+        "de",
+        "el",
+        "en",
+        "es",
+        "fa",
+        "fi",
+        "fr",
+        "he",
+        "hi",
+        "hu",
+        "it",
+        "ja",
+        "ko",
+        "mk",
+        "ms",
+        "nl",
+        "pl",
+        "pt",
+        "ro",
+        "ru",
+        "sv",
+        "sw",
+        "th",
+        "tl",
+        "tr",
+        "vi",
+        "yue",
+        "zh"
+      ],
+      "streaming": false,
+      "clone": true,
+      "reference_text": "unused",
+      "licence": {
+        "name": "Apache-2.0",
+        "commercial": "yes",
+        "url": null
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "moss_tts_nano": {
+      "display_name": "MOSS-TTS-Nano",
+      "status": "supported",
+      "languages": [
+        "ar",
+        "cs",
+        "da",
+        "de",
+        "el",
+        "en",
+        "es",
+        "fa",
+        "fr",
+        "hu",
+        "it",
+        "ja",
+        "ko",
+        "pl",
+        "pt",
+        "ru",
+        "sv",
+        "tr",
+        "zh"
+      ],
+      "streaming": true,
+      "clone": true,
+      "reference_text": "optional",
+      "licence": {
+        "name": "Apache-2.0",
+        "commercial": "yes",
+        "url": null
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": [
+        {
+          "file_name": "moss-tts-nano-100m-q8_0.gguf",
+          "memory_gb": 0.65
+        }
+      ]
+    },
+    "moss_tts_v15": {
+      "display_name": "MOSS-TTS-v1.5",
+      "status": "experimental",
+      "languages": [
+        "en",
+        "zh"
+      ],
+      "streaming": false,
+      "clone": true,
+      "reference_text": "unused",
+      "licence": {
+        "name": "Apache-2.0",
+        "commercial": "yes",
+        "url": null
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "moss_ttsd": {
+      "display_name": "MOSS-TTSD",
+      "status": "experimental",
+      "languages": [
+        "en",
+        "zh"
+      ],
+      "streaming": false,
+      "clone": true,
+      "reference_text": "optional",
+      "licence": {
+        "name": "Apache-2.0",
+        "commercial": "yes",
+        "url": null
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "neutts": {
+      "display_name": "NeuTTS",
+      "status": "supported",
+      "languages": [
+        "en"
+      ],
+      "streaming": true,
+      "clone": false,
+      "reference_text": "unused",
+      "licence": {
+        "name": "NeuTTS Open License v1.0",
+        "commercial": "conditional",
+        "url": "https://huggingface.co/neuphonic/neutts-2e/blob/main/LICENSE"
+      },
+      "builtin_voice": {
+        "option": "voice_id"
+      },
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "omnivoice": {
+      "display_name": "OmniVoice",
+      "status": "supported",
+      "languages": [
+        "600+ languages"
+      ],
+      "streaming": true,
+      "clone": true,
+      "reference_text": "optional",
+      "licence": {
+        "name": "CC-BY-NC",
+        "commercial": "no",
+        "url": "https://huggingface.co/k2-fsa/OmniVoice#license"
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "outetts": {
+      "display_name": "Llama-OuteTTS 1.0",
+      "status": "community",
+      "languages": [
+        "ar",
+        "be",
+        "bn",
+        "de",
+        "en",
+        "es",
+        "fa",
+        "fr",
+        "hu",
+        "it",
+        "ja",
+        "ka",
+        "ko",
+        "lt",
+        "lv",
+        "nl",
+        "pl",
+        "pt",
+        "ru",
+        "sw",
+        "ta",
+        "uk",
+        "zh"
+      ],
+      "streaming": false,
+      "clone": true,
+      "reference_text": "optional",
+      "licence": {
+        "name": "CC-BY-NC-SA-4.0",
+        "commercial": "no",
+        "url": null
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "piper_tts": {
+      "display_name": "Piper TTS",
+      "status": "community",
+      "languages": [
+        "en"
+      ],
+      "streaming": false,
+      "clone": false,
+      "reference_text": "unused",
+      "licence": {
+        "name": "MIT",
+        "commercial": "unclear",
+        "url": null
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "plapre": {
+      "display_name": "Plapre 3",
+      "status": "supported",
+      "languages": [
+        "da"
+      ],
+      "streaming": true,
+      "clone": true,
+      "reference_text": "optional",
+      "licence": {
+        "name": "CC-BY-4.0",
+        "commercial": "yes",
+        "url": null
+      },
+      "builtin_voice": {
+        "option": "voice_id"
+      },
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "pocket_tts": {
+      "display_name": "PocketTTS",
+      "status": "supported",
+      "languages": [
+        "en",
+        "fr",
+        "de",
+        "it",
+        "pt",
+        "es"
+      ],
+      "streaming": true,
+      "clone": true,
+      "reference_text": "unused",
+      "licence": {
+        "name": "CC-BY-4.0",
+        "commercial": "yes",
+        "url": null
+      },
+      "builtin_voice": {
+        "field": "voice"
+      },
+      "language_option": null,
+      "variants": [
+        {
+          "label": "English",
+          "confirmed_style": false,
+          "voices": true,
+          "file_contains": "pocket-tts-english"
+        }
+      ],
+      "measured": [
+        {
+          "file_name": "pocket-tts-english-q8_0.gguf",
+          "memory_gb": 0.46
+        }
+      ]
+    },
+    "pocket_tts_small": {
+      "display_name": "PocketTTS Small",
+      "status": "experimental",
+      "languages": [
+        "en"
+      ],
+      "streaming": true,
+      "clone": true,
+      "reference_text": "unused",
+      "licence": {
+        "name": "CC-BY-4.0",
+        "commercial": "yes",
+        "url": null
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "qwen3_tts": {
+      "display_name": "Qwen3-TTS",
+      "status": "supported",
+      "languages": [
+        "zh",
+        "en",
+        "ja",
+        "ko",
+        "de",
+        "fr",
+        "ru",
+        "pt",
+        "es",
+        "it"
+      ],
+      "streaming": true,
+      "clone": true,
+      "reference_text": "required",
+      "licence": {
+        "name": "Apache-2.0",
+        "commercial": "yes",
+        "url": null
+      },
+      "builtin_voice": {
+        "option": "voice_id"
+      },
+      "language_option": {
+        "en": "en",
+        "ja": "ja",
+        "ko": "ko",
+        "zh-Hans": "zh",
+        "zh-Hant": "zh"
+      },
+      "variants": [
+        {
+          "label": "1.7B CustomVoice",
+          "confirmed_style": true,
+          "voices": true,
+          "file_contains": "1.7b-customvoice"
+        },
+        {
+          "label": "1.7B VoiceDesign",
+          "confirmed_style": false,
+          "voices": false,
+          "file_contains": "1.7b-voicedesign"
+        },
+        {
+          "label": "1.7B Base",
+          "confirmed_style": false,
+          "voices": true,
+          "file_contains": "1.7b-base"
+        },
+        {
+          "label": "0.6B Base",
+          "confirmed_style": false,
+          "voices": true,
+          "file_contains": "0.6b-base"
+        }
+      ],
+      "measured": [
+        {
+          "file_name": "qwen3-tts-12hz-1.7b-customvoice-q8_0.gguf",
+          "memory_gb": 3.6
+        },
+        {
+          "file_name": "qwen3-tts-12hz-0.6b-base-q8_0.gguf",
+          "memory_gb": 2.8
+        }
+      ]
+    },
+    "sanotts": {
+      "display_name": "sanoTTS Nano",
+      "status": "community",
+      "languages": [
+        "en",
+        "vi",
+        "id",
+        "cs",
+        "de",
+        "es",
+        "fr",
+        "it",
+        "pt",
+        "ro",
+        "ru",
+        "tr",
+        "ne",
+        "hi"
+      ],
+      "streaming": false,
+      "clone": false,
+      "reference_text": "unused",
+      "licence": {
+        "name": "GPL-3.0",
+        "commercial": "yes",
+        "url": null
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "soprano_tts": {
+      "display_name": "Soprano",
+      "status": "community",
+      "languages": [
+        "en"
+      ],
+      "streaming": true,
+      "clone": false,
+      "reference_text": "unused",
+      "licence": {
+        "name": "Apache-2.0",
+        "commercial": "yes",
+        "url": null
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "sopro_tts": {
+      "display_name": "Sopro V2 Turbo",
+      "status": "community",
+      "languages": [
+        "en",
+        "pt",
+        "fr",
+        "de"
+      ],
+      "streaming": true,
+      "clone": true,
+      "reference_text": "unused",
+      "licence": {
+        "name": "Apache-2.0",
+        "commercial": "yes",
+        "url": null
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "supertonic": {
+      "display_name": "Supertonic 3",
+      "status": "supported",
+      "languages": [
+        "en",
+        "ko",
+        "ja",
+        "ar",
+        "bg",
+        "cs",
+        "da",
+        "de",
+        "el",
+        "es",
+        "et",
+        "fi",
+        "fr",
+        "hi",
+        "hr",
+        "hu",
+        "id",
+        "it",
+        "lt",
+        "lv",
+        "nl",
+        "pl",
+        "pt",
+        "ro",
+        "ru",
+        "sk",
+        "sl",
+        "sv",
+        "tr",
+        "uk",
+        "vi"
+      ],
+      "streaming": true,
+      "clone": false,
+      "reference_text": "unused",
+      "licence": {
+        "name": "BigScience OpenRAIL-M",
+        "commercial": "yes",
+        "url": "https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE"
+      },
+      "builtin_voice": {
+        "option": "voice_id"
+      },
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "tiny_voca": {
+      "display_name": "tiny-voca",
+      "status": "community",
+      "languages": [
+        "en"
+      ],
+      "streaming": false,
+      "clone": false,
+      "reference_text": "unused",
+      "licence": {
+        "name": "Apache-2.0",
+        "commercial": "yes",
+        "url": null
+      },
+      "builtin_voice": {
+        "option": "voice_id"
+      },
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "vevo2": {
+      "display_name": "Vevo2",
+      "status": "supported",
+      "languages": [
+        "en",
+        "zh"
+      ],
+      "streaming": false,
+      "clone": false,
+      "reference_text": "unused",
+      "licence": {
+        "name": "CC-BY-NC-ND-4.0",
+        "commercial": "no",
+        "url": null
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "vibevoice": {
+      "display_name": "VibeVoice",
+      "status": "supported",
+      "languages": [
+        "en",
+        "zh"
+      ],
+      "streaming": true,
+      "clone": false,
+      "reference_text": "unused",
+      "licence": {
+        "name": "MIT",
+        "commercial": "yes",
+        "url": null
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "vieneu_v3_turbo": {
+      "display_name": "VieNeu-TTS v3 Turbo",
+      "status": "community",
+      "languages": [
+        "vi",
+        "en"
+      ],
+      "streaming": false,
+      "clone": true,
+      "reference_text": "unused",
+      "licence": {
+        "name": "Not stated",
+        "commercial": "unclear",
+        "url": null
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "voxcpm1": {
+      "display_name": "VoxCPM1",
+      "status": "supported",
+      "languages": [
+        "zh",
+        "en",
+        "ja",
+        "ko"
+      ],
+      "streaming": true,
+      "clone": true,
+      "reference_text": "optional",
+      "licence": {
+        "name": "Apache-2.0",
+        "commercial": "yes",
+        "url": null
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "voxcpm2": {
+      "display_name": "VoxCPM2",
+      "status": "supported",
+      "languages": [
+        "ar",
+        "my",
+        "zh",
+        "zh dialects",
+        "da",
+        "nl",
+        "en",
+        "fi",
+        "fr",
+        "de",
+        "el",
+        "he",
+        "hi",
+        "id",
+        "it",
+        "ja",
+        "km",
+        "ko",
+        "lo",
+        "ms",
+        "no",
+        "pl",
+        "pt",
+        "ru",
+        "es",
+        "sw",
+        "sv",
+        "tl",
+        "th",
+        "tr",
+        "vi"
+      ],
+      "streaming": true,
+      "clone": true,
+      "reference_text": "unused",
+      "licence": {
+        "name": "Apache-2.0",
+        "commercial": "yes",
+        "url": null
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "voxmel_tts": {
+      "display_name": "VoxMel",
+      "status": "supported",
+      "languages": [
+        "en",
+        "zh"
+      ],
+      "streaming": false,
+      "clone": true,
+      "reference_text": "required",
+      "licence": {
+        "name": "Apache-2.0",
+        "commercial": "yes",
+        "url": null
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "voxtral_tts": {
+      "display_name": "Voxtral 4B TTS",
+      "status": "supported",
+      "languages": [
+        "en",
+        "fr",
+        "es",
+        "de",
+        "it",
+        "pt",
+        "nl",
+        "ar",
+        "hi"
+      ],
+      "streaming": true,
+      "clone": false,
+      "reference_text": "unused",
+      "licence": {
+        "name": "CC-BY-NC-4.0",
+        "commercial": "no",
+        "url": null
+      },
+      "builtin_voice": {
+        "option": "voice_id"
+      },
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "xtts_v2": {
+      "display_name": "XTTS v2",
+      "status": "community",
+      "languages": [
+        "en",
+        "es",
+        "fr",
+        "de",
+        "it",
+        "pt",
+        "pl",
+        "tr",
+        "ru",
+        "nl",
+        "cs",
+        "ar",
+        "zh-cn",
+        "hu",
+        "ko",
+        "ja",
+        "hi"
+      ],
+      "streaming": false,
+      "clone": true,
+      "reference_text": "unused",
+      "licence": {
+        "name": "Not stated",
+        "commercial": "unclear",
+        "url": null
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "zipvoice": {
+      "display_name": "ZipVoice",
+      "status": "community",
+      "languages": [
+        "en",
+        "zh"
+      ],
+      "streaming": true,
+      "clone": true,
+      "reference_text": "required",
+      "licence": {
+        "name": "Not stated",
+        "commercial": "unclear",
+        "url": null
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "zonos2": {
+      "display_name": "ZONOS2",
+      "status": "community",
+      "languages": [
+        "en",
+        "fr",
+        "de",
+        "es",
+        "it",
+        "pt",
+        "ja",
+        "zh",
+        "ko"
+      ],
+      "streaming": true,
+      "clone": true,
+      "reference_text": "unused",
+      "licence": {
+        "name": "Apache-2.0",
+        "commercial": "yes",
+        "url": null
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    },
+    "zonos3": {
+      "display_name": "ZONOS3-Mini",
+      "status": "community",
+      "languages": [
+        "en",
+        "fr",
+        "de",
+        "es",
+        "it",
+        "pt",
+        "ja",
+        "zh",
+        "ko"
+      ],
+      "streaming": true,
+      "clone": true,
+      "reference_text": "unused",
+      "licence": {
+        "name": "Apache-2.0",
+        "commercial": "yes",
+        "url": null
+      },
+      "builtin_voice": null,
+      "language_option": null,
+      "variants": [],
+      "measured": []
+    }
+  }
+}

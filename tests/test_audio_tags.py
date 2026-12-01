@@ -14,6 +14,7 @@ from animama.domain.audio_tags import (
     NEUTRAL_AUDIO_TAGS,
     SPEECH_SOUND_CAP,
     ProviderSpeechText,
+    TaglessSpeechText,
     classify_audio_tag,
     ends_inside_audio_tag,
     find_audio_tags,
@@ -50,6 +51,9 @@ def test_provider_speech_text(case: dict[str, list[str]]) -> None:
     assert [gemini.prepare(chunk) for chunk in case["chunks"]] == case["gemini"]
     assert [elevenlabs.prepare(chunk) for chunk in case["chunks"]] == case["elevenlabs"]
     assert [strip_audio_tags(chunk) for chunk in case["chunks"]] == case["stripped"]
+    # A voice that performs no tags (audio.cpp) gets none, and no bracket either.
+    tagless = TaglessSpeechText()
+    assert [tagless.prepare(chunk) for chunk in case["chunks"]] == case["tagless"]
 
 
 @pytest.mark.parametrize(

@@ -14,7 +14,8 @@ synthesis and PocketTTS. The main runtime files are:
 - `src/frontend/web/src/ui/main/chat/useChatSession.ts`
 - `src/frontend/web/src/stores/avatar-lipsync-bridge-store.ts`
 
-Provider selection is stored as `"browser" | "pocket_tts" | "elevenlabs" | "gemini"`
+Provider selection is stored as
+`"browser" | "pocket_tts" | "elevenlabs" | "gemini" | "audiocpp"`
 ([Gemini TTS](gemini-tts.md)).
 The ElevenLabs model is stored as `tts_elevenlabs_model_id`, always
 `eleven_v4_turbo`. Saved retired ids (Flash v2.5, Multilingual v2 and

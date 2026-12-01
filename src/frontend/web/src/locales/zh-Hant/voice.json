@@ -1,4 +1,68 @@
 {
+  "audiocpp": {
+    "clones": {
+      "fileTooLarge": "語音參考太大。請使用較短的錄音。",
+      "silent": "錄音中沒有聲音。",
+      "transcriptTooLong": "轉錄文字太長。請控制在 8 KB 以內。",
+      "unreadable": "此瀏覽器無法讀取該錄音。請使用 WAV、MP3 或 Ogg 檔案。"
+    },
+    "models": {
+      "choosePerAnima": "請在每個 Anima 的「語音」區段為其選擇模型和語音。",
+      "empty": "該伺服器沒有文字轉語音模型。請在其設定中新增一個。",
+      "followsTone": "會跟隨回覆的語氣",
+      "languages": "語言：{{languages}}",
+      "licence": {
+        "conditional": "{{name}}：可有條件地商用",
+        "no": "{{name}}：不可商用",
+        "unclear": "{{name}}：是否可商用尚不明確",
+        "yes": "{{name}}：可商用"
+      },
+      "memory": "在 M5 Mac 上約占 {{gb}} GB 記憶體",
+      "speaksWhenDone": "每句準備好後再說出",
+      "streams": "串流輸出",
+      "title": "此伺服器上的模型"
+    },
+    "pocket": {
+      "choose": "選擇模型",
+      "model": "PocketTTS 模型",
+      "saved": "已儲存 PocketTTS 模型。",
+      "speaksWith": "PocketTTS 透過此伺服器上的 {{model}} 說話。",
+      "title": "PocketTTS",
+      "voices": "請在伺服器上安裝 Animama 的 PocketTTS 語音，讓聲音聽起來一樣。伺服器上沒有的語音會在瀏覽器中說話。"
+    },
+    "server": {
+      "address": "伺服器位址",
+      "addressHelp": "這台電腦上的 audio.cpp 伺服器：localhost 或回送位址，在 Docker 中則使用 host.docker.internal。",
+      "connected": "已連線。",
+      "connectedVersion": "已連線到 audio.cpp {{version}}。",
+      "description": "Animama 可以使用你在這台電腦上執行的 audio.cpp 伺服器說話。它不會啟動或下載伺服器。",
+      "forget": "移除伺服器",
+      "forgotten": "已移除 audio.cpp 伺服器。",
+      "guide": "執行方法",
+      "loadFailed": "無法載入 audio.cpp 設定。",
+      "notAnswering": "伺服器沒有回應。",
+      "noTokenWarning": "此伺服器不要求權杖，因此這台電腦上的任何程式或網頁都可以使用它。指南中說明了如何要求權杖。",
+      "opensInBrowser": "（在瀏覽器中開啟）",
+      "saved": "已儲存 audio.cpp 伺服器。"
+    },
+    "token": {
+      "configured": "已為此位址儲存權杖。",
+      "encrypted": "僅用於建置時要求權杖的伺服器。在這台電腦上加密儲存，並且只傳送到此位址。",
+      "label": "權杖",
+      "noOrigin": "已儲存的權杖沒有對應的位址，因此不會傳送。請重新輸入。",
+      "noOriginEnv": "已設定權杖但未設定 {{origin}}，因此不會傳送。",
+      "notRemoved": "無法移除權杖。",
+      "notRemovedReason": "無法移除權杖：{{reason}}",
+      "notSet": "未儲存權杖。",
+      "notSetEnv": "未設定權杖。如需使用，請為後端設定 {{key}} 和 {{origin}}。",
+      "notStored": "位址已儲存，但權杖未能儲存。",
+      "notStoredReason": "位址已儲存，但權杖未能儲存：{{reason}}",
+      "otherAddress": "已儲存的權杖屬於另一個位址，因此不會傳送到這裡。請重新輸入。",
+      "otherAddressEnv": "{{origin}} 指定的是另一個位址，因此權杖不會傳送到這裡。",
+      "remove": "移除權杖",
+      "replacePlaceholder": "已儲存；輸入新權杖即可取代"
+    }
+  },
   "cloning": {
     "changeFailed": "語音複製模型的變更未完成。請稍後再試。",
     "checking": "正在檢查語音複製…",
@@ -192,6 +256,9 @@
       "browserLanguages": "<link>支援大多數語言。</link>"
     },
     "tts": {
+      "audiocpp": {
+        "description": "來自你在這台電腦上執行的 audio.cpp 伺服器的語音。"
+      },
       "audioWorkletUnsupported": "此瀏覽器不支援 AudioWorklet。",
       "browser": {
         "description": "透過 Web Speech API 進行的瀏覽器語音合成。",

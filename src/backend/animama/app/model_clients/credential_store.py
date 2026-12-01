@@ -63,6 +63,11 @@ WEB_SEARCH_MANAGED_CREDENTIAL_ENV = "ANIMAMA_CONNECTION_WEB_SEARCH_API_KEY"
 WEB_SEARCH_CREDENTIAL_ENVS = frozenset({WEB_SEARCH_MANAGED_CREDENTIAL_ENV, "BRAVE_SEARCH_API_KEY"})
 """Names the web search backend may read its key from."""
 
+AUDIOCPP_MANAGED_CREDENTIAL_ENV = "ANIMAMA_CONNECTION_AUDIOCPP_API_KEY"
+"""The owner's audio.cpp server token (spec #962), in the managed namespace so the desktop
+vault stores it with the origin it was entered for (``ANIMAMA_CONNECTION_AUDIOCPP_ORIGIN``)
+and a self-hosted operator sets both; it is sent only to that origin."""
+
 MAX_CREDENTIAL_LENGTH = 8192
 """Longest accepted key, matching the desktop vault."""
 
@@ -91,10 +96,11 @@ def is_allowed_credential_env(name: str) -> bool:
 
     References are limited to model-key names so a connection cannot send an
     unrelated process secret (such as a database URL) to its endpoint. The web
-    search key is not a model key, so no connection may read it.
+    search key and the audio.cpp token are not model keys, so no connection may
+    read them.
     """
 
-    if name == WEB_SEARCH_MANAGED_CREDENTIAL_ENV:
+    if name in {WEB_SEARCH_MANAGED_CREDENTIAL_ENV, AUDIOCPP_MANAGED_CREDENTIAL_ENV}:
         return False
     return name in KNOWN_PROVIDER_CREDENTIAL_ENVS or bool(MANAGED_CREDENTIAL_ENV_PATTERN.fullmatch(name))
 
@@ -105,6 +111,7 @@ def is_process_credential_env(name: str) -> bool:
     return (
         name in {ELEVENLABS_CREDENTIAL_ENV, ANTHROPIC_CREDENTIAL_ENV, GEMINI_CREDENTIAL_ENV}
         or name in WEB_SEARCH_CREDENTIAL_ENVS
+        or name == AUDIOCPP_MANAGED_CREDENTIAL_ENV
         or is_allowed_credential_env(name)
         or bool(CONNECTION_ORIGIN_ENV_PATTERN.fullmatch(name))
     )
@@ -282,6 +289,7 @@ class RuntimeCredentialStore:
 
 __all__ = [
     "ANTHROPIC_CREDENTIAL_ENV",
+    "AUDIOCPP_MANAGED_CREDENTIAL_ENV",
     "CONNECTION_ORIGIN_ENV_PATTERN",
     "ELEVENLABS_CREDENTIAL_ENV",
     "GEMINI_CREDENTIAL_ENV",

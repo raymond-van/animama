@@ -1,4 +1,68 @@
 {
+  "audiocpp": {
+    "clones": {
+      "fileTooLarge": "音声の参照データが大きすぎます。もっと短い録音を使ってください。",
+      "silent": "録音に音が入っていません。",
+      "transcriptTooLong": "文字起こしが長すぎます。8 KB 未満にしてください。",
+      "unreadable": "このブラウザーでは録音を読み込めませんでした。WAV、MP3、Ogg のいずれかのファイルを使ってください。"
+    },
+    "models": {
+      "choosePerAnima": "各 Anima の「音声」セクションで、モデルと音声を選んでください。",
+      "empty": "このサーバーには読み上げモデルがありません。サーバーの設定にモデルを追加してください。",
+      "followsTone": "返信の口調に合わせる",
+      "languages": "言語: {{languages}}",
+      "licence": {
+        "conditional": "{{name}}: 条件付きで商用利用可",
+        "no": "{{name}}: 商用利用不可",
+        "unclear": "{{name}}: 商用利用の可否は不明",
+        "yes": "{{name}}: 商用利用可"
+      },
+      "memory": "M5 Mac でメモリ約 {{gb}} GB",
+      "speaksWhenDone": "各文の準備ができてから話す",
+      "streams": "ストリーミング",
+      "title": "このサーバーのモデル"
+    },
+    "pocket": {
+      "choose": "モデルを選択",
+      "model": "PocketTTS のモデル",
+      "saved": "PocketTTS のモデルを保存しました。",
+      "speaksWith": "PocketTTS はこのサーバーの {{model}} で話します。",
+      "title": "PocketTTS",
+      "voices": "同じ声で話せるように、Animama の PocketTTS 音声をサーバーにインストールしてください。サーバーにない音声はブラウザーで話します。"
+    },
+    "server": {
+      "address": "サーバーのアドレス",
+      "addressHelp": "このコンピューター上の audio.cpp サーバーです。localhost かループバックアドレス、Docker からは host.docker.internal を指定します。",
+      "connected": "接続しました。",
+      "connectedVersion": "audio.cpp {{version}} に接続しました。",
+      "description": "Animama は、このコンピューターで実行している audio.cpp サーバーで話すことができます。Animama がサーバーを起動したりダウンロードしたりすることはありません。",
+      "forget": "サーバー設定を削除",
+      "forgotten": "audio.cpp サーバーの設定を削除しました。",
+      "guide": "実行方法",
+      "loadFailed": "audio.cpp の設定を読み込めませんでした。",
+      "notAnswering": "サーバーが応答していません。",
+      "noTokenWarning": "このサーバーはトークンを求めないため、このコンピューター上のどのプログラムや Web ページからも使えます。トークンを必須にする方法はガイドを参照してください。",
+      "opensInBrowser": "（ブラウザーで開きます）",
+      "saved": "audio.cpp サーバーを保存しました。"
+    },
+    "token": {
+      "configured": "このアドレス用のトークンが保存されています。",
+      "encrypted": "トークンを必須にしてビルドしたサーバーでのみ使います。このコンピューターで暗号化され、このアドレスにのみ送信されます。",
+      "label": "トークン",
+      "noOrigin": "保存されたトークンにアドレスが記録されていないため、送信されません。もう一度入力してください。",
+      "noOriginEnv": "トークンは設定されていますが {{origin}} がないため、送信されません。",
+      "notRemoved": "トークンを削除できませんでした。",
+      "notRemovedReason": "トークンを削除できませんでした: {{reason}}",
+      "notSet": "トークンは保存されていません。",
+      "notSetEnv": "トークンは設定されていません。使うには、バックエンドに {{key}} と {{origin}} を設定してください。",
+      "notStored": "アドレスは保存されましたが、トークンは保存できませんでした。",
+      "notStoredReason": "アドレスは保存されましたが、トークンは保存できませんでした: {{reason}}",
+      "otherAddress": "保存されたトークンは別のアドレス用のため、ここには送信されません。もう一度入力してください。",
+      "otherAddressEnv": "{{origin}} は別のアドレスを指定しているため、トークンはここには送信されません。",
+      "remove": "トークンを削除",
+      "replacePlaceholder": "保存済み。置き換えるには新しいトークンを入力してください"
+    }
+  },
   "cloning": {
     "changeFailed": "音声クローンモデルの変更が完了しませんでした。しばらくしてから再試行してください。",
     "checking": "音声クローンを確認しています…",
@@ -192,6 +256,9 @@
       "browserLanguages": "<link>ほとんどの言語に対応しています。</link>"
     },
     "tts": {
+      "audiocpp": {
+        "description": "このコンピューターで実行している audio.cpp サーバーの音声です。"
+      },
       "audioWorkletUnsupported": "このブラウザーは AudioWorklet に対応していません。",
       "browser": {
         "description": "Web Speech API によるブラウザーの音声合成です。",

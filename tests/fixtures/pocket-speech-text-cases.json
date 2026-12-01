@@ -1,0 +1,1446 @@
+{
+  "schema": "animama/pocket-speech-text-cases/1",
+  "description": "The text Pocket TTS speaks for a reply. Both sides test against this file: the browser's pocketSpeechText (src/frontend/web/src/lib/speech/pocket-speech-text.ts, the source of truth; src/frontend/web/tests/speech/pocketSpeechTextCases.test.ts) and the backend's port, animama.domain.pocket_speech_text (tests/test_pocket_speech_text.py), which prepares part_text for Pocket on the owner's audio.cpp server. Every expected value is the TypeScript's output for its input; when the TypeScript changes, regenerate the values by running it, never by hand. Neither side loads this file at runtime.",
+  "cases": [
+    {
+      "name": "spell-out test 1: I have 3 cats and 1,250 dollars.",
+      "input": "I have 3 cats and 1,250 dollars.",
+      "expected": "I have three cats and one thousand two hundred fifty dollars."
+    },
+    {
+      "name": "spell-out test 2: It costs $5.99, or about €4.",
+      "input": "It costs $5.99, or about €4.",
+      "expected": "It costs five dollars ninety-nine cents, or about four euros."
+    },
+    {
+      "name": "spell-out test 3: Just $1 or $0.50 each.",
+      "input": "Just $1 or $0.50 each.",
+      "expected": "Just one dollar or fifty cents each."
+    },
+    {
+      "name": "spell-out test 4: It sold for £3.20 and ¥500.",
+      "input": "It sold for £3.20 and ¥500.",
+      "expected": "It sold for three pounds twenty pence and five hundred yen."
+    },
+    {
+      "name": "spell-out test 5: They raised $2.5M and $3k.",
+      "input": "They raised $2.5M and $3k.",
+      "expected": "They raised two point five million dollars and three thousand dollars."
+    },
+    {
+      "name": "spell-out test 6: That is 75% done, not 2.5%.",
+      "input": "That is 75% done, not 2.5%.",
+      "expected": "That is seventy-five percent done, not two point five percent."
+    },
+    {
+      "name": "spell-out test 7: Meet me at 3:30 pm on 10/13/2026.",
+      "input": "Meet me at 3:30 pm on 10/13/2026.",
+      "expected": "Meet me at three thirty P M on October thirteenth, twenty twenty-six."
+    },
+    {
+      "name": "spell-out test 8: Come at 3pm or 11 a.m. sharp.",
+      "input": "Come at 3pm or 11 a.m. sharp.",
+      "expected": "Come at three P M or eleven A M sharp."
+    },
+    {
+      "name": "spell-out test 9: It starts at 9:05 and ends at 10:00.",
+      "input": "It starts at 9:05 and ends at 10:00.",
+      "expected": "It starts at nine oh five and ends at ten o'clock."
+    },
+    {
+      "name": "spell-out test 10: The release is on 2026-10-13.",
+      "input": "The release is on 2026-10-13.",
+      "expected": "The release is on October thirteenth, twenty twenty-six."
+    },
+    {
+      "name": "spell-out test 11: She came 1st and he came 22nd.",
+      "input": "She came 1st and he came 22nd.",
+      "expected": "She came first and he came twenty-second."
+    },
+    {
+      "name": "spell-out test 12: In 1999 and 2026 things changed.",
+      "input": "In 1999 and 2026 things changed.",
+      "expected": "In nineteen ninety-nine and twenty twenty-six things changed."
+    },
+    {
+      "name": "spell-out test 13: About 1250 yen, built in 1850.",
+      "input": "About 1250 yen, built in 1850.",
+      "expected": "About one thousand two hundred fifty yen, built in eighteen fifty."
+    },
+    {
+      "name": "spell-out test 14: Pages 5-10 & 12.",
+      "input": "Pages 5-10 & 12.",
+      "expected": "Pages five to ten and twelve."
+    },
+    {
+      "name": "spell-out test 15: Dr. Smith lives on Main St. near St. Lou",
+      "input": "Dr. Smith lives on Main St. near St. Louis.",
+      "expected": "Doctor Smith lives on Main Street near Saint Louis."
+    },
+    {
+      "name": "spell-out test 16: Mr. and Mrs. Lee, etc.",
+      "input": "Mr. and Mrs. Lee, etc.",
+      "expected": "Mister and Missus Lee, et cetera."
+    },
+    {
+      "name": "spell-out test 17: It is -4 degrees, 72°F outside, -2°C ins",
+      "input": "It is -4 degrees, 72°F outside, -2°C inside.",
+      "expected": "It is minus four degrees, seventy-two degrees Fahrenheit outside, minus two degrees Celsius inside."
+    },
+    {
+      "name": "spell-out test 18: Email me @ home #4 + 2 = 6.",
+      "input": "Email me @ home #4 + 2 = 6.",
+      "expected": "Email me at home number four plus two equals six."
+    },
+    {
+      "name": "spell-out test 19: Call 555-0123 or (555) 012-3456 now.",
+      "input": "Call 555-0123 or (555) 012-3456 now.",
+      "expected": "Call five five five, zero one two three or five five five, zero one two, three four five six now."
+    },
+    {
+      "name": "spell-out test 20: Version 2.5.1 is out, pi is 3.14.",
+      "input": "Version 2.5.1 is out, pi is 3.14.",
+      "expected": "Version two point five point one is out, pi is three point one four."
+    },
+    {
+      "name": "spell-out test 21: It weighs 3kg and runs 5 km at 10mph.",
+      "input": "It weighs 3kg and runs 5 km at 10mph.",
+      "expected": "It weighs three kilograms and runs five kilometers at ten miles per hour."
+    },
+    {
+      "name": "spell-out test 22: I rate it 8/10, half is 1/2, open 24/7.",
+      "input": "I rate it 8/10, half is 1/2, open 24/7.",
+      "expected": "I rate it eight out of ten, half is one half, open twenty-four seven."
+    },
+    {
+      "name": "spell-out test 23: I love it 😊 so much! 👍🏽",
+      "input": "I love it 😊 so much! 👍🏽",
+      "expected": "I love it so much!"
+    },
+    {
+      "name": "spell-out test 24: Wait ~5 minutes, 3 × 4 is 12.",
+      "input": "Wait ~5 minutes, 3 × 4 is 12.",
+      "expected": "Wait about five minutes, three times four is twelve."
+    },
+    {
+      "name": "spell-out test 25: #love it *so* much",
+      "input": "#love it *so* much",
+      "expected": "hashtag love it so much"
+    },
+    {
+      "name": "spell-out test 26: I'm 25 and in the top 10.",
+      "input": "I'm 25 and in the top 10.",
+      "expected": "I'm twenty-five and in the top ten."
+    },
+    {
+      "name": "spell-out test 27: Do it 2-3 times a day.",
+      "input": "Do it 2-3 times a day.",
+      "expected": "Do it two to three times a day."
+    },
+    {
+      "name": "spell-out test 28: COVID-19 changed things.",
+      "input": "COVID-19 changed things.",
+      "expected": "COVID-nineteen changed things."
+    },
+    {
+      "name": "spell-out test 29: Get a 5-10% discount.",
+      "input": "Get a 5-10% discount.",
+      "expected": "Get a five to ten percent discount."
+    },
+    {
+      "name": "spell-out test 30: Save 5%-10% today.",
+      "input": "Save 5%-10% today.",
+      "expected": "Save five to ten percent today."
+    },
+    {
+      "name": "spell-out test 31: It takes 500-1000 words.",
+      "input": "It takes 500-1000 words.",
+      "expected": "It takes five hundred to one thousand words."
+    },
+    {
+      "name": "spell-out test 32: Eat 200-1500 calories.",
+      "input": "Eat 200-1500 calories.",
+      "expected": "Eat two hundred to one thousand five hundred calories."
+    },
+    {
+      "name": "spell-out test 33: Open 3-4 pm only.",
+      "input": "Open 3-4 pm only.",
+      "expected": "Open three to four P M only."
+    },
+    {
+      "name": "spell-out test 34: From 1999-2005 it grew.",
+      "input": "From 1999-2005 it grew.",
+      "expected": "From nineteen ninety-nine to two thousand five it grew."
+    },
+    {
+      "name": "spell-out test 35: So 5 - 3 = 2.",
+      "input": "So 5 - 3 = 2.",
+      "expected": "So five minus three equals two."
+    },
+    {
+      "name": "spell-out test 36: It costs $5-10.",
+      "input": "It costs $5-10.",
+      "expected": "It costs five to ten dollars."
+    },
+    {
+      "name": "spell-out test 37: They raised $5 million.",
+      "input": "They raised $5 million.",
+      "expected": "They raised five million dollars."
+    },
+    {
+      "name": "spell-out test 38: Add 5/8 cup, rated 4.5/5.",
+      "input": "Add 5/8 cup, rated 4.5/5.",
+      "expected": "Add five eighths cup, rated four point five out of five."
+    },
+    {
+      "name": "spell-out test 39: Run 100m, then 5 m more.",
+      "input": "Run 100m, then 5 m more.",
+      "expected": "Run one hundred meters, then five meters more."
+    },
+    {
+      "name": "spell-out test 40: The 1990s and '90s.",
+      "input": "The 1990s and '90s.",
+      "expected": "The nineteen nineties and nineties."
+    },
+    {
+      "name": "spell-out test 41: It was .5 miles.",
+      "input": "It was .5 miles.",
+      "expected": "It was.5 miles."
+    },
+    {
+      "name": "spell-out test 42: Use 16:9, not 3:2.",
+      "input": "Use 16:9, not 3:2.",
+      "expected": "Use sixteen to nine, not three to two."
+    },
+    {
+      "name": "spell-out test 43: I'm on Baker St. See you soon.",
+      "input": "I'm on Baker St. See you soon.",
+      "expected": "I'm on Baker Street. See you soon."
+    },
+    {
+      "name": "spell-out test 44: Pens, paper, etc. Then we go.",
+      "input": "Pens, paper, etc. Then we go.",
+      "expected": "Pens, paper, et cetera. Then we go."
+    },
+    {
+      "name": "spell-out test 45: Meet at 3 p.m. Bring snacks.",
+      "input": "Meet at 3 p.m. Bring snacks.",
+      "expected": "Meet at three P M. Bring snacks."
+    },
+    {
+      "name": "spell-out test 46: Order 12345678901234567890 shipped.",
+      "input": "Order 12345678901234567890 shipped.",
+      "expected": "Order one two three four five six seven eight nine zero one two three four five six seven eight nine zero shipped."
+    },
+    {
+      "name": "spell-out test 47: C++ is fun.",
+      "input": "C++ is fun.",
+      "expected": "C plus plus is fun."
+    },
+    {
+      "name": "spell-out test 48: Happy St. Patrick's Day!",
+      "input": "Happy St. Patrick's Day!",
+      "expected": "Happy Saint Patrick's Day!"
+    },
+    {
+      "name": "spell-out test 49: Visit St. Louis today.",
+      "input": "Visit St. Louis today.",
+      "expected": "Visit Saint Louis today."
+    },
+    {
+      "name": "spell-out test 50: About 5-10,000 people.",
+      "input": "About 5-10,000 people.",
+      "expected": "About five to ten thousand people."
+    },
+    {
+      "name": "spell-out test 51: It took 10-15.5 hours.",
+      "input": "It took 10-15.5 hours.",
+      "expected": "It took ten to fifteen point five hours."
+    },
+    {
+      "name": "spell-out test 52: Add 1-2.5 cups.",
+      "input": "Add 1-2.5 cups.",
+      "expected": "Add one to two point five cups."
+    },
+    {
+      "name": "spell-out test 53: Prices run $5.99-$9.99 now.",
+      "input": "Prices run $5.99-$9.99 now.",
+      "expected": "Prices run five dollars ninety-nine cents to nine dollars ninety-nine cents now."
+    },
+    {
+      "name": "spell-out test 54: It's 555-0123.",
+      "input": "It's 555-0123.",
+      "expected": "It's five five five, zero one two three."
+    },
+    {
+      "name": "spell-out test 55: Room 555-0123 code",
+      "input": "Room 555-0123 code",
+      "expected": "Room five five five, zero one two three code"
+    },
+    {
+      "name": "spell-out test 56: Music from the 80s and 1980s.",
+      "input": "Music from the 80s and 1980s.",
+      "expected": "Music from the eighties and nineteen eighties."
+    },
+    {
+      "name": "spell-out test 57: On 3/16 we met, due 5/8.",
+      "input": "On 3/16 we met, due 5/8.",
+      "expected": "On March sixteenth we met, due May eighth."
+    },
+    {
+      "name": "spell-out test 58: Dr. King Jr. Day",
+      "input": "Dr. King Jr. Day",
+      "expected": "Doctor King Junior Day"
+    },
+    {
+      "name": "spell-out test 59: Rest 60s between sets.",
+      "input": "Rest 60s between sets.",
+      "expected": "Rest sixty seconds between sets."
+    },
+    {
+      "name": "spell-out test 60: Wait 30s, then go. 20s left!",
+      "input": "Wait 30s, then go. 20s left!",
+      "expected": "Wait thirty seconds, then go. twenty seconds left!"
+    },
+    {
+      "name": "spell-out test 61: I love 80s music.",
+      "input": "I love 80s music.",
+      "expected": "I love eighties music."
+    },
+    {
+      "name": "spell-out test 62: 90s kids remember this.",
+      "input": "90s kids remember this.",
+      "expected": "nineties kids remember this."
+    },
+    {
+      "name": "spell-out test 63: It was very 80s.",
+      "input": "It was very 80s.",
+      "expected": "It was very eighties."
+    },
+    {
+      "name": "spell-out test 64: Classic 60s rock.",
+      "input": "Classic 60s rock.",
+      "expected": "Classic sixties rock."
+    },
+    {
+      "name": "spell-out test 65: 80s and 90s fans.",
+      "input": "80s and 90s fans.",
+      "expected": "eighties and nineties fans."
+    },
+    {
+      "name": "spell-out test 66: I have a soft spot for 90s anime.",
+      "input": "I have a soft spot for 90s anime.",
+      "expected": "I have a soft spot for nineties anime."
+    },
+    {
+      "name": "spell-out test 67: Every 90s kid remembers this.",
+      "input": "Every 90s kid remembers this.",
+      "expected": "Every nineties kid remembers this."
+    },
+    {
+      "name": "spell-out test 68: Another 80s classic!",
+      "input": "Another 80s classic!",
+      "expected": "Another eighties classic!"
+    },
+    {
+      "name": "spell-out test 69: Like in 90s anime, dressed in 80s style.",
+      "input": "Like in 90s anime, dressed in 80s style.",
+      "expected": "Like in nineties anime, dressed in eighties style."
+    },
+    {
+      "name": "spell-out test 70: The 90s on MTV were great.",
+      "input": "The 90s on MTV were great.",
+      "expected": "The nineties on MTV were great."
+    },
+    {
+      "name": "spell-out test 71: I've had 80s on repeat all day.",
+      "input": "I've had 80s on repeat all day.",
+      "expected": "I've had eighties on repeat all day."
+    },
+    {
+      "name": "spell-out test 72: Hold for 30s. Back in 30s!",
+      "input": "Hold for 30s. Back in 30s!",
+      "expected": "Hold for thirty seconds. Back in thirty seconds!"
+    },
+    {
+      "name": "spell-out test 73: Plank for 30s each side.",
+      "input": "Plank for 30s each side.",
+      "expected": "Plank for thirty seconds each side."
+    },
+    {
+      "name": "spell-out test 74: Do 20s on, 10s off.",
+      "input": "Do 20s on, 10s off.",
+      "expected": "Do twenty seconds on, ten seconds off."
+    },
+    {
+      "name": "spell-out test 75: Rest 45s, then wait 1s.",
+      "input": "Rest 45s, then wait 1s.",
+      "expected": "Rest forty-five seconds, then wait one second."
+    },
+    {
+      "name": "spell-out test 76: Like in 90s-era anime.",
+      "input": "Like in 90s-era anime.",
+      "expected": "Like in nineties-era anime."
+    },
+    {
+      "name": "spell-out test 77: I'm a sucker for 80s/90s anime.",
+      "input": "I'm a sucker for 80s/90s anime.",
+      "expected": "I'm a sucker for eighties/nineties anime."
+    },
+    {
+      "name": "spell-out test 78: Hold for 30s—then switch.",
+      "input": "Hold for 30s—then switch.",
+      "expected": "Hold for thirty seconds—then switch."
+    },
+    {
+      "name": "spell-out test 79: Hmm...90s? Wait...30s left.",
+      "input": "Hmm...90s? Wait...30s left.",
+      "expected": "Hmm...nineties? Wait...thirty seconds left."
+    },
+    {
+      "name": "spell-out test 80: In your 20s and the early 90s.",
+      "input": "In your 20s and the early 90s.",
+      "expected": "In your twenties and the early nineties."
+    },
+    {
+      "name": "spell-out test 81: It raised $1-2 million.",
+      "input": "It raised $1-2 million.",
+      "expected": "It raised one to two million dollars."
+    },
+    {
+      "name": "spell-out test 82: Budgets of $5-$10k each.",
+      "input": "Budgets of $5-$10k each.",
+      "expected": "Budgets of five to ten thousand dollars each."
+    },
+    {
+      "name": "spell-out test: dropEmoji input",
+      "input": "I love it 😊 so much! 👍🏽 🇯🇵 👨‍👩‍👧 72°F, #4",
+      "expected": "I love it so much! seventy-two degrees Fahrenheit, number four"
+    },
+    {
+      "name": "spell-out test: text without numbers",
+      "input": "Well-known words stay as they are, don't they?",
+      "expected": "Well-known words stay as they are, don't they?"
+    },
+    {
+      "name": "spell-out test: vocal tags",
+      "input": "Oh my gosh, [laughs] that's 2 funny! <sigh>",
+      "expected": "Oh my gosh, that's two funny!"
+    },
+    {
+      "name": "spell-out test: segments",
+      "input": "It costs $5.99 today",
+      "expected": "It costs five dollars ninety-nine cents today"
+    },
+    {
+      "name": "spell-out test: adjoining letters",
+      "input": "Team7wins",
+      "expected": "Team seven wins"
+    },
+    {
+      "name": "spell-out test: number 0",
+      "input": "0",
+      "expected": "zero"
+    },
+    {
+      "name": "spell-out test: number 7",
+      "input": "7",
+      "expected": "seven"
+    },
+    {
+      "name": "spell-out test: number 15",
+      "input": "15",
+      "expected": "fifteen"
+    },
+    {
+      "name": "spell-out test: number 42",
+      "input": "42",
+      "expected": "forty-two"
+    },
+    {
+      "name": "spell-out test: number 100",
+      "input": "100",
+      "expected": "one hundred"
+    },
+    {
+      "name": "spell-out test: number 1250",
+      "input": "1250",
+      "expected": "one thousand two hundred fifty"
+    },
+    {
+      "name": "spell-out test: number 1000000",
+      "input": "1000000",
+      "expected": "one million"
+    },
+    {
+      "name": "spell-out test: number 3000000021",
+      "input": "3000000021",
+      "expected": "three billion twenty-one"
+    },
+    {
+      "name": "spell-out test: ordinal 1st",
+      "input": "1st",
+      "expected": "first"
+    },
+    {
+      "name": "spell-out test: ordinal 2nd",
+      "input": "2nd",
+      "expected": "second"
+    },
+    {
+      "name": "spell-out test: ordinal 3rd",
+      "input": "3rd",
+      "expected": "third"
+    },
+    {
+      "name": "spell-out test: ordinal 12th",
+      "input": "12th",
+      "expected": "twelfth"
+    },
+    {
+      "name": "spell-out test: ordinal 20th",
+      "input": "20th",
+      "expected": "twentieth"
+    },
+    {
+      "name": "spell-out test: ordinal 22nd",
+      "input": "22nd",
+      "expected": "twenty-second"
+    },
+    {
+      "name": "spell-out test: ordinal 101st",
+      "input": "101st",
+      "expected": "one hundred first"
+    },
+    {
+      "name": "spell-out test: year 1999",
+      "input": "in 1999",
+      "expected": "in nineteen ninety-nine"
+    },
+    {
+      "name": "spell-out test: year 2026",
+      "input": "in 2026",
+      "expected": "in twenty twenty-six"
+    },
+    {
+      "name": "spell-out test: year 2005",
+      "input": "in 2005",
+      "expected": "in two thousand five"
+    },
+    {
+      "name": "spell-out test: year 1900",
+      "input": "in 1900",
+      "expected": "in nineteen hundred"
+    },
+    {
+      "name": "spell-out test: year 1805",
+      "input": "in 1805",
+      "expected": "in eighteen oh five"
+    },
+    {
+      "name": "audio tags: neutral laugh in square brackets chunk 1",
+      "input": "Oh my gosh, [laughs] that is so funny!",
+      "expected": "Oh my gosh, that is so funny!"
+    },
+    {
+      "name": "audio tags: the model writes Gemini's syntax chunk 1",
+      "input": "Oh my gosh, <laugh> that is so funny!",
+      "expected": "Oh my gosh, that is so funny!"
+    },
+    {
+      "name": "audio tags: case and alias are normalized chunk 1",
+      "input": "[Sighs] Fine, you win. [chuckle] Heh.",
+      "expected": "Fine, you win. Heh."
+    },
+    {
+      "name": "audio tags: punctuation inside a neutral tag is ignored chunk 1",
+      "input": "Wow [laughs!] okay",
+      "expected": "Wow okay"
+    },
+    {
+      "name": "audio tags: pauses map per provider chunk 1",
+      "input": "[short pause] Well... [long  Pause] okay.",
+      "expected": "Well... okay."
+    },
+    {
+      "name": "audio tags: a plain pause is the short pause chunk 1",
+      "input": "Hmm [pause] maybe.",
+      "expected": "Hmm maybe."
+    },
+    {
+      "name": "audio tags: whisper is a modifier, not a sound chunk 1",
+      "input": "[whispers] It's a secret. [laughs] [gasps] Oh!",
+      "expected": "It's a secret. Oh!"
+    },
+    {
+      "name": "audio tags: the third sound in a reply is dropped across chunks chunk 1",
+      "input": "[laughs] One.",
+      "expected": "One."
+    },
+    {
+      "name": "audio tags: the third sound in a reply is dropped across chunks chunk 2",
+      "input": "[gasps] Two.",
+      "expected": "Two."
+    },
+    {
+      "name": "audio tags: the third sound in a reply is dropped across chunks chunk 3",
+      "input": "[sighs] Three.",
+      "expected": "Three."
+    },
+    {
+      "name": "audio tags: extras pass on ElevenLabs only chunk 1",
+      "input": "[excited] We won! [applause]",
+      "expected": "We won!"
+    },
+    {
+      "name": "audio tags: sound effects and other sounds share the cap chunk 1",
+      "input": "[coughs] Excuse me. [door knocks] Who? [yawns] Sorry.",
+      "expected": "Excuse me. Who? Sorry."
+    },
+    {
+      "name": "audio tags: emotion and delivery tags are not capped chunk 1",
+      "input": "[happy] A. [sad] B. [angry] C.",
+      "expected": "A. B. C."
+    },
+    {
+      "name": "audio tags: combined directions pass whole on ElevenLabs chunk 1",
+      "input": "[whispering, playful] Come closer.",
+      "expected": "Come closer."
+    },
+    {
+      "name": "audio tags: an angle-bracket extra becomes square on ElevenLabs chunk 1",
+      "input": "<softly> Good night.",
+      "expected": "Good night."
+    },
+    {
+      "name": "audio tags: accents are dropped everywhere chunk 1",
+      "input": "[British accent] Cheerio. [accented] Bonjour.",
+      "expected": "Cheerio. Bonjour."
+    },
+    {
+      "name": "audio tags: stray brackets never reach a voice chunk 1",
+      "input": "Is x < 5 and y > 3?",
+      "expected": "Is x < five and y > three?"
+    },
+    {
+      "name": "audio tags: a span with digits is text, not a tag chunk 1",
+      "input": "[see 2] the chart",
+      "expected": "[see two] the chart"
+    },
+    {
+      "name": "audio tags: a Markdown link label is not a tag chunk 1",
+      "input": "Read [the guide](https://example.com) first.",
+      "expected": "Read [the guide](https://example.com) first."
+    },
+    {
+      "name": "audio tags: a span over 64 characters is not a tag chunk 1",
+      "input": "[laughing so hard that I can barely breathe and my sides really hurt now] okay",
+      "expected": "[laughing so hard that I can barely breathe and my sides really hurt now] okay"
+    },
+    {
+      "name": "audio tags: punctuation closes up after a removed tag chunk 1",
+      "input": "Oh [excited], okay [applause].",
+      "expected": "Oh, okay."
+    },
+    {
+      "name": "audio tags: speech that is only a tag chunk 1",
+      "input": "[laughs]",
+      "expected": ""
+    },
+    {
+      "name": "audio tags: English tags in other languages chunk 1",
+      "input": "本当に？[laughs] すごい！",
+      "expected": "本当に？ すごい！"
+    },
+    {
+      "name": "audio tags: a square tag before an opening parenthesis is not read as a link label chunk 1",
+      "input": "<sad softly>(aside) Hi",
+      "expected": "(aside) Hi"
+    },
+    {
+      "name": "audio tags: a square tag before an opening parenthesis is not read as a link label chunk 2",
+      "input": "[laughs]](x) Hi",
+      "expected": "](x) Hi"
+    },
+    {
+      "name": "audio tags: full-width punctuation closes up after a removed tag chunk 1",
+      "input": "すごい[laughs]！[applause]。",
+      "expected": "すごい！。"
+    },
+    {
+      "name": "audio tags: tag labels 1",
+      "input": "Oh <laugh> wow [whispering, playful] ok",
+      "expected": "Oh wow ok"
+    },
+    {
+      "name": "audio tags: tag labels 6",
+      "input": "[Note] [sic]",
+      "expected": ""
+    },
+    {
+      "name": "integer: in a sentence",
+      "input": "I counted 15 birds and 42 bees.",
+      "expected": "I counted fifteen birds and forty-two bees."
+    },
+    {
+      "name": "integer: hundreds",
+      "input": "About 999 people came, then 101 more.",
+      "expected": "About nine hundred ninety-nine people came, then one hundred one more."
+    },
+    {
+      "name": "integer: million without separators",
+      "input": "It has 1000000 views.",
+      "expected": "It has one million views."
+    },
+    {
+      "name": "integer: thousands separators",
+      "input": "1,000,000 and 12,345,678",
+      "expected": "one million and twelve million three hundred forty-five thousand six hundred seventy-eight"
+    },
+    {
+      "name": "integer: trillions",
+      "input": "Debt hit 4,000,000,000,000 today.",
+      "expected": "Debt hit four trillion today."
+    },
+    {
+      "name": "integer: fifteen digits",
+      "input": "That is 999,999,999,999,999 exactly.",
+      "expected": "That is nine hundred ninety-nine trillion nine hundred ninety-nine billion nine hundred ninety-nine million nine hundred ninety-nine thousand nine hundred ninety-nine exactly."
+    },
+    {
+      "name": "integer: sixteen digits",
+      "input": "Card 1234567890123456 expired.",
+      "expected": "Card one two three four five six seven eight nine zero one two three four five six expired."
+    },
+    {
+      "name": "integer: digits beside letters",
+      "input": "MP3 files, x2 speed, abc123def.",
+      "expected": "MP three files, x two speed, abc one hundred twenty-three def."
+    },
+    {
+      "name": "negative: integer",
+      "input": "It fell to -15 today.",
+      "expected": "It fell to minus fifteen today."
+    },
+    {
+      "name": "negative: unicode minus",
+      "input": "It is −4 outside.",
+      "expected": "It is minus four outside."
+    },
+    {
+      "name": "negative: decimal",
+      "input": "Change was -2.5 points.",
+      "expected": "Change was minus two point five points."
+    },
+    {
+      "name": "negative: after a word",
+      "input": "x-5 is not negative.",
+      "expected": "x-five is not negative."
+    },
+    {
+      "name": "decimal: pi",
+      "input": "Pi is 3.14159 or so.",
+      "expected": "Pi is three point one four one five nine or so."
+    },
+    {
+      "name": "decimal: trailing zero",
+      "input": "It weighs 1.50 units.",
+      "expected": "It weighs one point five zero units."
+    },
+    {
+      "name": "decimal: leading point",
+      "input": "It was .75 inches.",
+      "expected": "It was.75 inches."
+    },
+    {
+      "name": "decimal: with separators",
+      "input": "The total is 1,234.56 now.",
+      "expected": "The total is one thousand two hundred thirty-four.56 now."
+    },
+    {
+      "name": "decimal: ip address",
+      "input": "Ping 192.168.0.1 now.",
+      "expected": "Ping one hundred ninety-two point one hundred sixty-eight point zero point one now."
+    },
+    {
+      "name": "decimal: version with v",
+      "input": "Update to v1.2.3 today.",
+      "expected": "Update to v one point two point three today."
+    },
+    {
+      "name": "large: twenty-digit ordinal",
+      "input": "The 12345678901234567890th visitor.",
+      "expected": "The one two three four five six seven eight nine zero one two three four five six seven zero zero zeroth visitor."
+    },
+    {
+      "name": "large: exponent ordinal",
+      "input": "The 123456789012345678901234th try.",
+      "expected": "The one two three four five six seven eight nine zero one two three four five six nine two third try."
+    },
+    {
+      "name": "large: twenty-digit ratio",
+      "input": "Odds of 12345678901234567890:1 apply.",
+      "expected": "Odds of one two three four five six seven eight nine zero one two three four five six seven zero zero zero to one apply."
+    },
+    {
+      "name": "large: twenty-digit number sign",
+      "input": "Ticket #12345678901234567890 won.",
+      "expected": "Ticket number one two three four five six seven eight nine zero one two three four five six seven zero zero zero won."
+    },
+    {
+      "name": "large: twenty-digit dollars",
+      "input": "A bill of $12345678901234567890 arrived.",
+      "expected": "A bill of one two three four five six seven eight nine zero one two three four five six seven zero zero zero dollars arrived."
+    },
+    {
+      "name": "large: infinite dollars",
+      "input": "$99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999 is a lot.",
+      "expected": "Infinity dollars is a lot."
+    },
+    {
+      "name": "ordinal: list",
+      "input": "1st, 2nd, 3rd, 4th, 11th, 12th, 13th, 21st, 100th, 1000th and 112th.",
+      "expected": "first, second, third, fourth, eleventh, twelfth, thirteenth, twenty-first, one hundredth, one thousandth and one hundred twelfth."
+    },
+    {
+      "name": "ordinal: capitals",
+      "input": "The 1ST and 2ND place.",
+      "expected": "The first and second place."
+    },
+    {
+      "name": "fraction: common",
+      "input": "Add 1/4 cup, 3/8 inch, 5/16 and 7/8.",
+      "expected": "Add one quarter cup, three eighths inch, five sixteenths and seven eighths."
+    },
+    {
+      "name": "fraction: thirds",
+      "input": "1/3 and 2/3 of it.",
+      "expected": "one third and two thirds of it."
+    },
+    {
+      "name": "fraction: out of five",
+      "input": "I give it 2/5 stars.",
+      "expected": "I give it two out of five stars."
+    },
+    {
+      "name": "fraction: larger first",
+      "input": "It is 3/2 now.",
+      "expected": "It is March second now."
+    },
+    {
+      "name": "fraction: date cue",
+      "input": "Due on 5/8 at the latest.",
+      "expected": "Due on May eighth at the latest."
+    },
+    {
+      "name": "fraction: fifty-fifty",
+      "input": "It is 50/50 either way.",
+      "expected": "It is fifty-fifty either way."
+    },
+    {
+      "name": "score: out of a hundred",
+      "input": "She scored 87/100 on it.",
+      "expected": "She scored eighty-seven out of one hundred on it."
+    },
+    {
+      "name": "percent: plain",
+      "input": "It is 100% true and 0.5% off.",
+      "expected": "It is one hundred percent true and zero point five percent off."
+    },
+    {
+      "name": "percent: spaced",
+      "input": "Only 50 % of it.",
+      "expected": "Only fifty percent of it."
+    },
+    {
+      "name": "percent: negative",
+      "input": "Growth was -3% this year.",
+      "expected": "Growth was minus three percent this year."
+    },
+    {
+      "name": "percent: range with spaces",
+      "input": "A 10 - 20% rise.",
+      "expected": "A ten to twenty percent rise."
+    },
+    {
+      "name": "percent: alone",
+      "input": "100% and % alone.",
+      "expected": "one hundred percent and alone."
+    },
+    {
+      "name": "currency: dollars",
+      "input": "$5, $1, $0.50, $0.01 and $1,000.99.",
+      "expected": "five dollars, one dollar, fifty cents, one cent and one thousand dollars ninety-nine cents."
+    },
+    {
+      "name": "currency: euros",
+      "input": "€1.01 and €3bn.",
+      "expected": "one euro one cent and three billion euros."
+    },
+    {
+      "name": "currency: pounds",
+      "input": "£1, £0.01 and £2.50.",
+      "expected": "one pound, one penny and two pounds fifty pence."
+    },
+    {
+      "name": "currency: yen",
+      "input": "¥1000 and ¥1,000,000.",
+      "expected": "one thousand yen and one million yen."
+    },
+    {
+      "name": "currency: magnitudes",
+      "input": "$1.5k, $10 billion and £4M.",
+      "expected": "one point five thousand dollars, ten billion dollars and four million pounds."
+    },
+    {
+      "name": "currency: three decimals",
+      "input": "It is $5.999 each.",
+      "expected": "It is five dollars ninety-nine cents each."
+    },
+    {
+      "name": "currency: range in pounds",
+      "input": "Tickets cost £5-10.",
+      "expected": "Tickets cost five to ten pounds."
+    },
+    {
+      "name": "currency: range with en dash",
+      "input": "Around €5–€10 each.",
+      "expected": "Around five to ten euros each."
+    },
+    {
+      "name": "currency: range with magnitude word",
+      "input": "Raised €10–20k so far.",
+      "expected": "Raised ten to twenty thousand euros so far."
+    },
+    {
+      "name": "currency: symbol before a point",
+      "input": "Only $.50 left.",
+      "expected": "Only $point five zero left."
+    },
+    {
+      "name": "currency: dollar sign alone",
+      "input": "Pay in $ please.",
+      "expected": "Pay in $ please."
+    },
+    {
+      "name": "time: list",
+      "input": "At 3:30, 12:05 a.m., 7:00 PM and 23:59.",
+      "expected": "At three thirty, twelve oh five A M, seven P M and twenty-three fifty-nine."
+    },
+    {
+      "name": "time: twenty-four o'clock",
+      "input": "Open until 24:00 sharp.",
+      "expected": "Open until twenty-four o'clock sharp."
+    },
+    {
+      "name": "time: hour out of range",
+      "input": "It said 25:00 on the clock.",
+      "expected": "It said twenty-five to zero on the clock."
+    },
+    {
+      "name": "time: minute out of range",
+      "input": "The score was 3:75 at half time.",
+      "expected": "The score was three to seventy-five at half time."
+    },
+    {
+      "name": "time: hours with meridiem",
+      "input": "From 9 AM to 5 p.m. daily.",
+      "expected": "From nine A M to five P M daily."
+    },
+    {
+      "name": "time: meridiem out of range",
+      "input": "It is 13pm somewhere.",
+      "expected": "It is thirteen pm somewhere."
+    },
+    {
+      "name": "time: sentence end",
+      "input": "Meet at 5 p.m. Then eat.",
+      "expected": "Meet at five P M. Then eat."
+    },
+    {
+      "name": "time: meridiem mid-sentence",
+      "input": "Leave at 3 p.m. sharp.",
+      "expected": "Leave at three P M sharp."
+    },
+    {
+      "name": "time: ratio",
+      "input": "A 4:3 screen and a 21:9 one.",
+      "expected": "A four to three screen and a twenty-one to nine one."
+    },
+    {
+      "name": "date: us with year",
+      "input": "Born 12/25/2025.",
+      "expected": "Born December twenty-fifth, twenty twenty-five."
+    },
+    {
+      "name": "date: day first",
+      "input": "Due 25/12/2025.",
+      "expected": "Due December twenty-fifth, twenty twenty-five."
+    },
+    {
+      "name": "date: impossible",
+      "input": "Code 13/13/2020.",
+      "expected": "Code thirteen/thirteen/twenty twenty."
+    },
+    {
+      "name": "date: two-digit year",
+      "input": "On 1/1/99 it began.",
+      "expected": "On January first, twenty ninety-nine it began."
+    },
+    {
+      "name": "date: iso",
+      "input": "Since 1999-01-31 at least.",
+      "expected": "Since January thirty-first, nineteen ninety-nine at least."
+    },
+    {
+      "name": "date: iso out of range",
+      "input": "Not 2026-13-45 though.",
+      "expected": "Not two thousand twenty-six to thirteen-forty-five though."
+    },
+    {
+      "name": "year: alone",
+      "input": "The year 1999 and 2000 and 2010.",
+      "expected": "The year nineteen ninety-nine and two thousand and twenty ten."
+    },
+    {
+      "name": "year: older with cue",
+      "input": "Built in 1066, rebuilt since 1805.",
+      "expected": "Built in one thousand sixty-six, rebuilt since eighteen oh five."
+    },
+    {
+      "name": "year: older without cue",
+      "input": "It has 1066 rooms.",
+      "expected": "It has one thousand sixty-six rooms."
+    },
+    {
+      "name": "year: decades",
+      "input": "The 1960s, '70s and 2010s.",
+      "expected": "The nineteen sixties, seventies and twenty tens."
+    },
+    {
+      "name": "year: decade with curly apostrophe",
+      "input": "Back in the ’90s.",
+      "expected": "Back in the ’nineties."
+    },
+    {
+      "name": "year: range",
+      "input": "From 1990-1995 and 2001–2003.",
+      "expected": "From nineteen ninety to nineteen ninety-five and two thousand one to two thousand three."
+    },
+    {
+      "name": "range: hyphen",
+      "input": "Read pages 5-10.",
+      "expected": "Read pages five to ten."
+    },
+    {
+      "name": "range: en dash",
+      "input": "Read pages 5–10.",
+      "expected": "Read pages five to ten."
+    },
+    {
+      "name": "range: spaced",
+      "input": "Pick 5 - 10 items.",
+      "expected": "Pick five to ten items."
+    },
+    {
+      "name": "range: em dash is not a range",
+      "input": "Count 10—20 slowly.",
+      "expected": "Count ten—twenty slowly."
+    },
+    {
+      "name": "range: meridiem",
+      "input": "Open 9-5 pm daily.",
+      "expected": "Open nine to five P M daily."
+    },
+    {
+      "name": "range: subtraction",
+      "input": "Note 10 - 4 = 6.",
+      "expected": "Note ten minus four equals six."
+    },
+    {
+      "name": "unit: weights",
+      "input": "5kg, 1 kg, 3 lbs, 1 lb and 8 oz.",
+      "expected": "five kilograms, one kilogram, three pounds, one pound and eight ounces."
+    },
+    {
+      "name": "unit: distances",
+      "input": "2.5 km, 1 m, 10m, 30 cm, 5 mm and 3 mi.",
+      "expected": "two point five kilometers, one meter, ten meters, thirty centimeters, five millimeters and three miles."
+    },
+    {
+      "name": "unit: speeds",
+      "input": "60 mph, 100 km/h and 1 kph.",
+      "expected": "sixty miles per hour, one hundred kilometers per hour and one kilometer per hour."
+    },
+    {
+      "name": "unit: volumes and times",
+      "input": "500 ml, 5 min, 1 min, 2 hrs and 30 sec.",
+      "expected": "five hundred milliliters, five minutes, one minute, two hours and thirty seconds."
+    },
+    {
+      "name": "unit: storage",
+      "input": "16GB, 1 TB, 512 MB and 64KB.",
+      "expected": "sixteen gigabytes, one terabyte, five hundred twelve megabytes and sixty-four kilobytes."
+    },
+    {
+      "name": "unit: magnitudes",
+      "input": "3k, 2.5M, 1B and 4bn.",
+      "expected": "three thousand, two point five million, one billion and four billion."
+    },
+    {
+      "name": "unit: unknown units",
+      "input": "5 ft, 5 GHz and 4K video.",
+      "expected": "five ft, five GHz and four thousand video."
+    },
+    {
+      "name": "unit: seconds suffix",
+      "input": "Top 5s and 45s.",
+      "expected": "Top five s and forty-five s."
+    },
+    {
+      "name": "abbreviation: titles",
+      "input": "Dr. Who, Mr. Smith, Mrs. Jones and Ms. Lee.",
+      "expected": "Doctor Who, Mister Smith, Missus Jones and Miz Lee."
+    },
+    {
+      "name": "abbreviation: suffixes",
+      "input": "John Smith Jr. met Sr. Garcia.",
+      "expected": "John Smith Junior met Senior Garcia."
+    },
+    {
+      "name": "abbreviation: latin",
+      "input": "Cats vs. dogs, e.g. apples, i.e. now.",
+      "expected": "Cats versus dogs, for example apples, that is now."
+    },
+    {
+      "name": "abbreviation: approx and number",
+      "input": "It is approx. 5 miles, No. 5 on the list.",
+      "expected": "It is approximately five miles, number five on the list."
+    },
+    {
+      "name": "abbreviation: No without a number",
+      "input": "No. Not today.",
+      "expected": "No. Not today."
+    },
+    {
+      "name": "abbreviation: etc at the end",
+      "input": "Bring pens, paper, etc.",
+      "expected": "Bring pens, paper, et cetera."
+    },
+    {
+      "name": "abbreviation: street at the end",
+      "input": "I live on Baker St.",
+      "expected": "I live on Baker Street."
+    },
+    {
+      "name": "abbreviation: street at sentence start",
+      "input": "Elm St. is closed.",
+      "expected": "Elm Street is closed."
+    },
+    {
+      "name": "abbreviation: saint",
+      "input": "We visited St. John's church.",
+      "expected": "We visited Saint John's church."
+    },
+    {
+      "name": "abbreviation: not abbreviations",
+      "input": "Drive to Mrsville, etcetera.",
+      "expected": "Drive to Mrsville, etcetera."
+    },
+    {
+      "name": "symbol: ampersand",
+      "input": "Tom & Jerry",
+      "expected": "Tom and Jerry"
+    },
+    {
+      "name": "symbol: at",
+      "input": "Meet @ noon, ok?",
+      "expected": "Meet at noon, ok?"
+    },
+    {
+      "name": "symbol: hashtags",
+      "input": "#1 fan, #blessed, C# and # alone.",
+      "expected": "number one fan, hashtag blessed, C and alone."
+    },
+    {
+      "name": "symbol: plus and equals",
+      "input": "2+2=4 and a + b = c.",
+      "expected": "two plus two equals four and a plus b equals c."
+    },
+    {
+      "name": "symbol: times",
+      "input": "5 × 3, 5*3, 5 * 3 and A * B.",
+      "expected": "five times three, five times three, five times three and A B."
+    },
+    {
+      "name": "symbol: about",
+      "input": "~10 or ~ 20 people.",
+      "expected": "about ten or about twenty people."
+    },
+    {
+      "name": "symbol: slash words",
+      "input": "Yes and/or no.",
+      "expected": "Yes and/or no."
+    },
+    {
+      "name": "symbol: degrees",
+      "input": "98.6°F, -40°C, 90° and 20 °C.",
+      "expected": "ninety-eight point six degrees Fahrenheit, minus forty degrees Celsius, ninety degrees and twenty degrees Celsius."
+    },
+    {
+      "name": "symbol: degree alone",
+      "input": "Turn it ° now.",
+      "expected": "Turn it now."
+    },
+    {
+      "name": "symbol: copyright and trademark",
+      "input": "©2026 Acme™ and ® too.",
+      "expected": "twenty twenty-six Acme and too."
+    },
+    {
+      "name": "symbol: other symbols kept",
+      "input": "Stars ★, checks ✓ and arrows → stay.",
+      "expected": "Stars ★, checks ✓ and arrows → stay."
+    },
+    {
+      "name": "url: with query",
+      "input": "Visit https://example.com/page?id=5&x=2 now.",
+      "expected": "Visit https://example.com/page?id equals five and x equals two now."
+    },
+    {
+      "name": "url: plain domain",
+      "input": "Go to example.com/v2 today.",
+      "expected": "Go to example.com/v two today."
+    },
+    {
+      "name": "email: address",
+      "input": "Email ray@example.com or support@help.co.uk.",
+      "expected": "Email ray at example.com or support at help.co.uk."
+    },
+    {
+      "name": "phone: dashed",
+      "input": "Call 555-123-4567 today.",
+      "expected": "Call five five five, one two three, four five six seven today."
+    },
+    {
+      "name": "phone: parenthesised",
+      "input": "Phone (555) 123-4567 now.",
+      "expected": "Phone five five five, one two three, four five six seven now."
+    },
+    {
+      "name": "phone: cue",
+      "input": "Call me at 123-4567.",
+      "expected": "Call me at one two three, four five six seven."
+    },
+    {
+      "name": "phone: no cue is a range",
+      "input": "It is 123-4567.",
+      "expected": "It is one hundred twenty-three to four thousand five hundred sixty-seven."
+    },
+    {
+      "name": "phone: international",
+      "input": "Dial +1 555-123-4567.",
+      "expected": "Dial plus one five five five, one two three, four five six seven."
+    },
+    {
+      "name": "phone: cue past emoji within 20 code units",
+      "input": "call 😀😀😀😀😀😀😀😀😀 123-4567",
+      "expected": "call one two three, four five six seven"
+    },
+    {
+      "name": "phone: cue past emoji beyond 20 code units",
+      "input": "call 😀😀😀😀😀😀😀😀😀😀 123-4567",
+      "expected": "call one hundred twenty-three to four thousand five hundred sixty-seven"
+    },
+    {
+      "name": "emoji: alone",
+      "input": "👍",
+      "expected": ""
+    },
+    {
+      "name": "emoji: flag",
+      "input": "🇺🇸 flag",
+      "expected": "flag"
+    },
+    {
+      "name": "emoji: family",
+      "input": "👨‍👩‍👧‍👦 family",
+      "expected": "family"
+    },
+    {
+      "name": "emoji: heart with selector",
+      "input": "❤️ love",
+      "expected": "love"
+    },
+    {
+      "name": "emoji: keycap",
+      "input": "1️⃣ first",
+      "expected": "one️⃣ first"
+    },
+    {
+      "name": "emoji: hash keycap",
+      "input": "#️⃣ hash",
+      "expected": "️⃣ hash"
+    },
+    {
+      "name": "emoji: beside a number",
+      "input": "Hi 😀5 times",
+      "expected": "Hi five times"
+    },
+    {
+      "name": "emoji: skin tone",
+      "input": "Wave 👋🏿 hi",
+      "expected": "Wave hi"
+    },
+    {
+      "name": "tags: square laugh",
+      "input": "[laughs] Okay, 2 more.",
+      "expected": "Okay, two more."
+    },
+    {
+      "name": "tags: angle sigh",
+      "input": "<sigh> Fine, 3 then.",
+      "expected": "Fine, three then."
+    },
+    {
+      "name": "tags: combined directions",
+      "input": "[whispering, playful] Come here at 9pm.",
+      "expected": "Come here at nine P M."
+    },
+    {
+      "name": "tags: long pause",
+      "input": "<long pause> 3, 2, 1.",
+      "expected": "three, two, one."
+    },
+    {
+      "name": "tags: tag before a number",
+      "input": "[laughs]5 times!",
+      "expected": "five times!"
+    },
+    {
+      "name": "tags: markdown link stays",
+      "input": "Read [the guide](https://example.com) [laughs]",
+      "expected": "Read [the guide](https://example.com)"
+    },
+    {
+      "name": "tags: comparisons are not tags",
+      "input": "x < 5 and y > 3",
+      "expected": "x < five and y > three"
+    },
+    {
+      "name": "tags: only tags",
+      "input": "[laughs] <sigh>",
+      "expected": ""
+    },
+    {
+      "name": "tags: uppercase",
+      "input": "[LAUGHS] OK <Gasp> wow",
+      "expected": "OK wow"
+    },
+    {
+      "name": "quotes: curly",
+      "input": "“Hello,” she said — ‘it’s 5 o’clock’.",
+      "expected": "“Hello,” she said — ‘it’s five o’clock’."
+    },
+    {
+      "name": "dash: em dash",
+      "input": "Wait—5 minutes—then go.",
+      "expected": "Wait—five minutes—then go."
+    },
+    {
+      "name": "spacing: many spaces",
+      "input": "Too    many   spaces 5",
+      "expected": "Too many spaces five"
+    },
+    {
+      "name": "spacing: space before punctuation",
+      "input": "I have 5 , ok .",
+      "expected": "I have five, ok."
+    },
+    {
+      "name": "spacing: tabs and newlines",
+      "input": "Line one.\nLine 2.\tTab 3.",
+      "expected": "Line one.\nLine two.\tTab three."
+    },
+    {
+      "name": "spacing: non-breaking space",
+      "input": "Pay $5 now",
+      "expected": "Pay five dollars now"
+    },
+    {
+      "name": "spacing: ideographic space",
+      "input": "　５時　",
+      "expected": "５時"
+    },
+    {
+      "name": "japanese: number in sentence",
+      "input": "こんにちは、5時に会いましょう。",
+      "expected": "こんにちは、five 時に会いましょう。"
+    },
+    {
+      "name": "japanese: full-width digits",
+      "input": "５時に会いましょう。",
+      "expected": "５時に会いましょう。"
+    },
+    {
+      "name": "japanese: yen price",
+      "input": "価格は¥500です。",
+      "expected": "価格は five hundred yen です。"
+    },
+    {
+      "name": "chinese: date",
+      "input": "今天是2026年10月13日。",
+      "expected": "今天是 twenty twenty-six 年 ten 月 thirteen 日。"
+    },
+    {
+      "name": "chinese: count",
+      "input": "我有3只猫。",
+      "expected": "我有 three 只猫。"
+    },
+    {
+      "name": "korean: count",
+      "input": "사과 3개 주세요.",
+      "expected": "사과 three 개 주세요."
+    },
+    {
+      "name": "cjk: astral letters beside a number",
+      "input": "𠀀5𠀀",
+      "expected": "𠀀five𠀀"
+    },
+    {
+      "name": "cyrillic: number",
+      "input": "У меня 3 кота.",
+      "expected": "У меня three кота."
+    },
+    {
+      "name": "empty",
+      "input": "",
+      "expected": ""
+    },
+    {
+      "name": "whitespace: spaces",
+      "input": "   ",
+      "expected": ""
+    },
+    {
+      "name": "whitespace: mixed",
+      "input": " \n\t ",
+      "expected": ""
+    },
+    {
+      "name": "whitespace: unicode",
+      "input": " 　﻿",
+      "expected": ""
+    },
+    {
+      "name": "whitespace: around a number",
+      "input": "  5  ",
+      "expected": "five"
+    },
+    {
+      "name": "mixed reply",
+      "input": "At 7:30am on 3/14, Dr. Lee paid $12.50 (approx. 20% off) for 2 tickets—#3 & #4. 🎉",
+      "expected": "At seven thirty A M on March fourteenth, Doctor Lee paid twelve dollars fifty cents (approximately twenty percent off) for two tickets—number three and number four."
+    }
+  ]
+}

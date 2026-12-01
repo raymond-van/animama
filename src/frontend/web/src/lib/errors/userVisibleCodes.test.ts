@@ -28,6 +28,7 @@ function wording(catalog: Catalog, area: string, code: string): unknown {
 describe("user-visible diagnostic codes", () => {
   it("lists codes for every wording area", () => {
     expect(Object.keys(codes).sort()).toEqual([
+      "audiocpp",
       "contentSave",
       "creation",
       "generation",

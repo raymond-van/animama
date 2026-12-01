@@ -11,6 +11,7 @@ from .anima_loadout import (
 from .anima_memory_reflection import ORMAnimaMemoryReflection
 from .archive import ORMArchive
 from .archive_passage import ORMArchivePassage
+from .audiocpp_server_settings import ORMAudiocppServerSettings
 from .avatar import ORMAvatar
 from .avatar_face_part_override import ORMAvatarFacePartOverride
 from .avatar_setting_override import ORMAvatarSettingOverride
@@ -113,6 +114,7 @@ __all__ = [
     "ORMMemoryManagerApproval",
     "ORMUserFile",
     "ORMUserFileChunk",
+    "ORMAudiocppServerSettings",
     "ORMWebSearchSettings",
     "ORMUserFileProcessingJob",
     "ORMUserProfile",

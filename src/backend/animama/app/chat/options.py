@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Literal, cast
 
+from animama.app.contracts.dispatch import POCKET_VOICE_NAME_PATTERN
 from animama.app.contracts.elevenlabs import SUPPORTED_ELEVENLABS_REALTIME_TTS_MODEL_IDS
 from animama.app.contracts.gemini import SUPPORTED_GEMINI_TTS_MODEL_IDS
 
@@ -29,6 +31,29 @@ def _string_tuple(value: object) -> tuple[str, ...]:
 
 
 @dataclass(frozen=True, slots=True)
+class DirectChatPocketVoice:
+    """The Pocket voice a reply spoken by the owner's server uses: a voice installed there, or the Anima's clone."""
+
+    kind: Literal["builtin", "clone"]
+    id: str | None = None
+
+    @classmethod
+    def from_mapping(cls, value: object) -> DirectChatPocketVoice | None:
+        if not isinstance(value, Mapping):
+            return None
+        kind = value.get("kind")
+        voice_id = value.get("id")
+        if kind == "builtin" and isinstance(voice_id, str) and re.fullmatch(POCKET_VOICE_NAME_PATTERN, voice_id):
+            return cls(kind="builtin", id=voice_id)
+        if kind == "clone" and voice_id is None:
+            return cls(kind="clone")
+        return None
+
+    def to_dict(self) -> dict[str, object]:
+        return {"kind": self.kind, "id": self.id} if self.id is not None else {"kind": self.kind}
+
+
+@dataclass(frozen=True, slots=True)
 class DirectChatTtsOptions:
     enabled: bool | None = None
     provider: str | None = None
@@ -36,6 +61,7 @@ class DirectChatTtsOptions:
     language_code: str | None = None
     model_id: str | None = None
     finalized_chunking: DirectChatFinalizedTtsChunking | None = None
+    pocket_voice: DirectChatPocketVoice | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "provider", _clean_string(self.provider))
@@ -56,6 +82,7 @@ class DirectChatTtsOptions:
             language_code=_clean_string(value.get("language_code")),
             model_id=_clean_string(value.get("model_id")),
             finalized_chunking=_clean_finalized_chunking(value.get("finalized_chunking")),
+            pocket_voice=DirectChatPocketVoice.from_mapping(value.get("pocket_voice")),
         )
 
     def to_dict(self) -> dict[str, object]:
@@ -72,6 +99,8 @@ class DirectChatTtsOptions:
             out["model_id"] = self.model_id
         if self.finalized_chunking is not None:
             out["finalized_chunking"] = self.finalized_chunking
+        if self.pocket_voice is not None:
+            out["pocket_voice"] = self.pocket_voice.to_dict()
         return out
 
     def get(self, key: str, default: object = None) -> object:
@@ -189,11 +218,11 @@ def _normalize_tts_options(value: object) -> DirectChatTtsOptions | None:
         normalized["enabled"] = enabled
 
     provider = value.get("provider")
-    if provider in {"browser", "pocket_tts", "elevenlabs", "gemini"}:
+    if provider in {"browser", "pocket_tts", "elevenlabs", "gemini", "audiocpp"}:
         normalized["provider"] = provider
 
     transport = value.get("transport")
-    if transport in {"auto", "direct"}:
+    if transport in {"auto", "direct", "server"}:
         normalized["transport"] = transport
 
     language_code = _pick_str(value.get("language_code"))
@@ -211,6 +240,11 @@ def _normalize_tts_options(value: object) -> DirectChatTtsOptions | None:
     finalized_chunking = _pick_str(value.get("finalized_chunking"))
     if finalized_chunking in {"sentence", "paragraph"}:
         normalized["finalized_chunking"] = finalized_chunking
+
+    # Pocket through the owner's audio.cpp server names the voice the browser resolved.
+    pocket_voice = DirectChatPocketVoice.from_mapping(value.get("pocket_voice"))
+    if pocket_voice is not None and provider == "pocket_tts" and transport == "server":
+        normalized["pocket_voice"] = pocket_voice.to_dict()
 
     if not normalized:
         return None

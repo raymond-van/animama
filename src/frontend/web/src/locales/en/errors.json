@@ -1,4 +1,27 @@
 {
+  "audiocpp": {
+    "audiocpp_busy": "The audio.cpp server is busy. Try again in a moment.",
+    "audiocpp_insufficient_memory": "The audio.cpp server does not have enough memory for this model.",
+    "audiocpp_model_failed": "The audio.cpp model failed to load or to speak.",
+    "audiocpp_model_missing": "The audio.cpp server does not have this Anima's model. Choose another in the Anima's voice settings.",
+    "audiocpp_model_not_chosen": "Choose an audio.cpp model in the Anima's voice settings.",
+    "audiocpp_no_pocket_model": "This audio.cpp server has no PocketTTS model, so PocketTTS speaks in the browser.",
+    "audiocpp_pocket_model_missing": "The PocketTTS model chosen for this audio.cpp server is gone. Choose another in App Settings → Voice.",
+    "audiocpp_pocket_model_not_chosen": "This audio.cpp server has more than one PocketTTS model. Choose one in App Settings → Voice.",
+    "audiocpp_server_not_local": "Use an audio.cpp server on this computer: localhost, a loopback address or host.docker.internal.",
+    "audiocpp_server_not_set": "No audio.cpp server is set. Add one in App Settings → Voice.",
+    "audiocpp_server_unreachable": "The audio.cpp server could not be reached. Check that it is running at the saved address.",
+    "audiocpp_stream_failed": "The audio.cpp server stopped partway through the reply.",
+    "audiocpp_stream_setup_failed": "audio.cpp could not start speaking this reply.",
+    "audiocpp_unauthorized": "The audio.cpp server requires a token that matches its own. Check it in App Settings → Voice.",
+    "audiocpp_unsupported_server": "The address does not answer like an audio.cpp server.",
+    "audiocpp_voice_missing": "This Anima's audio.cpp voice is not available with its model. Choose another voice.",
+    "invalid_base_url": "Enter the server's address, such as http://127.0.0.1:8080.",
+    "invalid_model_id": "That model ID is not valid.",
+    "pocket_server_stream_failed": "The audio.cpp server stopped partway through the PocketTTS reply.",
+    "pocket_server_stream_setup_failed": "audio.cpp could not start speaking this PocketTTS reply.",
+    "pocket_voice_not_on_server": "The audio.cpp server does not have this PocketTTS voice. The guide shows how to install Animama's voices on it."
+  },
   "contentSave": {
     "avatarEffectSettingInvalid": "The Avatar Effect setting \"{{setting}}\" is invalid: {{cause}} Correct it and retry. Your draft is preserved.",
     "avatarEffectSettingInvalidUnexplained": "The Avatar Effect setting \"{{setting}}\" is invalid. Correct it and retry. Your draft is preserved.",

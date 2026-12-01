@@ -44,16 +44,18 @@ finalized_chunking: "sentence"}`. The backend speaks each prepared sentence as
 one Gemini request and pushes its audio as `tts.audio` frames (`pcm_24000`,
 `provider: "gemini"`), then one `tts.done`.
 
-`ChatSpeechPolicy.finalizedServerAudio` is true only for Gemini, the one
-provider whose audio the server pushes, so the shared session routes
+`ChatSpeechPolicy.finalizedServerAudio` is true for the providers whose audio
+the server pushes, Gemini and audio.cpp, so the shared session routes
 `tts.audio`, `tts.done` and `tts.error` to playback. `useTtsPlayback` prepares
 the finalized runtime (`useFinalizedTtsRuntime.ts`) when the run starts
 instead of streaming text, prewarming the local `AudioContext` and gain node
 before the first frame. Its audio signals report the run's own provider.
 
-Each `pcm_24000` frame is decoded into `Int16Array` samples, converted to
-normalized `Float32Array` audio, wrapped in a 24 kHz `AudioBuffer` and
-scheduled with `AudioBufferSourceNode` through a normal `GainNode`. This path
+Each frame is decoded into little-endian `Int16Array` samples (an odd byte
+waits for the next frame), converted to normalized `Float32Array` audio,
+wrapped in an `AudioBuffer` at the rate its `output_format` names (Gemini's
+`pcm_24000` is 24 kHz) and scheduled with `AudioBufferSourceNode` through a
+normal `GainNode`. This path
 bypasses the PCM worklet used by realtime streaming and lets the browser's Web
 Audio engine resample to the output device rate. The backend coalesces
 upstream PCM into frames of at least 0.2 s, so the browser schedules fewer,
@@ -109,8 +111,7 @@ to that part's own audio; see [Avatar lip-sync](avatar-lipsync.md).
 A Gemini failure arrives as one `tts.error` with a `code`; the reply text and
 `run.completed` still arrive. The browser shows the "Text-to-speech
 unavailable" notice with the frame's `error` text and ends speech for that
-reply. No other provider takes over: the Pocket TTS fallback applies only to a
-hosted ElevenLabs `speech_allowance_exhausted` decline.
+reply; no other provider takes over a Gemini reply.
 
 | `code`                           | Meaning                                                                               |
 | -------------------------------- | ------------------------------------------------------------------------------------- |

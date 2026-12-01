@@ -37,6 +37,7 @@ from animama.server.memory_manager import local_memory_manager_model_readiness
 from animama.server.model_assets import close_model_asset_service, model_asset_service_for
 from animama.server.product_ports import LocalProductPorts
 from animama.server.routers import router
+from animama.server.routers.audiocpp import router as audiocpp_router
 from animama.server.routers.chatgpt_plan import router as chatgpt_plan_router
 from animama.server.routers.desktop_control import require_desktop_control, router as desktop_control_router
 from animama.server.routers.generation import router as generation_router
@@ -121,6 +122,10 @@ def create_local_app(
     # enables it and mounts its settings routes.
     application.state.application_web_search_enabled = True
     application.include_router(web_search_router)
+    # audio.cpp voices reach an audio.cpp server the owner runs on this computer
+    # (spec #962), so only this composition offers them and mounts their routes.
+    application.state.audiocpp_enabled = True
+    application.include_router(audiocpp_router)
     # Hosted never processes episode notes in the background, so only this composition
     # mounts the automatic-processing routes (spec #775).
     application.include_router(memory_automation_router)

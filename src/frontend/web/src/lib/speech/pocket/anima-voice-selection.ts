@@ -6,6 +6,13 @@ const POCKET_ANIMAMA_CATALOG_REF_PREFIX = "__pocket_anima_catalog_ref__:";
 export type MountedPocketVoice = {
   catalogUrl: string | null;
   assertActive: () => void;
+  /**
+   * For an equipped Pocket clone that also stores a reference WAV, which the
+   * owner's audio.cpp server can clone from (#962 P12), the clone's item and
+   * revision (`<item_id>@<revision>`); `null` for one saved before references
+   * existed, which only the browser can speak.
+   */
+  serverClone: string | null;
 };
 
 export type PocketAnimaVoiceSelectionContext = {

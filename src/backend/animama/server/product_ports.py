@@ -61,6 +61,8 @@ from animama.product_http.ports import (
     ProductUploads,
     model_role_resolver,
 )
+from animama.server.audiocpp import composition_audiocpp_enabled
+from animama.server.audiocpp_tts_service import LocalAudiocppSpeech
 from animama.server.chatgpt_plan import chatgpt_plan_session_for
 from animama.server.companion_safety import runtime_crisis_resources
 from animama.server.config import Settings
@@ -176,6 +178,11 @@ class LocalChatTurnServices:
     def gemini_speech(self) -> LocalGeminiSpeech:
         # The key and the concurrency limit stay process-wide in gemini_tts_service.
         return LocalGeminiSpeech()
+
+    @property
+    def audiocpp_speech(self) -> LocalAudiocppSpeech | None:
+        # The owner's server, read once per reply; the concurrency limit is process-wide.
+        return LocalAudiocppSpeech(self._app) if composition_audiocpp_enabled(self._app) else None
 
     @property
     def server_speech_text(self) -> None:

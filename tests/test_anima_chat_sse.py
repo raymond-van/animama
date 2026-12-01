@@ -75,7 +75,7 @@ from animama.product_http.chat.options import resolve_chat_request_options
 from animama.product_http.chat.setup_helpers import chat_manager as product_chat_manager
 from animama.product_http.chat.sse_events import SsePreparedTtsSpeechSegment, SseTextState
 from animama.product_http.chat.stream import hold_chat_turn
-from animama.product_http.ports import install_product_ports
+from animama.product_http.ports import AudiocppVoiceChoice, ProductRefusal, install_product_ports
 from animama.product_http.routes import chat_turns, chats as chats_router
 from animama.product_http.routes.chat_turns import router
 from animama.server import elevenlabs_service, gemini_tts_service
@@ -5171,3 +5171,288 @@ async def test_chat_sse_treats_another_owners_image_like_an_unknown_file(
 
     assert model_client.seen_specs[0].images == {}
     assert _RecordingImageLoader.loads == []
+
+
+# audio.cpp: the owner's server speaks the reply at the model's own rate (spec #962 R3, R5–R7).
+
+_AUDIOCPP_VOICE: dict[str, object] = {"model_id": "qwen3", "voice": {"kind": "builtin", "id": "ryan"}}
+
+
+class _FakeAudiocppSpeech:
+    """A composition's audio.cpp port: each prepared segment streams one audio frame, then done.
+
+    Records each segment's voice and arguments; ``refusal`` declines preparation, and
+    ``stream_error`` ends a stream with that code after its audio. ``closed`` counts
+    streams whose generator was closed.
+    """
+
+    def __init__(
+        self,
+        *,
+        output_format: str = "pcm_44100",
+        refusal: ProductRefusal | None = None,
+        stream_error: str | None = None,
+        server_set: bool = True,
+    ) -> None:
+        self.output_format = output_format
+        self.refusal = refusal
+        self.stream_error = stream_error
+        self.server_set = server_set
+        self.calls: list[dict[str, Any]] = []
+        self.closed = 0
+
+    async def check_server(self) -> None:
+        if not self.server_set:
+            raise ProductRefusal(409, "audiocpp_server_not_set")
+
+    async def prepare_finalized(
+        self, principal, *, voice, run_id, text, emotional_tone, emotional_state, language_code=None
+    ):
+        if self.refusal is not None:
+            raise self.refusal
+        self.calls.append(
+            {"voice": voice, "text": text, "emotional_tone": emotional_tone, "language_code": language_code}
+        )
+        return SimpleNamespace(model_id=voice.model_id, output_format=self.output_format, voice_id=voice.voice_id)
+
+    async def stream_finalized(self, prepared):
+        frame = {"run_id": "run-1", "model_id": prepared.model_id, "output_format": prepared.output_format}
+        try:
+            yield {"type": "audio", "audio_base64": "AQACAA==", **frame}
+            if self.stream_error is not None:
+                yield {"type": "error", "error": "audio.cpp text-to-speech failed.", "code": self.stream_error, **frame}
+                return
+            yield {"type": "done", **frame}
+        finally:
+            self.closed += 1
+
+
+def _audiocpp_tts_options(**values: object) -> dict[str, object]:
+    return {"enabled": True, "provider": "audiocpp", **values}
+
+
+def _audiocpp_route_mocks(
+    monkeypatch,
+    *,
+    speech: str = "First sentence. Second sentence.",
+    audiocpp: dict[str, object] | None = _AUDIOCPP_VOICE,
+    port: _FakeAudiocppSpeech | None = None,
+    **tts_values: object,
+) -> _FakeAudiocppSpeech | None:
+    """A joyful reply of ``speech`` that asks for audio.cpp, with the Anima's ``speech.audiocpp`` setting."""
+
+    _install_route_mocks(
+        monkeypatch,
+        chat_options={
+            "main_structured_response": True,
+            "disable_emotion_updates": True,
+            "tts": _audiocpp_tts_options(**tts_values),
+        },
+        emotional_state={"joy": 16},
+        model_client=_RouteModelClient(text=_direct_structured_response(speech=speech, emotional_tone="joy")),
+    )
+    preferences = {"speech": {"audiocpp": audiocpp}} if audiocpp is not None else {"speech": {}}
+
+    async def _settings(self, *, user_id: str, anima_id: str) -> object:
+        return SimpleNamespace(preferences=preferences)
+
+    monkeypatch.setattr(_FakeAnimaSettings, "get", _settings)
+    monkeypatch.setattr(LocalChatTurnServices, "audiocpp_speech", property(lambda self: port))
+    return port
+
+
+def _audiocpp_request(**tts_values: object) -> PyAnimaChatRequest:
+    return _chat_request(
+        message="hello",
+        run_id="run-1",
+        chat_id="chat-1",
+        dispatch_options={"main_structured_response": True, "tts": _audiocpp_tts_options(**tts_values)},
+    )
+
+
+async def _audiocpp_turn(**tts_values: object) -> list[str]:
+    response = await chat_anima_direct_sse(
+        "anima-1", _audiocpp_request(**tts_values), request=_test_request(), user=RequestPrincipal(id="user-1")
+    )
+    return await _collect_chunks(response)
+
+
+@pytest.mark.asyncio
+async def test_chat_sse_audiocpp_speaks_each_sentence_at_the_models_rate(monkeypatch) -> None:
+    port = _audiocpp_route_mocks(monkeypatch, port=_FakeAudiocppSpeech())
+
+    chunks = await _audiocpp_turn()
+
+    assert port is not None
+    assert [call["text"] for call in port.calls] == ["First sentence.", "Second sentence."]
+    assert {call["voice"] for call in port.calls} == {AudiocppVoiceChoice(model_id="qwen3", voice_id="ryan")}
+    assert {call["emotional_tone"] for call in port.calls} == {"joy"}
+    audio = _event_data_all(chunks, "tts.audio")
+    assert {(event["provider"], event["model_id"], event["output_format"]) for event in audio} == {
+        ("audiocpp", "qwen3", "pcm_44100")
+    }
+    assert [event.get("part_text") for event in audio] == ["First sentence.", "Second sentence."]
+    done = _event_data(chunks, "tts.done")
+    assert (done["provider"], done["model_id"], done["output_format"]) == ("audiocpp", "qwen3", "pcm_44100")
+    assert port.closed == 2
+
+
+@pytest.mark.asyncio
+async def test_chat_sse_audiocpp_never_receives_an_audio_tag(monkeypatch) -> None:
+    port = _audiocpp_route_mocks(
+        monkeypatch, speech="[laughs] That is funny. <sigh> Anyway, [whispers] tea?", port=_FakeAudiocppSpeech()
+    )
+
+    chunks = await _audiocpp_turn()
+
+    assert port is not None
+    texts = [call["text"] for call in port.calls]
+    assert texts == ["That is funny.", "Anyway, tea?"]
+    assert not any(character in text for text in texts for character in "[]<>")
+    assert [event.get("part_text") for event in _event_data_all(chunks, "tts.audio")] == texts
+
+
+@pytest.mark.asyncio
+async def test_chat_sse_audiocpp_pauses_between_paragraphs_at_the_runs_rate(monkeypatch) -> None:
+    port = _audiocpp_route_mocks(
+        monkeypatch,
+        speech="First paragraph.\n\nSecond paragraph.",
+        port=_FakeAudiocppSpeech(),
+        finalized_chunking="paragraph",
+    )
+
+    chunks = await _audiocpp_turn(finalized_chunking="paragraph")
+
+    assert port is not None
+    audio = _event_data_all(chunks, "tts.audio")
+    silence = base64.b64decode(audio[1]["audio_base64"])
+    assert len(silence) == round(chat_tts.FINALIZED_TTS_PARAGRAPH_LEADING_PAUSE_SEC * 44_100 * 2)
+    assert set(silence) == {0} and audio[1]["output_format"] == "pcm_44100"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("audiocpp", "port", "code"),
+    [
+        (None, _FakeAudiocppSpeech(), "audiocpp_model_not_chosen"),
+        # With no server set either, the missing server is the reason given.
+        (None, _FakeAudiocppSpeech(server_set=False), "audiocpp_server_not_set"),
+        (
+            {"model_id": "qwen3", "voice": {"kind": "builtin", "id": "../x"}},
+            _FakeAudiocppSpeech(),
+            "audiocpp_voice_missing",
+        ),
+        (
+            _AUDIOCPP_VOICE,
+            _FakeAudiocppSpeech(refusal=ProductRefusal(502, "audiocpp_server_unreachable")),
+            "audiocpp_server_unreachable",
+        ),
+        (
+            _AUDIOCPP_VOICE,
+            _FakeAudiocppSpeech(refusal=ProductRefusal(404, "audiocpp_model_missing")),
+            "audiocpp_model_missing",
+        ),
+        (_AUDIOCPP_VOICE, _FakeAudiocppSpeech(stream_error="audiocpp_stream_failed"), "audiocpp_stream_failed"),
+    ],
+)
+async def test_chat_sse_audiocpp_failures_say_why_and_keep_the_reply(monkeypatch, audiocpp, port, code) -> None:
+    _audiocpp_route_mocks(monkeypatch, audiocpp=audiocpp, port=port)
+
+    chunks = await _audiocpp_turn()
+
+    error = _event_data(chunks, "tts.error")
+    assert (error["provider"], error["code"]) == ("audiocpp", code)
+    assert _event_count(chunks, "tts.done") == 0
+    # The reply stays visible as text and the turn completes.
+    assert any("First sentence." in chunk for chunk in chunks if "event: tts." not in chunk)
+    assert sum("run.completed" in chunk for chunk in chunks) == 1
+
+
+class _SecondSegmentRefused(_FakeAudiocppSpeech):
+    """Speaks the first segment at 44.1 kHz, then declines the next."""
+
+    async def prepare_finalized(self, principal, **values):
+        if self.calls:
+            raise ProductRefusal(503, "audiocpp_busy")
+        return await super().prepare_finalized(principal, **values)
+
+
+@pytest.mark.asyncio
+async def test_chat_sse_audiocpp_errors_after_speech_name_the_runs_format(monkeypatch) -> None:
+    _audiocpp_route_mocks(monkeypatch, port=_SecondSegmentRefused())
+
+    chunks = await _audiocpp_turn()
+
+    error = _event_data(chunks, "tts.error")
+    assert (error["code"], error["output_format"]) == ("audiocpp_busy", "pcm_44100")
+    assert [event["output_format"] for event in _event_data_all(chunks, "tts.audio")] == ["pcm_44100"]
+
+
+@pytest.mark.asyncio
+async def test_chat_sse_audiocpp_needs_a_composition_that_offers_it(monkeypatch) -> None:
+    _audiocpp_route_mocks(monkeypatch, port=None)
+
+    chunks = await _audiocpp_turn()
+
+    assert not any("event: tts." in chunk for chunk in chunks)
+    assert sum("run.completed" in chunk for chunk in chunks) == 1
+
+
+@pytest.mark.asyncio
+async def test_a_cancelled_reply_closes_the_audiocpp_stream() -> None:
+    opened = asyncio.Event()
+    closed = asyncio.Event()
+
+    class _EndlessPort:
+        async def check_server(self) -> None:
+            return None
+
+        async def pocket_model(self) -> str:
+            return "pocket"
+
+        async def prepare_finalized(self, principal, *, voice, run_id, text, **_values):
+            return SimpleNamespace(model_id=voice.model_id, output_format="pcm_44100", voice_id=None)
+
+        async def stream_finalized(self, prepared):
+            try:
+                while True:
+                    opened.set()
+                    yield {"type": "audio", "audio_base64": "AQACAA==", "output_format": "pcm_44100"}
+                    await asyncio.sleep(0.01)
+            finally:
+                closed.set()
+
+    provider = chat_tts.AudiocppFinalizedProvider(port=_EndlessPort(), voice=AudiocppVoiceChoice(model_id="qwen3"))
+    bootstrap = chat_tts.FinalizedTtsStreamBootstrap(
+        provider=provider,
+        sessions=cast(Any, SimpleNamespace(principal=RequestPrincipal(id="user-1"))),
+        anima_id="anima-1",
+        run_id="run-1",
+    )
+    state = SseTextState(tts_speech_payload_enabled=True)
+    state.emotional_tone = "joy"
+    state.tts_speech_segments.append(_prepared_tts_segment("Speak forever.", part_index=0))
+
+    bootstrap.start_if_ready(state)
+    await asyncio.wait_for(opened.wait(), 2)
+    await bootstrap.cancel()
+
+    assert closed.is_set()
+
+
+def test_the_speech_section_writes_no_tags_for_audiocpp() -> None:
+    from animama.app.chat.options import DirectChatTtsOptions
+    from animama.app.chat.speech_tags import speech_instruction, speech_tag_provider
+
+    tts = DirectChatTtsOptions(enabled=True, provider="audiocpp")
+
+    assert speech_tag_provider(tts) is None
+    assert "Never write bracketed directions" in speech_instruction(tts)
+    assert chat_tts.tts_speech_payload_enabled(SimpleNamespace(tts=tts))  # type: ignore[arg-type]
+
+
+def test_dispatch_accepts_the_audiocpp_provider() -> None:
+    accepted = _chat_request(message="hello", dispatch_options={"tts": {"enabled": True, "provider": "audiocpp"}})
+
+    assert accepted.dispatch_options is not None and accepted.dispatch_options.tts is not None
+    assert accepted.dispatch_options.tts.provider == "audiocpp"

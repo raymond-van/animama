@@ -9,7 +9,8 @@ The local SSE path re-exports the package implementation. The local
 `web/src/ui/main/chat/useChatSession.ts` is the playback/settings adapter: it
 connects `useTtsPlayback`, avatar and lip-sync stores, mounted-content readiness,
 and the speech policy to the shared session. Its `finalizedServerAudio` flag
-(Gemini) routes `tts.audio`, `tts.done` and `tts.error` frames to playback.
+(Gemini and audio.cpp) routes `tts.audio`, `tts.done` and `tts.error` frames
+to playback.
 Run lifecycle order and structured-response handling remain in the shared
 hook.
 
@@ -430,8 +431,10 @@ The stream metadata is optional for backward compatibility:
 - `is_delta` missing or not `true` means the event is a complete part or
   correction. The frontend replaces the current speech or display text with
   that complete text.
-- `part_index` is accepted as ordered metadata for diagnostics and future
-  safeguards. The frontend trusts SSE ordering and does not reorder frames.
+- `part_index` numbers the parts. The frontend trusts SSE ordering and does
+  not reorder frames. Speech text keeps its part, so a Pocket reply that the
+  owner's audio.cpp server fails continues in the browser from the part the
+  `tts.error` names ([voice runtime](voice.md#pocket-tts-through-the-owners-server)).
 - `part_final=true` marks the final frame for that part. A final `speech` frame
   can have an empty `text` value; that marker finalizes the accumulated speech
   without changing the assistant bubble.

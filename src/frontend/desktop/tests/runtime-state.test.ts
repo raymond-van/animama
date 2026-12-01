@@ -573,6 +573,30 @@ describe("private local state and vault", () => {
     }
   });
 
+  it("delivers the audio.cpp server token with the loopback origin it was entered for", async () => {
+    // The names the backend reads (`AUDIOCPP_MANAGED_CREDENTIAL_ENV` and its origin).
+    const connection = "ANIMAMA_CONNECTION_AUDIOCPP_API_KEY";
+    const vault = await CredentialVault.open(
+      path.join(fixture(), "vault.bin"),
+      encryption(),
+      false,
+    );
+    await vault.apply([
+      {
+        connection,
+        value: "fixture-audiocpp",
+        origin: "http://127.0.0.1:8080",
+      },
+    ]);
+    expect(vault.childEnvironment()).toEqual({
+      [connection]: "fixture-audiocpp",
+      ANIMAMA_CONNECTION_AUDIOCPP_ORIGIN: "http://127.0.0.1:8080",
+    });
+    expect(vault.secrets()).toEqual(["fixture-audiocpp"]);
+    await vault.apply([{ connection }]);
+    expect(vault.childEnvironment()).toEqual({});
+  });
+
   it.each([
     "https://lab.example.test/",
     "HTTPS://lab.example.test",

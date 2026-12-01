@@ -282,6 +282,9 @@
       ],
       "stripped": [
         "Oh my gosh, that is so funny!"
+      ],
+      "tagless": [
+        "Oh my gosh, that is so funny!"
       ]
     },
     {
@@ -296,6 +299,9 @@
         "Oh my gosh, [laughs] that is so funny!"
       ],
       "stripped": [
+        "Oh my gosh, that is so funny!"
+      ],
+      "tagless": [
         "Oh my gosh, that is so funny!"
       ]
     },
@@ -312,6 +318,9 @@
       ],
       "stripped": [
         "Fine, you win. Heh."
+      ],
+      "tagless": [
+        "Fine, you win. Heh."
       ]
     },
     {
@@ -326,6 +335,9 @@
         "Wow [laughs] okay"
       ],
       "stripped": [
+        "Wow okay"
+      ],
+      "tagless": [
         "Wow okay"
       ]
     },
@@ -342,6 +354,9 @@
       ],
       "stripped": [
         "Well... okay."
+      ],
+      "tagless": [
+        "Well... okay."
       ]
     },
     {
@@ -357,6 +372,9 @@
       ],
       "stripped": [
         "Hmm maybe."
+      ],
+      "tagless": [
+        "Hmm maybe."
       ]
     },
     {
@@ -371,6 +389,9 @@
         "[whispers] It's a secret. [laughs] [gasps] Oh!"
       ],
       "stripped": [
+        "It's a secret. Oh!"
+      ],
+      "tagless": [
         "It's a secret. Oh!"
       ]
     },
@@ -395,6 +416,11 @@
         "One.",
         "Two.",
         "Three."
+      ],
+      "tagless": [
+        "One.",
+        "Two.",
+        "Three."
       ]
     },
     {
@@ -409,6 +435,9 @@
         "[excited] We won! [applause]"
       ],
       "stripped": [
+        "We won!"
+      ],
+      "tagless": [
         "We won!"
       ]
     },
@@ -425,6 +454,9 @@
       ],
       "stripped": [
         "Excuse me. Who? Sorry."
+      ],
+      "tagless": [
+        "Excuse me. Who? Sorry."
       ]
     },
     {
@@ -439,6 +471,9 @@
         "[happy] A. [sad] B. [angry] C."
       ],
       "stripped": [
+        "A. B. C."
+      ],
+      "tagless": [
         "A. B. C."
       ]
     },
@@ -455,6 +490,9 @@
       ],
       "stripped": [
         "Come closer."
+      ],
+      "tagless": [
+        "Come closer."
       ]
     },
     {
@@ -469,6 +507,9 @@
         "[softly] Good night."
       ],
       "stripped": [
+        "Good night."
+      ],
+      "tagless": [
         "Good night."
       ]
     },
@@ -485,6 +526,9 @@
       ],
       "stripped": [
         "Cheerio. Bonjour."
+      ],
+      "tagless": [
+        "Cheerio. Bonjour."
       ]
     },
     {
@@ -500,6 +544,9 @@
       ],
       "stripped": [
         "Is x < 5 and y > 3?"
+      ],
+      "tagless": [
+        "Is x 5 and y 3?"
       ]
     },
     {
@@ -515,6 +562,9 @@
       ],
       "stripped": [
         "[see 2] the chart"
+      ],
+      "tagless": [
+        "see 2 the chart"
       ]
     },
     {
@@ -530,6 +580,9 @@
       ],
       "stripped": [
         "Read [the guide](https://example.com) first."
+      ],
+      "tagless": [
+        "Read the guide(https://example.com) first."
       ]
     },
     {
@@ -545,6 +598,9 @@
       ],
       "stripped": [
         "[laughing so hard that I can barely breathe and my sides really hurt now] okay"
+      ],
+      "tagless": [
+        "laughing so hard that I can barely breathe and my sides really hurt now okay"
       ]
     },
     {
@@ -559,6 +615,9 @@
         "Oh [excited], okay [applause]."
       ],
       "stripped": [
+        "Oh, okay."
+      ],
+      "tagless": [
         "Oh, okay."
       ]
     },
@@ -575,6 +634,9 @@
       ],
       "stripped": [
         ""
+      ],
+      "tagless": [
+        ""
       ]
     },
     {
@@ -589,6 +651,9 @@
         "本当に？[laughs] すごい！"
       ],
       "stripped": [
+        "本当に？ すごい！"
+      ],
+      "tagless": [
         "本当に？ すごい！"
       ]
     },
@@ -609,6 +674,10 @@
       "stripped": [
         "(aside) Hi",
         "](x) Hi"
+      ],
+      "tagless": [
+        "(aside) Hi",
+        "(x) Hi"
       ]
     },
     {
@@ -623,6 +692,9 @@
         "すごい[laughs]！[applause]。"
       ],
       "stripped": [
+        "すごい！。"
+      ],
+      "tagless": [
         "すごい！。"
       ]
     }

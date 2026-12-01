@@ -6,6 +6,10 @@ import type {
 import { streamContentFileV1ContentFilesFileRefGet } from "@animama/runtime-contracts/sdk";
 import { getI18n } from "react-i18next";
 import { contentSaveFieldError } from "@/lib/content/contentSaveErrors";
+import {
+  engineReferenceWav,
+  type ReferenceDecoder,
+} from "@/lib/speech/engine-reference";
 import { buildPocketVoiceCatalogFile } from "./catalog-builder";
 import type { PocketVoiceEncoderOptions } from "./voice-cloning-encoder";
 import { PocketVoiceCloningError } from "./voice-cloning-error";
@@ -59,21 +63,24 @@ function validateSize(file: Blob) {
   }
 }
 
-/** Encode once while retaining the full original, including audio beyond encoder trimming. */
-export async function prepareVoiceClone(
-  apiClient: Client,
-  {
-    name = "",
-    file,
-    operationId = crypto.randomUUID(),
-    encoder,
-  }: {
-    name?: string;
-    file: File;
-    operationId?: string;
-    encoder?: PocketVoiceEncoderOptions;
-  },
-): Promise<PreparedVoiceClone> {
+/** A new clone's name, identity and the stored name of its original recording. */
+export type VoiceCloneIdentity = {
+  displayName: string;
+  id: string;
+  entryName: string;
+  /** `original.<extension>`, the recording kept as the clone's `source_sample`. */
+  originalPath: string;
+};
+
+/**
+ * Name and identify a new clone of any codec, after checking that its
+ * recording is a WAV, MP3 or Ogg file within the size limit. A blank name
+ * takes the recording's.
+ */
+export function voiceCloneIdentity(
+  name: string,
+  file: File,
+): VoiceCloneIdentity {
   const displayName = name.trim()
     ? voiceCloneName(name)
     : voiceCloneNameFromFile(file.name);
@@ -91,15 +98,49 @@ export async function prepareVoiceClone(
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-+|-+$/g, "")
       .slice(0, 72) || "voice";
+  return {
+    displayName,
+    id,
+    entryName: `${stem}-${id}`,
+    originalPath: `original.${extension}`,
+  };
+}
+
+/**
+ * Encode once while retaining the full original, including audio beyond
+ * encoder trimming. The clone also keeps a WAV reference, so the owner's
+ * audio.cpp server can speak it (#962 P12); a recording Web Audio cannot turn
+ * into one still saves, and only the browser engine speaks it.
+ */
+export async function prepareVoiceClone(
+  apiClient: Client,
+  {
+    name = "",
+    file,
+    operationId = crypto.randomUUID(),
+    encoder,
+    decode,
+  }: {
+    name?: string;
+    file: File;
+    operationId?: string;
+    encoder?: PocketVoiceEncoderOptions;
+    decode?: ReferenceDecoder;
+  },
+): Promise<PreparedVoiceClone> {
+  const { displayName, id, entryName, originalPath } = voiceCloneIdentity(
+    name,
+    file,
+  );
   const encoded = await buildPocketVoiceCatalogFile(apiClient, {
     animaName: displayName,
     sources: [{ voiceName: "neutral", file }],
     ...(encoder ? { encoder } : {}),
   });
   validateSize(encoded);
-  const originalPath = `original.${extension}`;
+  const reference = await engineReferenceWav(file, decode).catch(() => null);
   return {
-    entryName: `${stem}-${id}`,
+    entryName,
     operationId,
     descriptor: {
       schema_version: 1,
@@ -113,11 +154,17 @@ export async function prepareVoiceClone(
       files: [
         { path: originalPath, role: "source_sample" },
         { path: "voice.bin", role: "pocket_voice_catalog" },
+        ...(reference
+          ? [{ path: "reference.wav", role: "engine_reference" }]
+          : []),
       ],
     },
     files: [
       new File([file], originalPath, { type: file.type }),
       new File([encoded], "voice.bin", { type: "application/octet-stream" }),
+      ...(reference
+        ? [new File([reference], "reference.wav", { type: "audio/wav" })]
+        : []),
     ],
   };
 }

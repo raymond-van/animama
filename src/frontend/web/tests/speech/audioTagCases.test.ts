@@ -7,6 +7,7 @@ import {
   SPEECH_SOUND_CAP,
   classifyAudioTag,
   createProviderSpeechText,
+  createTaglessSpeechText,
   endsInsideAudioTag,
   findAudioTags,
   hideSpeechTags,
@@ -47,12 +48,14 @@ describe("shared audio tag cases", () => {
 
   it.each(audioTagCases.cases)(
     "$id",
-    ({ chunks, gemini, elevenlabs, stripped }) => {
+    ({ chunks, gemini, elevenlabs, stripped, tagless }) => {
       const forGemini = createProviderSpeechText("gemini");
       const forElevenLabs = createProviderSpeechText("elevenlabs");
+      const forTagless = createTaglessSpeechText();
       expect(chunks.map((chunk) => forGemini(chunk))).toEqual(gemini);
       expect(chunks.map((chunk) => forElevenLabs(chunk))).toEqual(elevenlabs);
       expect(chunks.map((chunk) => stripAudioTags(chunk))).toEqual(stripped);
+      expect(chunks.map((chunk) => forTagless(chunk))).toEqual(tagless);
     },
   );
 });

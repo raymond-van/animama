@@ -7,6 +7,7 @@ import {
 } from "@/lib/speech/performance-clock";
 import {
   createProviderSpeechText,
+  createTaglessSpeechText,
   findAudioTags,
   stripAudioTags,
 } from "@animama/product-ui/audio-tags";
@@ -27,8 +28,10 @@ import {
 } from "@/lib/speech/tts-chunker";
 import {
   canFallBackToPocketTts,
+  isAudiocppTtsSupported,
   isBrowserSpeechSynthesisSupported,
   isElevenLabsTtsSupported,
+  isFinalizedServerProvider,
   isGeminiTtsSupported,
   isPocketTtsSupported,
   resolvePreferredTtsProvider,
@@ -48,6 +51,11 @@ import {
   resolvePocketAnimaVoiceSelection,
 } from "@/lib/speech/pocket/anima-voice-selection";
 import type { PocketAnimaVoiceSelectionContext } from "@/lib/speech/pocket/anima-voice-selection";
+import {
+  POCKET_VOICE_NOT_ON_SERVER,
+  usePocketServerVoicesStore,
+  type ResolvedPocketServerVoice,
+} from "@/lib/speech/pocket/pocket-server-voice";
 import { DEFAULT_POCKET_VOICE } from "@/lib/speech/pocket/voice-catalog";
 import { browserSpeechLanguage } from "@/lib/speech/speech-language";
 import { usePocketVoiceDownloads } from "@/hooks/usePocketVoiceDownloads";
@@ -90,27 +98,65 @@ function isSingleSquareTag(value: unknown): value is string {
   return tags.length === 1 && tags[0]!.label === value && value.startsWith("[");
 }
 
+/** A voice whose audio the server pushes over the reply's stream. */
+type PushedSpeechProvider = "gemini" | "audiocpp" | "pocket_tts";
+
 /**
- * The reply text a finalized server voice speaks, as lip-sync and the debug
- * capture should see it: Gemini, the only one, gets its own tag spellings,
- * as the backend prepares them.
+ * The reply text a server-spoken voice speaks, as lip-sync and the debug
+ * capture should see it, prepared as the backend prepares it: Gemini gets its
+ * own tag spellings, audio.cpp, which performs none, gets no tag at all, and
+ * Pocket through the owner's server is spelled out as in the browser.
  */
-function finalizedServerSpeechText(text: string): string {
-  return createProviderSpeechText("gemini")(text);
+function pushedSpeechText(
+  provider: PushedSpeechProvider,
+  text: string,
+): string {
+  if (provider === "gemini") return createProviderSpeechText("gemini")(text);
+  if (provider === "pocket_tts") return pocketSpeechText(text);
+  return createTaglessSpeechText()(text);
 }
 
+/**
+ * The finalized runtime's name for a pushed voice. Pocket through the owner's
+ * server plays as audio.cpp audio, so lip-sync starts a new plan when a failed
+ * reply continues in the browser's Pocket engine.
+ */
+function finalizedRuntimeProvider(
+  provider: PushedSpeechProvider,
+): "gemini" | "audiocpp" {
+  return provider === "gemini" ? "gemini" : "audiocpp";
+}
+
+/** The failure a reply's speech through the owner's server ended with. */
+type PocketServerFailure = {
+  code?: string | null;
+  /** The speech part whose audio did not arrive; absent before any part. */
+  part_index?: number | null;
+};
+
+/**
+ * A run's playback choice, made with its chat request's options: Pocket
+ * speaks through the owner's server exactly when the request asked it to.
+ */
+export type TtsRunPlayback = {
+  pocketServerVoice: ResolvedPocketServerVoice | null;
+};
+
 type UseTtsPlaybackResult = {
-  startRun: (runId: string) => void;
+  /** Starts a run; `runPlayback` overrides the hook's current choice with the request's. */
+  startRun: (runId: string, runPlayback?: TtsRunPlayback) => void;
   /** The run's response delivered its first event; its ElevenLabs session wait starts. */
   markStreamStarted: (runId: string) => void;
   /**
    * Adds speech text to the run. `speechToneTag`, from the reply's first speech
-   * frame, leads the run's first ElevenLabs chunk.
+   * frame, leads the run's first ElevenLabs chunk. `partIndex` names the
+   * reply's speech part the text belongs to, so a Pocket reply the owner's
+   * server failed continues from the part whose audio did not arrive.
    */
   appendToken: (
     runId: string,
     token: string,
-    options?: { speechToneTag?: string | null },
+    options?: { speechToneTag?: string | null; partIndex?: number | null },
   ) => void;
   completeRun: (runId: string) => void;
   acceptElevenLabsSession: (
@@ -131,6 +177,10 @@ type UseTtsPlaybackResult = {
     error: FinalizedTtsErrorPayload | string,
   ) => void;
   fallBackToPocketTts: (runId: string) => boolean;
+  fallBackFromPocketServer: (
+    runId: string,
+    error: PocketServerFailure,
+  ) => boolean;
   cancelAll: () => void;
   isAudioActive: boolean;
 };
@@ -187,6 +237,18 @@ type UseTtsPlaybackOptions = {
   ) => PocketAnimaVoiceSelectionContext | null;
   /** Whether the composition offers Gemini voice (`gemini_tts` capability). */
   geminiTtsOffered?: boolean;
+  /** Whether the owner's audio.cpp server is set (`audiocpp_tts.configured`). */
+  audiocppTtsOffered?: boolean;
+  /** Whether the owner's server speaks Pocket (`audiocpp_tts.pocket_ready`). */
+  pocketServerOffered?: boolean;
+  /**
+   * The voice the owner's server speaks Pocket replies with now, or `null`
+   * when the browser engine speaks them. A Pocket run started with one speaks
+   * through the server, as the chat request asked.
+   */
+  pocketServerVoice?: ResolvedPocketServerVoice | null;
+  /** Whether the server's Pocket choice is not known yet (capabilities or runtime loading). */
+  pocketServerPending?: boolean;
   getSpeechVoiceSelectionContext?: (runId: string) => {
     animaId: string | null;
     emotionLabel?: string | null;
@@ -200,6 +262,18 @@ type UseTtsPlaybackOptions = {
 type PocketQueueItem = {
   text: string;
   endStream: boolean;
+};
+
+/**
+ * A Pocket run the owner's server speaks. After a failure (`fallback`), the
+ * audio that arrived plays out (`drained`), then the browser engine speaks the
+ * reply from part `fromPart`.
+ */
+type PocketServerRun = {
+  runId: string;
+  /** The voice's key, remembered when the server lacks it. */
+  key: string;
+  fallback: { fromPart: number; drained: boolean } | null;
 };
 
 type ResolvedPocketVoiceSelection = {
@@ -242,11 +316,6 @@ function readPocketAudioDurationSec(event: PocketTtsCoreEvent): number | null {
   return null;
 }
 
-/** Runs whose audio the server pushes as PCM: Gemini; ElevenLabs speaks in realtime. */
-function isFinalizedServerProvider(provider: TtsProvider | null): boolean {
-  return provider === "gemini";
-}
-
 export function useTtsPlayback(
   options: UseTtsPlaybackOptions = {},
 ): UseTtsPlaybackResult {
@@ -260,6 +329,10 @@ export function useTtsPlayback(
     onSpeechTiming,
     getPocketVoiceSelectionContext,
     geminiTtsOffered = false,
+    audiocppTtsOffered = false,
+    pocketServerOffered = false,
+    pocketServerVoice = null,
+    pocketServerPending = false,
     getSpeechVoiceSelectionContext,
   } = options;
   const logger = useMemo(() => createLogger("TTSPlayback"), []);
@@ -333,7 +406,12 @@ export function useTtsPlayback(
     onSpeechTiming,
   });
   // The provider of the run whose pushed audio is playing (set when it is prepared).
-  const finalizedProviderRef = useRef<TtsProvider>("gemini");
+  const finalizedProviderRef = useRef<PushedSpeechProvider>("gemini");
+  // A Pocket run whose server audio has played out after a failure continues
+  // in the browser (set below, once the playback paths exist).
+  const continuePocketAfterServerRef = useRef<(runId: string) => void>(
+    () => undefined,
+  );
   const {
     prepareRun: prepareFinalizedRun,
     acceptAudioChunk: acceptFinalizedAudioChunk,
@@ -356,6 +434,8 @@ export function useTtsPlayback(
     },
     onAudioDurationResolved: ({ runId, audioDurationSec }) => {
       if (!Number.isFinite(audioDurationSec) || audioDurationSec <= 0) return;
+      // The browser engine finishes a failed server run; its audio decides.
+      if (isPocketServerFallback(runId)) return;
       onAudioDurationResolved?.({
         runId,
         provider: finalizedProviderRef.current,
@@ -369,6 +449,7 @@ export function useTtsPlayback(
       });
     },
     onPlaybackEndedSignal: ({ runId }) => {
+      if (isPocketServerFallback(runId)) return;
       onPlaybackEndedSignal?.({
         runId,
         provider: finalizedProviderRef.current,
@@ -380,6 +461,10 @@ export function useTtsPlayback(
       });
     },
     onAudioEnded: ({ runId, reason }) => {
+      if (isPocketServerFallback(runId)) {
+        continuePocketAfterServerRef.current(runId);
+        return;
+      }
       emitAudioEnded(
         runId,
         finalizedProviderRef.current,
@@ -434,6 +519,22 @@ export function useTtsPlayback(
     null,
   );
   const pendingSpeechToneTagRef = useRef<string | null>(null);
+  const pocketServerVoiceRef = useRef(pocketServerVoice);
+  pocketServerVoiceRef.current = pocketServerVoice;
+  const pocketServerRunRef = useRef<PocketServerRun | null>(null);
+  // A server run's speech text by part, for its browser fallback.
+  const runSpeechPartsRef = useRef<Array<{ partIndex: number; text: string }>>(
+    [],
+  );
+
+  /** Whether the owner's server is speaking this Pocket run without failure. */
+  const isPocketServerSpeaking = (runId: string): boolean =>
+    pocketServerRunRef.current?.runId === runId &&
+    pocketServerRunRef.current.fallback === null;
+  /** Whether this Pocket run's server speech failed and the browser takes over. */
+  const isPocketServerFallback = (runId: string): boolean =>
+    pocketServerRunRef.current?.runId === runId &&
+    pocketServerRunRef.current.fallback !== null;
 
   const resolveSpeechRuntimeContext = useCallback(
     (runId: string) => getSpeechVoiceSelectionContext?.(runId) ?? null,
@@ -637,7 +738,11 @@ export function useTtsPlayback(
       const provider = resolvePreferredTtsProvider({
         savedProvider,
         platform,
-        offers: { gemini: geminiTtsOffered },
+        offers: {
+          gemini: geminiTtsOffered,
+          audiocpp: audiocppTtsOffered,
+          pocketServer: pocketServerOffered,
+        },
       }).provider;
       if (!provider) return null;
 
@@ -649,13 +754,25 @@ export function useTtsPlayback(
         return null;
       }
 
-      if (provider === "pocket_tts" && !isPocketTtsSupported()) {
+      // A run the owner's server speaks needs no browser engine; one that
+      // fell back has it, since the fallback requires it.
+      if (
+        provider === "pocket_tts" &&
+        !isPocketTtsSupported() &&
+        pocketServerRunRef.current?.runId !== runId &&
+        !pocketServerVoiceRef.current
+      ) {
         warnOnceForRun(runId, "pocket_tts_unsupported");
         return null;
       }
 
       if (provider === "gemini" && !isGeminiTtsSupported()) {
         warnOnceForRun(runId, "gemini_unsupported");
+        return null;
+      }
+
+      if (provider === "audiocpp" && !isAudiocppTtsSupported()) {
+        warnOnceForRun(runId, "audiocpp_unsupported");
         return null;
       }
 
@@ -670,6 +787,8 @@ export function useTtsPlayback(
       effectivePreferences.speech?.tts_enabled,
       effectivePreferences.speech?.tts_provider,
       geminiTtsOffered,
+      audiocppTtsOffered,
+      pocketServerOffered,
       platform,
       warnOnceForRun,
     ],
@@ -712,6 +831,8 @@ export function useTtsPlayback(
     plannedTextRef.current = "";
     runIdRef.current = null;
     declinedElevenLabsRunIdRef.current = null;
+    pocketServerRunRef.current = null;
+    runSpeechPartsRef.current = [];
     warnedKeysRef.current.clear();
     resetRunPlaybackLifecycle();
     cancelBrowserPlayback();
@@ -1351,20 +1472,43 @@ export function useTtsPlayback(
   ]);
 
   const startRun = useCallback(
-    (runId: string) => {
+    (runId: string, runPlayback?: TtsRunPlayback) => {
       if (!runId) return;
       if (runIdRef.current === runId) return;
       cancelAll();
       runIdRef.current = runId;
       warnedKeysRef.current.clear();
       const provider = resolveActiveProvider(runId);
-      if (provider === "elevenlabs" || provider === "gemini") {
+      const serverVoice =
+        provider === "pocket_tts"
+          ? runPlayback
+            ? runPlayback.pocketServerVoice
+            : pocketServerVoiceRef.current
+          : null;
+      if (serverVoice) {
+        // The chat request asked the owner's server to speak this reply; its
+        // audio arrives in the stream like Gemini's.
+        pocketServerRunRef.current = {
+          runId,
+          key: serverVoice.key,
+          fallback: null,
+        };
+        finalizedProviderRef.current = "pocket_tts";
+        prepareFinalizedRun(runId, finalizedRuntimeProvider("pocket_tts"));
+        logger.info("Run", "Waiting for Pocket speech from the server", {
+          runId,
+          voice: serverVoice.voice.kind,
+        });
+      } else if (
+        provider === "elevenlabs" ||
+        isFinalizedServerProvider(provider)
+      ) {
         const speechContext = resolveSpeechRuntimeContext(runId);
         if (!speechContext?.animaId) {
           warnOnceForRun(runId, `${provider}_missing_persona`);
         } else if (isFinalizedServerProvider(provider)) {
           finalizedProviderRef.current = provider;
-          prepareFinalizedRun(runId);
+          prepareFinalizedRun(runId, provider);
           logger.info("Run", "Waiting for finalized server speech text", {
             runId,
             provider,
@@ -1393,7 +1537,7 @@ export function useTtsPlayback(
     (
       runId: string,
       token: string,
-      options?: { speechToneTag?: string | null },
+      options?: { speechToneTag?: string | null; partIndex?: number | null },
     ) => {
       if (!runId || !token) return;
       if (runIdRef.current !== runId) {
@@ -1412,12 +1556,25 @@ export function useTtsPlayback(
       }
       bufferRef.current += token;
       runSpeechTextRef.current += token;
-      if (isFinalizedServerProvider(provider)) {
+      if (pocketServerRunRef.current?.runId === runId) {
+        // Text without a part continues the part before it.
+        const partIndex =
+          typeof options?.partIndex === "number"
+            ? options.partIndex
+            : (runSpeechPartsRef.current.at(-1)?.partIndex ?? 0);
+        runSpeechPartsRef.current.push({ partIndex, text: token });
+      }
+      const pushedProvider = isFinalizedServerProvider(provider)
+        ? provider
+        : isPocketServerSpeaking(runId)
+          ? "pocket_tts"
+          : null;
+      if (pushedProvider) {
         // The server speaks the reply's speech text as it arrives.
         onSpeechText?.({
           runId,
-          provider,
-          text: finalizedServerSpeechText(runSpeechTextRef.current),
+          provider: pushedProvider,
+          text: pushedSpeechText(pushedProvider, runSpeechTextRef.current),
           final: false,
         });
       }
@@ -1472,6 +1629,31 @@ export function useTtsPlayback(
         return;
       }
 
+      const serverRun =
+        pocketServerRunRef.current?.runId === runId
+          ? pocketServerRunRef.current
+          : null;
+      if (
+        provider === "pocket_tts" &&
+        serverRun &&
+        serverRun.fallback?.drained !== true
+      ) {
+        if (!serverRun.fallback) {
+          // The server speaks the text it already has; nothing plays here.
+          bufferRef.current = "";
+          onSpeechText?.({
+            runId,
+            provider,
+            text: pushedSpeechText(provider, runSpeechTextRef.current),
+            final: true,
+          });
+          logger.info("Run", "Waiting for pushed Pocket audio", { runId });
+        }
+        // After a failure, the browser speaks the rest once the server's
+        // audio has played out (continuePocketAfterServer).
+        return;
+      }
+
       const streamChunks = shouldStreamChunksForProvider(provider);
       const chunks = streamChunks
         ? flushRemainingTtsChunkCandidates(bufferRef.current)
@@ -1511,7 +1693,8 @@ export function useTtsPlayback(
           } else if (pocketStreamOpenRef.current) {
             pocketStreamNeedsExplicitEndRef.current = true;
             drainPocketQueue();
-          } else if (!audioStartedRef.current) {
+          } else if (!audioStartedRef.current || serverRun) {
+            // Nothing (or, after the server's audio, nothing more) to say.
             emitAudioEnded(runId, "pocket_tts", runSeq, "natural");
           }
         }
@@ -1538,7 +1721,7 @@ export function useTtsPlayback(
         runId,
         provider,
         text: isFinalizedServerProvider(provider)
-          ? finalizedServerSpeechText(runSpeechTextRef.current)
+          ? pushedSpeechText(provider, runSpeechTextRef.current)
           : plannedTextRef.current,
         final: true,
       });
@@ -1609,34 +1792,54 @@ export function useTtsPlayback(
     [markElevenLabsRuntimeSessionFailed, resolveActiveProvider],
   );
 
+  /** The run's voice when the server pushes its audio, or `null`. */
+  const resolvePushedProvider = useCallback(
+    (runId: string): PushedSpeechProvider | null => {
+      const provider = resolveActiveProvider(runId);
+      if (isFinalizedServerProvider(provider)) return provider;
+      return provider === "pocket_tts" && isPocketServerSpeaking(runId)
+        ? "pocket_tts"
+        : null;
+    },
+    [resolveActiveProvider],
+  );
+
   const acceptFinalizedAudio = useCallback(
     (runId: string, payload: FinalizedTtsAudioPayload) => {
       if (!runId) return;
-      const provider = resolveActiveProvider(runId);
-      if (!isFinalizedServerProvider(provider)) return;
-      acceptFinalizedAudioChunk(runId, payload);
+      const provider = resolvePushedProvider(runId);
+      if (!provider) return;
+      acceptFinalizedAudioChunk(
+        runId,
+        payload,
+        finalizedRuntimeProvider(provider),
+      );
     },
-    [acceptFinalizedAudioChunk, resolveActiveProvider],
+    [acceptFinalizedAudioChunk, resolvePushedProvider],
   );
 
   const completeFinalizedAudio = useCallback(
     (runId: string) => {
       if (!runId) return;
-      const provider = resolveActiveProvider(runId);
-      if (!isFinalizedServerProvider(provider)) return;
-      finishFinalizedPushedStream(runId);
+      const provider = resolvePushedProvider(runId);
+      if (!provider) return;
+      finishFinalizedPushedStream(runId, finalizedRuntimeProvider(provider));
     },
-    [finishFinalizedPushedStream, resolveActiveProvider],
+    [finishFinalizedPushedStream, resolvePushedProvider],
   );
 
   const markFinalizedAudioFailed = useCallback(
     (runId: string, error: FinalizedTtsErrorPayload | string) => {
       if (!runId) return;
-      const provider = resolveActiveProvider(runId);
-      if (!isFinalizedServerProvider(provider)) return;
-      failFinalizedPushedStream(runId, error);
+      const provider = resolvePushedProvider(runId);
+      if (!provider) return;
+      failFinalizedPushedStream(
+        runId,
+        error,
+        finalizedRuntimeProvider(provider),
+      );
     },
-    [failFinalizedPushedStream, resolveActiveProvider],
+    [failFinalizedPushedStream, resolvePushedProvider],
   );
 
   /**
@@ -1694,6 +1897,72 @@ export function useTtsPlayback(
     ],
   );
 
+  /**
+   * Speak the rest of a Pocket run in the browser after the owner's server
+   * failed it (P15). The audio that arrived plays out; then the browser engine
+   * speaks the reply in the same voice from the first part whose audio did not
+   * arrive (the failure's `part_index`, or the whole reply when it names
+   * none), without repeating parts already heard. A voice the server lacks is
+   * remembered for the session, so later replies with it go straight to the
+   * browser. Returns false and changes nothing for a run the server is not
+   * speaking or where the browser cannot run Pocket.
+   */
+  const fallBackFromPocketServer = useCallback(
+    (runId: string, error: PocketServerFailure): boolean => {
+      const run = pocketServerRunRef.current;
+      if (!runId || runIdRef.current !== runId || run?.runId !== runId) {
+        return false;
+      }
+      if (run.fallback) return true;
+      if (audioEndedRef.current || !isPocketTtsSupported()) return false;
+      const failedPart = error.part_index;
+      const fromPart =
+        typeof failedPart === "number" &&
+        Number.isInteger(failedPart) &&
+        failedPart >= 0
+          ? failedPart
+          : 0;
+      run.fallback = { fromPart, drained: false };
+      if (error.code === POCKET_VOICE_NOT_ON_SERVER) {
+        usePocketServerVoicesStore.getState().markMissing(run.key);
+      }
+      bufferRef.current = runSpeechPartsRef.current
+        .filter((part) => part.partIndex >= fromPart)
+        .map((part) => part.text)
+        .join("");
+      plannedTextRef.current = "";
+      logger.info("Run", "Speaking the rest with PocketTTS in the browser", {
+        runId,
+        code: error.code ?? null,
+        fromPart,
+        runCompleted: runCompletedRef.current,
+      });
+      void warmupPocketRuntime().catch((warmupError) => {
+        logger.warn("Warmup", "PocketTTS warmup failed", {
+          error:
+            warmupError instanceof Error
+              ? warmupError.message
+              : String(warmupError),
+        });
+      });
+      // The pushed audio plays out first; its end continues the run here.
+      finishFinalizedPushedStream(
+        runId,
+        finalizedRuntimeProvider("pocket_tts"),
+      );
+      return true;
+    },
+    [finishFinalizedPushedStream, logger, warmupPocketRuntime],
+  );
+
+  continuePocketAfterServerRef.current = (runId: string) => {
+    const run = pocketServerRunRef.current;
+    if (run?.runId !== runId || !run.fallback || run.fallback.drained) return;
+    run.fallback.drained = true;
+    // A completed reply speaks its rest now; otherwise its completion does.
+    if (runCompletedRef.current) completeRun(runId);
+  };
+
   useEffect(() => {
     return () => {
       cancelAll();
@@ -1709,8 +1978,13 @@ export function useTtsPlayback(
     effectivePreferences.speech?.tts_provider,
   ]);
 
+  // While the owner's server speaks Pocket, or may once the choice is known,
+  // the browser engine stays unloaded; a reply that falls back warms it up.
+  const pocketSpeaksOnServer =
+    pocketServerVoice !== null || pocketServerPending;
   useEffect(() => {
     if (
+      pocketSpeaksOnServer ||
       !shouldPreparePocketTts(
         settingsLoaded,
         effectivePreferences.speech?.tts_enabled,
@@ -1725,6 +1999,7 @@ export function useTtsPlayback(
       });
     });
   }, [
+    pocketSpeaksOnServer,
     settingsLoaded,
     effectivePreferences.speech?.tts_enabled,
     effectivePreferences.speech?.tts_provider,
@@ -1734,6 +2009,7 @@ export function useTtsPlayback(
 
   useEffect(() => {
     if (
+      pocketSpeaksOnServer ||
       !shouldPreparePocketTts(
         settingsLoaded,
         effectivePreferences.speech?.tts_enabled,
@@ -1766,6 +2042,7 @@ export function useTtsPlayback(
         });
       });
   }, [
+    pocketSpeaksOnServer,
     settingsLoaded,
     effectivePreferences.speech?.tts_enabled,
     effectivePreferences.speech?.tts_provider,
@@ -1785,6 +2062,7 @@ export function useTtsPlayback(
     completeFinalizedAudio,
     markFinalizedAudioFailed,
     fallBackToPocketTts,
+    fallBackFromPocketServer,
     cancelAll,
     isAudioActive,
   };

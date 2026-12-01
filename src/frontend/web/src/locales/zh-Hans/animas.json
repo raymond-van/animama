@@ -564,6 +564,37 @@
     "savedAvatar": "当前保存的虚拟形象"
   },
   "voices": {
+    "audiocpp": {
+      "chooseModel": "选择模型",
+      "chooseVoice": "选择语音",
+      "clone": "克隆语音：{{name}}",
+      "cloneHelp": "请使用 5 到 15 秒清晰的语音。录音只保存在这台电脑上。",
+      "cloneMissing": "已装备的语音不是 audio.cpp 克隆语音。请选择克隆语音或其他语音。",
+      "cloneName": "克隆语音名称",
+      "cloneNeedsTranscript": "克隆语音：{{name}}（需要转写文本）",
+      "cloneSave": "保存克隆语音",
+      "cloneSaved": "克隆语音已保存。请将其选为语音。",
+      "cloneSaveFailed": "无法保存克隆语音。",
+      "cloneSaving": "正在保存…",
+      "languageNotice": "{{model}} 未列出{{language}}，因此可能说得不好。",
+      "model": "模型",
+      "modelGone": "服务器上已没有 {{model}}。请选择其他模型。",
+      "modelVoice": "模型自带的语音",
+      "newClone": "新建 audio.cpp 克隆语音",
+      "noModels": "服务器上还没有文字转语音模型。",
+      "saved": "已保存 audio.cpp 语音。",
+      "saveFailed": "无法保存 audio.cpp 语音。",
+      "sectionLabel": "audio.cpp 语音",
+      "transcriptOptional": "录音内容（可选；有些模型有它时克隆效果更好）",
+      "transcriptRequired": "录音内容（此模型需要）",
+      "voice": "语音"
+    },
+    "cloneCodec": {
+      "confirm": "继续",
+      "description": "此 Anima 使用的克隆语音“{{name}}”无法用于 {{provider}}。它将从此 Anima 中移除，但仍保留在你的资源库中。",
+      "failed": "无法更改语音。",
+      "title": "切换到 {{provider}}？"
+    },
     "cloning": {
       "change": "更换样本",
       "checking": "正在检查语音克隆…",

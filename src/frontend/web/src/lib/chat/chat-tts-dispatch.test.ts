@@ -16,6 +16,34 @@ describe("chatTtsDispatchOptions", () => {
     },
   );
 
+  it("asks the owner's server to speak Pocket with the voice the browser resolved", () => {
+    expect(
+      chatTtsDispatchOptions({
+        provider: "pocket_tts",
+        elevenLabsModelId: null,
+        geminiModelId: null,
+        pocketServerVoice: { kind: "builtin", id: "eve" },
+      }),
+    ).toEqual({
+      tts: {
+        enabled: true,
+        provider: "pocket_tts",
+        transport: "server",
+        pocket_voice: { kind: "builtin", id: "eve" },
+        finalized_chunking: "sentence",
+      },
+    });
+    // Only Pocket goes through the server this way.
+    expect(
+      chatTtsDispatchOptions({
+        provider: "browser",
+        elevenLabsModelId: null,
+        geminiModelId: null,
+        pocketServerVoice: { kind: "clone" },
+      }),
+    ).toEqual({ tts: { enabled: true, provider: "browser" } });
+  });
+
   it("asks the server to speak ElevenLabs and Gemini replies", () => {
     expect(
       chatTtsDispatchOptions({
@@ -38,6 +66,24 @@ describe("chatTtsDispatchOptions", () => {
       enabled: true,
       provider: "gemini",
       model_id: "gemini-3.8-flash-tts",
+    });
+  });
+
+  it("asks the server to speak audio.cpp replies sentence by sentence, with the Anima's own model", () => {
+    expect(
+      chatTtsDispatchOptions({
+        provider: "audiocpp",
+        elevenLabsModelId: "eleven_v4_turbo",
+        geminiModelId: "gemini-3.8-flash-tts",
+      }),
+    ).toEqual({
+      tts: {
+        enabled: true,
+        provider: "audiocpp",
+        transport: "auto",
+        language_code: null,
+        finalized_chunking: "sentence",
+      },
     });
   });
 

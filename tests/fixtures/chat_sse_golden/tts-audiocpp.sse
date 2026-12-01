@@ -1,0 +1,34 @@
+id: safety-ai-notice-run-tts-audiocpp
+event: safety.ai_notice
+data: {"type": "safety.ai_notice", "run_id": "run-tts-audiocpp", "kind": "start", "anima_name": "Mika"}
+
+id: user-response-stream-speech-0-run-tts-audiocpp
+event: user.response
+data: {"event_id": "user-response-stream-speech-0-run-tts-audiocpp", "run_id": "run-tts-audiocpp", "node_id": "direct-chat:model-client", "text": "Hello there.", "response_format": "main_structured_json", "response_part": "speech", "is_delta": true, "part_index": 0, "part_final": false}
+
+id: user-response-stream-speech-1-run-tts-audiocpp
+event: user.response
+data: {"event_id": "user-response-stream-speech-1-run-tts-audiocpp", "run_id": "run-tts-audiocpp", "node_id": "direct-chat:model-client", "text": " The kettle is on.", "response_format": "main_structured_json", "response_part": "speech", "is_delta": true, "part_index": 1, "part_final": true}
+
+id: emotion-update-run-tts-audiocpp-direct-chat:model-client
+event: emotion.update
+data: {"event_id": "emotion-update-run-tts-audiocpp-direct-chat:model-client", "run_id": "run-tts-audiocpp", "node_id": "direct-chat:model-client", "emotions": [{"emotion": "admiration", "value": 0}, {"emotion": "caring", "value": 6}, {"emotion": "love", "value": 0}, {"emotion": "respect", "value": 0}, {"emotion": "confidence", "value": 0}, {"emotion": "gratitude", "value": 0}, {"emotion": "amusement", "value": 0}, {"emotion": "excitement", "value": 0}, {"emotion": "joy", "value": 13}, {"emotion": "desire", "value": 0}, {"emotion": "curiosity", "value": 8}, {"emotion": "optimism", "value": 0}, {"emotion": "fear", "value": 0}, {"emotion": "nervousness", "value": 0}, {"emotion": "confusion", "value": 0}, {"emotion": "anger", "value": 0}, {"emotion": "annoyance", "value": 0}, {"emotion": "disapproval", "value": 0}, {"emotion": "disgust", "value": 0}, {"emotion": "embarrassment", "value": 0}, {"emotion": "remorse", "value": 0}, {"emotion": "disappointment", "value": 0}, {"emotion": "grief", "value": 0}, {"emotion": "sadness", "value": 2}], "emotional_tone": "joy", "emotional_intensity": 1, "promoted_emotion": "joy", "demoted_emotion": "disappointment"}
+
+id: chat-title-updated-run-tts-audiocpp
+event: chat.title.updated
+data: {"type": "chat.title.updated", "run_id": "run-tts-audiocpp", "chat_id": "chat-tts-audiocpp-<name-0>", "title": "Morning Tea"}
+
+event: tts.audio
+data: {"type": "tts.audio", "run_id": "run-tts-audiocpp", "provider": "audiocpp", "model_id": "qwen3", "output_format": "pcm_44100", "audio_base64": "AABeALsAGQF3AdQBMAKMAugCQwOdA/YDTQSkBPoETwWiBfMFRAaSBt8GKwd0B7wHAQhFCIcIxggDCT4JdwmtCeEJEgpBCm0Klwq+CuIKAwsiCz4LVwttC4ELkQufC6kLsQu2C7cLtguyC6sLoQuUC4ULcgtcC0QLKQsLC+oKxgqgCncKSwodCuwJuQmDCUsJEQnUCJUIVAgRCMwHhQc8B/EGpAZWBgYGtAViBQ0FuARhBAoEsQNXA/0CoQJFAukBjAEuAdEAcwAVALj/Wv/8/p/+Qf7l/Yj9Lf3S/Hj8H/zG+2/7GfvE+nH6H/rO+X/5Mvnm+Jz4VPgO+Mr3iPdI9wr3z/aW9l/2K/b59cn1nfVz9Uv1JvUE9eX0yPSu9Jj0hPRy9GT0WfRR9Ev0SfRJ9E30U/Rc9Gj0ePSK9J/0tvTR9O70D/Uy9Vf1gPWr9dj1CPY79nD2qPbi9h73XPed9+D3JPhr+LT4/vhK+Zj56Pk5+ov63/o0+4v74vs7/JT87/xK/ab9Av5f/rz+Gv94/9b/MwCRAO8ATAGpAQYCYwK+AhkDdAPNAyYEfQTTBCgFfAXPBR8Gbwa9BgkHUwebB+IHJwhpCKkI6AgkCV0JlQnKCfwJLApZCoQKrArSCvQKFAsyC0wLYwt4C4oLmQulC64LtAu3C7cLtAuvC6YLmwuMC3sLZgtPCzULGQv5CtcKsgqKCl8KMgoDCtEJnAllCSwJ8AiyCHIIMAjrB6UHXQcTB8cGegYqBtoFhwU0Bd8EiQQyBNkDgAMmA8sCbwITArYBWQH7AJ4AQADj/4X/J//J/mz+D/6y/Vb9+/yh/Ef87vuX+0D76/qX+kT68/mj+VX5CPm++HX4Lvjp96b3Zfcm9+r2sPZ49kL2D/bf9bH1hfVd9Tf1E/Xz9NX0uvSi9Iz0evRq9F70VPRN9En0SfRL9FD0WPRj9HD0gfSV9Kv0xPTh9AD1IfVG9W31l/XD9fL1JPZY9o72x/YC90D3f/fB9wX4S/iS+Nz4KPl1+cP5FPpm+rn6Dvtj+7r7E/xs/Mb8IP18/dj9Nf6S/u/+Tf+r/wgAZgDEACIBfwHcATkClQLwAksDpQP+A1UErAQCBVYFqQX7BUsGmQbmBjEHewfCBwgISwiMCMwICQlDCXwJsgnlCRYKRQpxCpoKwQrlCgYL", "part_text": "Hello there."}
+
+event: tts.audio
+data: {"type": "tts.audio", "run_id": "run-tts-audiocpp", "provider": "audiocpp", "model_id": "qwen3", "output_format": "pcm_44100", "audio_base64": "AABeALsAGQF3AdQBMAKMAugCQwOdA/YDTQSkBPoETwWiBfMFRAaSBt8GKwd0B7wHAQhFCIcIxggDCT4JdwmtCeEJEgpBCm0Klwq+CuIKAwsiCz4LVwttC4ELkQufC6kLsQu2C7cLtguyC6sLoQuUC4ULcgtcC0QLKQsLC+oKxgqgCncKSwodCuwJuQmDCUsJEQnUCJUIVAgRCMwHhQc8B/EGpAZWBgYGtAViBQ0FuARhBAoEsQNXA/0CoQJFAukBjAEuAdEAcwAVALj/Wv/8/p/+Qf7l/Yj9Lf3S/Hj8H/zG+2/7GfvE+nH6H/rO+X/5Mvnm+Jz4VPgO+Mr3iPdI9wr3z/aW9l/2K/b59cn1nfVz9Uv1JvUE9eX0yPSu9Jj0hPRy9GT0WfRR9Ev0SfRJ9E30U/Rc9Gj0ePSK9J/0tvTR9O70D/Uy9Vf1gPWr9dj1CPY79nD2qPbi9h73XPed9+D3JPhr+LT4/vhK+Zj56Pk5+ov63/o0+4v74vs7/JT87/xK/ab9Av5f/rz+Gv94/9b/MwCRAO8ATAGpAQYCYwK+AhkDdAPNAyYEfQTTBCgFfAXPBR8Gbwa9BgkHUwebB+IHJwhpCKkI6AgkCV0JlQnKCfwJLApZCoQKrArSCvQKFAsyC0wLYwt4C4oLmQulC64LtAu3C7cLtAuvC6YLmwuMC3sLZgtPCzULGQv5CtcKsgqKCl8KMgoDCtEJnAllCSwJ8AiyCHIIMAjrB6UHXQcTB8cGegYqBtoFhwU0Bd8EiQQyBNkDgAMmA8sCbwITArYBWQH7AJ4AQADj/4X/J//J/mz+D/6y/Vb9+/yh/Ef87vuX+0D76/qX+kT68/mj+VX5CPm++HX4Lvjp96b3Zfcm9+r2sPZ49kL2D/bf9bH1hfVd9Tf1E/Xz9NX0uvSi9Iz0evRq9F70VPRN9En0SfRL9FD0WPRj9HD0gfSV9Kv0xPTh9AD1IfVG9W31l/XD9fL1JPZY9o72x/YC90D3f/fB9wX4S/iS+Nz4KPl1+cP5FPpm+rn6Dvtj+7r7E/xs/Mb8IP18/dj9Nf6S/u/+Tf+r/wgAZgDEACIBfwHcATkClQLwAksDpQP+A1UErAQCBVYFqQX7BUsGmQbmBjEHewfCBwgISwiMCMwICQlDCXwJsgnlCRYKRQpxCpoKwQrlCgYL", "part_text": "The kettle is on."}
+
+id: tts-done-run-tts-audiocpp
+event: tts.done
+data: {"type": "tts.done", "run_id": "run-tts-audiocpp", "provider": "audiocpp", "model_id": "qwen3", "output_format": "pcm_44100"}
+
+id: run-completed-run-tts-audiocpp
+event: run.completed
+data: {"run_id": "run-tts-audiocpp", "chat_id": "chat-tts-audiocpp-<name-0>"}
+

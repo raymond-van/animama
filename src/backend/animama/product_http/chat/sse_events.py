@@ -301,7 +301,11 @@ def format_tts_error_event(
     model_id: str,
     output_format: str = "pcm_24000",
     provider: str,
+    part_index: int | None = None,
 ) -> str:
+    """One ``tts.error`` frame. ``part_index`` names the reply's speech part whose
+    audio failed: earlier parts were spoken, so a browser voice can speak the rest."""
+
     data: dict[str, object] = {
         "type": "tts.error",
         "run_id": run_id,
@@ -311,6 +315,8 @@ def format_tts_error_event(
         "error": error,
         "code": code,
     }
+    if part_index is not None:
+        data["part_index"] = part_index
     return format_sse("tts.error", data, event_id=f"tts-error-{run_id}")
 
 

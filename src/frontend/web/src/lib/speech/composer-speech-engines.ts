@@ -1,3 +1,4 @@
+import type { RuntimeCapabilities } from "@animama/runtime-contracts/api-types";
 import { getI18n } from "react-i18next";
 
 import {
@@ -17,6 +18,7 @@ import {
 import {
   resolvePreferredTtsProvider,
   toTtsProvider,
+  ttsProviderOffers,
   type TtsProvider,
 } from "@/lib/speech/tts-provider";
 import type { RuntimePlatform } from "@/platform/runtime-platform";
@@ -46,7 +48,8 @@ export function composerSpeechEngines({
   /** The UI Locale, which picks the offline engine unless one is saved. */
   locale: string | undefined;
   capabilities:
-    | (OfflineSpeechCapabilities & { gemini_tts?: unknown })
+    | (OfflineSpeechCapabilities &
+        Partial<Pick<RuntimeCapabilities, "gemini_tts" | "audiocpp_tts">>)
     | undefined;
 }): ComposerSpeechEngines {
   if (!capabilities) return { dictation: null, voiceMode: null };
@@ -78,7 +81,7 @@ export function composerSpeechEngines({
       ? resolvePreferredTtsProvider({
           savedProvider: toTtsProvider(preferences.speech.tts_provider),
           platform,
-          offers: { gemini: capabilities.gemini_tts != null },
+          offers: ttsProviderOffers(capabilities),
         }).provider
       : null;
   const sttLine = t("composer.speechEngines.stt", { stt });
@@ -101,5 +104,7 @@ function ttsProviderName(provider: TtsProvider, browserName: string): string {
       return "ElevenLabs";
     case "gemini":
       return "Gemini";
+    case "audiocpp":
+      return "audio.cpp";
   }
 }

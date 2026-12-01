@@ -370,6 +370,30 @@ export type AppearanceChoice = {
 };
 
 /**
+ * AudiocppTtsCapability
+ *
+ * The owner's audio.cpp server (spec #962); present only where the composition offers audio.cpp voices.
+ */
+export type AudiocppTtsCapability = {
+    /**
+     * Configured
+     */
+    configured: boolean;
+    /**
+     * Pocket Ready
+     */
+    pocket_ready: boolean;
+    /**
+     * Reachable
+     */
+    reachable: boolean;
+    /**
+     * Reason
+     */
+    reason?: string | null;
+};
+
+/**
  * AvatarEffectAppearance
  *
  * Opacity, an optional multiplicative tint and the blend mode.
@@ -3164,14 +3188,15 @@ export type PyAnimaTtsRunOptions = {
      * Model Id
      */
     model_id?: 'eleven_v4_turbo' | 'gemini-3.8-flash-lite-tts' | 'gemini-3.8-flash-tts' | null;
+    pocket_voice?: PyPocketServerVoice | null;
     /**
      * Provider
      */
-    provider?: 'browser' | 'pocket_tts' | 'elevenlabs' | 'gemini' | null;
+    provider?: 'browser' | 'pocket_tts' | 'elevenlabs' | 'gemini' | 'audiocpp' | null;
     /**
      * Transport
      */
-    transport?: 'auto' | 'direct' | null;
+    transport?: 'auto' | 'direct' | 'server' | null;
 };
 
 /**
@@ -3671,6 +3696,181 @@ export type PyArchivePassageUpdate = {
      * Updated passage text
      */
     text?: string | null;
+};
+
+/**
+ * PyAudiocppLicence
+ */
+export type PyAudiocppLicence = {
+    /**
+     * Commercial
+     */
+    commercial: 'yes' | 'no' | 'conditional' | 'unclear';
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Url
+     */
+    url?: string | null;
+};
+
+/**
+ * PyAudiocppModel
+ *
+ * One text-to-speech model on the server, with what Animama knows about its family.
+ */
+export type PyAudiocppModel = {
+    /**
+     * Clone
+     */
+    clone?: boolean;
+    /**
+     * Confirmed Style
+     */
+    confirmed_style?: boolean;
+    /**
+     * Display Name
+     */
+    display_name: string;
+    /**
+     * Family
+     */
+    family: string;
+    /**
+     * File Name
+     */
+    file_name?: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Languages
+     */
+    languages?: Array<string>;
+    licence?: PyAudiocppLicence | null;
+    /**
+     * Measured Memory Gb
+     */
+    measured_memory_gb?: number | null;
+    /**
+     * Reference Text
+     */
+    reference_text?: 'required' | 'optional' | 'unused';
+    /**
+     * Status
+     */
+    status?: string | null;
+    /**
+     * Streaming
+     */
+    streaming: boolean;
+    /**
+     * Variant
+     */
+    variant?: string | null;
+    /**
+     * Voices
+     */
+    voices?: Array<string>;
+};
+
+/**
+ * PyAudiocppModels
+ */
+export type PyAudiocppModels = {
+    /**
+     * Models
+     */
+    models: Array<PyAudiocppModel>;
+    /**
+     * Pocket Models
+     */
+    pocket_models: Array<PyAudiocppModel>;
+};
+
+/**
+ * PyAudiocppServerRequest
+ *
+ * The address of an audio.cpp server on this computer, and optionally its Pocket model.
+ */
+export type PyAudiocppServerRequest = {
+    /**
+     * Base Url
+     */
+    base_url: string;
+    /**
+     * Pocket Model Id
+     */
+    pocket_model_id?: string | null;
+};
+
+/**
+ * PyAudiocppStatus
+ *
+ * The saved server and whether it is usable now; the token value is never returned.
+ */
+export type PyAudiocppStatus = {
+    /**
+     * Base Url
+     */
+    base_url?: string | null;
+    /**
+     * Configured
+     */
+    configured: boolean;
+    /**
+     * Managed Credential Env
+     */
+    managed_credential_env: string;
+    /**
+     * Origin Credential Env
+     */
+    origin_credential_env: string;
+    /**
+     * Pocket Model Id
+     */
+    pocket_model_id?: string | null;
+    /**
+     * Pocket Ready
+     */
+    pocket_ready?: boolean;
+    /**
+     * Pocket Reason
+     */
+    pocket_reason?: string | null;
+    /**
+     * Reachable
+     */
+    reachable?: boolean;
+    /**
+     * Reason
+     */
+    reason?: string | null;
+    /**
+     * Token
+     */
+    token?: 'configured' | 'not_set' | 'other_address' | 'no_origin';
+    /**
+     * Version
+     */
+    version?: string | null;
+};
+
+/**
+ * PyAudiocppVoices
+ */
+export type PyAudiocppVoices = {
+    /**
+     * Model Id
+     */
+    model_id: string;
+    /**
+     * Voices
+     */
+    voices: Array<string>;
 };
 
 /**
@@ -8116,6 +8316,22 @@ export type PyParticleEffectPage = {
 };
 
 /**
+ * PyPocketServerVoice
+ *
+ * The Pocket voice the browser resolved for a reply spoken by the owner's audio.cpp server (#962 R2).
+ */
+export type PyPocketServerVoice = {
+    /**
+     * Id
+     */
+    id?: string | null;
+    /**
+     * Kind
+     */
+    kind: 'builtin' | 'clone';
+};
+
+/**
  * PyPose
  *
  * Static Pose metadata; full values are delivered through registered bytes.
@@ -9182,6 +9398,10 @@ export type PyRuntimeVoice = {
      * Files
      */
     files?: Array<PyRuntimeFile>;
+    /**
+     * Has Engine Reference
+     */
+    has_engine_reference?: boolean;
     /**
      * Name
      */
@@ -10418,6 +10638,7 @@ export type RuntimeCapabilities = {
      * Anima Creation
      */
     anima_creation: boolean;
+    audiocpp_tts?: AudiocppTtsCapability | null;
     /**
      * Automatic Episode Processing
      */
@@ -12131,6 +12352,109 @@ export type PreviewAppearanceContentResponses = {
 };
 
 export type PreviewAppearanceContentResponse = PreviewAppearanceContentResponses[keyof PreviewAppearanceContentResponses];
+
+export type GetAudiocppStatusV1AudiocppGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/audiocpp';
+};
+
+export type GetAudiocppStatusV1AudiocppGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: PyAudiocppStatus;
+};
+
+export type GetAudiocppStatusV1AudiocppGetResponse = GetAudiocppStatusV1AudiocppGetResponses[keyof GetAudiocppStatusV1AudiocppGetResponses];
+
+export type ListAudiocppModelsV1AudiocppModelsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/audiocpp/models';
+};
+
+export type ListAudiocppModelsV1AudiocppModelsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: PyAudiocppModels;
+};
+
+export type ListAudiocppModelsV1AudiocppModelsGetResponse = ListAudiocppModelsV1AudiocppModelsGetResponses[keyof ListAudiocppModelsV1AudiocppModelsGetResponses];
+
+export type ListAudiocppVoicesV1AudiocppModelsModelIdVoicesGetData = {
+    body?: never;
+    path: {
+        /**
+         * Model Id
+         */
+        model_id: string;
+    };
+    query?: never;
+    url: '/v1/audiocpp/models/{model_id}/voices';
+};
+
+export type ListAudiocppVoicesV1AudiocppModelsModelIdVoicesGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListAudiocppVoicesV1AudiocppModelsModelIdVoicesGetError = ListAudiocppVoicesV1AudiocppModelsModelIdVoicesGetErrors[keyof ListAudiocppVoicesV1AudiocppModelsModelIdVoicesGetErrors];
+
+export type ListAudiocppVoicesV1AudiocppModelsModelIdVoicesGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: PyAudiocppVoices;
+};
+
+export type ListAudiocppVoicesV1AudiocppModelsModelIdVoicesGetResponse = ListAudiocppVoicesV1AudiocppModelsModelIdVoicesGetResponses[keyof ListAudiocppVoicesV1AudiocppModelsModelIdVoicesGetResponses];
+
+export type ClearAudiocppServerV1AudiocppServerDeleteData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/audiocpp/server';
+};
+
+export type ClearAudiocppServerV1AudiocppServerDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type ClearAudiocppServerV1AudiocppServerDeleteResponse = ClearAudiocppServerV1AudiocppServerDeleteResponses[keyof ClearAudiocppServerV1AudiocppServerDeleteResponses];
+
+export type UpdateAudiocppServerV1AudiocppServerPutData = {
+    body: PyAudiocppServerRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/audiocpp/server';
+};
+
+export type UpdateAudiocppServerV1AudiocppServerPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateAudiocppServerV1AudiocppServerPutError = UpdateAudiocppServerV1AudiocppServerPutErrors[keyof UpdateAudiocppServerV1AudiocppServerPutErrors];
+
+export type UpdateAudiocppServerV1AudiocppServerPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: PyAudiocppStatus;
+};
+
+export type UpdateAudiocppServerV1AudiocppServerPutResponse = UpdateAudiocppServerV1AudiocppServerPutResponses[keyof UpdateAudiocppServerV1AudiocppServerPutResponses];
 
 export type ListAvatarCatalogV1AvatarCatalogGetData = {
     body?: never;

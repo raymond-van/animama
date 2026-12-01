@@ -1,4 +1,27 @@
 {
+  "audiocpp": {
+    "audiocpp_busy": "audio.cpp 伺服器忙碌中。請稍後重試。",
+    "audiocpp_insufficient_memory": "audio.cpp 伺服器的記憶體不足以執行此模型。",
+    "audiocpp_model_failed": "audio.cpp 模型載入或發聲失敗。",
+    "audiocpp_model_missing": "audio.cpp 伺服器上沒有此 Anima 的模型。請在 Anima 的語音設定中選擇其他模型。",
+    "audiocpp_model_not_chosen": "請在 Anima 的語音設定中選擇 audio.cpp 模型。",
+    "audiocpp_no_pocket_model": "此 audio.cpp 伺服器沒有 PocketTTS 模型，因此 PocketTTS 會在瀏覽器中說話。",
+    "audiocpp_pocket_model_missing": "為此 audio.cpp 伺服器選擇的 PocketTTS 模型已不存在。請在應用程式設定 → 語音中選擇其他模型。",
+    "audiocpp_pocket_model_not_chosen": "此 audio.cpp 伺服器有多個 PocketTTS 模型。請在應用程式設定 → 語音中選擇一個。",
+    "audiocpp_server_not_local": "請使用這台電腦上的 audio.cpp 伺服器：localhost、回送位址或 host.docker.internal。",
+    "audiocpp_server_not_set": "尚未設定 audio.cpp 伺服器。請在應用程式設定 → 語音中新增。",
+    "audiocpp_server_unreachable": "無法連線到 audio.cpp 伺服器。請確認它正在已儲存的位址上執行。",
+    "audiocpp_stream_failed": "audio.cpp 伺服器在回覆中途停止了。",
+    "audiocpp_stream_setup_failed": "audio.cpp 無法開始朗讀此回覆。",
+    "audiocpp_unauthorized": "audio.cpp 伺服器需要與其一致的權杖。請在應用程式設定 → 語音中檢查。",
+    "audiocpp_unsupported_server": "該位址的回應不像 audio.cpp 伺服器。",
+    "audiocpp_voice_missing": "此 Anima 的 audio.cpp 語音無法與其模型一起使用。請選擇其他語音。",
+    "invalid_base_url": "請輸入伺服器位址，例如 http://127.0.0.1:8080。",
+    "invalid_model_id": "該模型 ID 無效。",
+    "pocket_server_stream_failed": "audio.cpp 伺服器在 PocketTTS 回覆中途停止了。",
+    "pocket_server_stream_setup_failed": "audio.cpp 無法開始朗讀此 PocketTTS 回覆。",
+    "pocket_voice_not_on_server": "audio.cpp 伺服器上沒有此 PocketTTS 語音。指南說明了如何在伺服器上安裝 Animama 的語音。"
+  },
   "contentSave": {
     "avatarEffectSettingInvalid": "形象特效設定「{{setting}}」無效：{{cause}} 請修正後重試。草稿已保留。",
     "avatarEffectSettingInvalidUnexplained": "形象特效設定「{{setting}}」無效。請修正後重試。草稿已保留。",

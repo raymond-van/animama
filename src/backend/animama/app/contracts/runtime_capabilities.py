@@ -42,6 +42,19 @@ class WebSearchCapability(BaseModel):
     """Whether the backend's key is set; searches fail with a tool error while it is ``missing``."""
 
 
+class AudiocppTtsCapability(BaseModel):
+    """The owner's audio.cpp server (spec #962); present only where the composition offers audio.cpp voices."""
+
+    configured: bool
+    """Whether the owner has saved a server address."""
+    reachable: bool
+    """Whether the server answered recently; read with a few seconds' cache."""
+    pocket_ready: bool
+    """Whether Pocket TTS can speak through the server now."""
+    reason: str | None = None
+    """An ``audiocpp_*`` code when the server is not usable, otherwise null."""
+
+
 class BrowserTelemetryCapability(BaseModel):
     """Browser telemetry export that the serving origin accepts.
 
@@ -118,6 +131,8 @@ class RuntimeCapabilities(BaseModel):
     web_search: WebSearchCapability = Field(default_factory=WebSearchCapability)
     gemini_tts: GeminiTtsCapability | None = None
     """Gemini voice models and prebuilt voices, present only where the composition offers Gemini voice."""
+    audiocpp_tts: AudiocppTtsCapability | None = None
+    """The owner's audio.cpp server, present only where the composition offers audio.cpp voices."""
     browser_telemetry: BrowserTelemetryCapability | None = None
     """Present only where the composition forwards browser telemetry; absent, the web app exports nothing.
 
@@ -126,6 +141,7 @@ class RuntimeCapabilities(BaseModel):
 
 
 __all__ = [
+    "AudiocppTtsCapability",
     "BrowserTelemetryCapability",
     "CompanionSafetyCapability",
     "RuntimeCapabilities",
