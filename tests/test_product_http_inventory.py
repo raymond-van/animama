@@ -70,10 +70,18 @@ def hosted_permission(name: str) -> bool:
     return value
 
 
-def local_app(tmp_path: Path, *, desktop: bool, web_root: bool) -> FastAPI:
+def local_app(tmp_path: Path, *, desktop: bool, web_root: bool, moon_den: bool = False) -> FastAPI:
     """The local app as development (no web root), built web, or desktop runs it."""
 
     options: dict[str, Any] = {}
+    if moon_den:
+        options |= {
+            "animama_public_origin": "https://animama.test",
+            "animama_peer_animas": {"moony": "anima-1"},
+            "animama_moon_den_room_id": "den-main",
+            "animama_moon_den_owner_token": "owner-value-for-inventory-test",
+            "animama_moon_den_publisher_token": "publisher-value-for-inventory-test",
+        }
     if web_root:
         root = tmp_path / "web"
         root.mkdir()
@@ -102,21 +110,24 @@ def route_table(app: FastAPI) -> list[tuple[str, str, str]]:
 
 
 MODES = {
-    "development": {"desktop": False, "web_root": False},
-    "built": {"desktop": False, "web_root": True},
-    "desktop": {"desktop": True, "web_root": True},
+    "development": {"desktop": False, "web_root": False, "moon_den": False},
+    "built": {"desktop": False, "web_root": True, "moon_den": False},
+    "desktop": {"desktop": True, "web_root": True, "moon_den": False},
+    "moon-den": {"desktop": False, "web_root": True, "moon_den": True},
 }
 
 
 @pytest.mark.parametrize("mode", MODES)
 def test_inventory_lists_every_local_route_in_order(tmp_path: Path, mode: str) -> None:
-    desktop, web_root = MODES[mode]["desktop"], MODES[mode]["web_root"]
+    desktop, web_root, moon_den = MODES[mode]["desktop"], MODES[mode]["web_root"], MODES[mode]["moon_den"]
     expected = [
         (spec.method, spec.path, spec.handler)
         for spec in ROUTES
-        if (desktop or not spec.desktop_only) and (web_root or not spec.web_root_only)
+        if (desktop or not spec.desktop_only)
+        and (web_root or not spec.web_root_only)
+        and (moon_den or not spec.moon_den_only)
     ]
-    assert route_table(local_app(tmp_path, desktop=desktop, web_root=web_root)) == expected
+    assert route_table(local_app(tmp_path, desktop=desktop, web_root=web_root, moon_den=moon_den)) == expected
 
 
 def test_creation_options_matches_before_the_anima_path_parameter() -> None:
@@ -192,6 +203,8 @@ def test_the_package_serves_exactly_the_served_stages(tmp_path: Path) -> None:
         for method in methods:
             modules[(method, route.path)] = route.endpoint.__module__
     for spec in ROUTES:
+        if spec.moon_den_only:
+            continue
         served = modules[(spec.method, spec.path)].startswith("animama.product_http.")
         if spec.disposition != "shared":
             assert not served, (spec.method, spec.path)

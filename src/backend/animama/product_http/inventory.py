@@ -8,7 +8,8 @@ Each route has one disposition:
 - ``local``: owned by the local composition (installation bootstrap and runtime
   context, model custody, owner events, archive, per-owner Avatar settings,
   ElevenLabs audio isolation, Gemini voice samples, health, telemetry and the web
-  asset catch-all). A consumer serves its own equivalent or nothing.
+  asset catch-all, plus the Moon Den projection routes, mounted only with its explicit
+  binding). A consumer serves its own equivalent or nothing.
 - ``hosted-excluded``: withheld by a false permission in
   ``contracts/runtime-capabilities/hosted.json``, named by ``capability``.
 
@@ -52,6 +53,7 @@ class RouteSpec:
     capability: str | None = None
     desktop_only: bool = False
     web_root_only: bool = False
+    moon_den_only: bool = False
 
     def __post_init__(self) -> None:
         # Only shared routes move in a stage; only excluded routes name the
@@ -66,8 +68,10 @@ def _shared(stage: Stage, method: str, path: str, handler: str, access: Access) 
     return RouteSpec(method, path, handler, "shared", access, stage=stage)
 
 
-def _local(method: str, path: str, handler: str, access: Access, *, web_root_only: bool = False) -> RouteSpec:
-    return RouteSpec(method, path, handler, "local", access, web_root_only=web_root_only)
+def _local(
+    method: str, path: str, handler: str, access: Access, *, web_root_only: bool = False, moon_den_only: bool = False
+) -> RouteSpec:
+    return RouteSpec(method, path, handler, "local", access, web_root_only=web_root_only, moon_den_only=moon_den_only)
 
 
 def _excluded(
@@ -75,6 +79,9 @@ def _excluded(
 ) -> RouteSpec:
     return RouteSpec(method, path, handler, "hosted-excluded", access, capability=capability, desktop_only=desktop_only)
 
+
+# Methods in the order the route table lists them (sorted, one entry per method).
+_ANY = ("DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT", "TRACE")
 
 ROUTES: tuple[RouteSpec, ...] = (
     # Health
@@ -104,6 +111,7 @@ ROUTES: tuple[RouteSpec, ...] = (
     ),
     _shared(4, "DELETE", "/v1/animas/voice-catalogs/uploads/{upload_id}", "abort_anima_voice_catalog_upload", "write"),
     _shared(5, "POST", "/v1/animas/{anima_id}/chat:sse", "chat_anima_direct_sse", "stream"),
+    _local("POST", "/v1/peers/{peer_id}/turn:sse", "chat_peer_direct_sse", "stream"),
     # Loadouts
     _shared(2, "GET", "/v1/animas/{anima_id}/loadout", "get_anima_loadout", "read"),
     _shared(2, "POST", "/v1/animas/{anima_id}/gestures:plan", "plan_gesture", "read"),
@@ -321,6 +329,14 @@ ROUTES: tuple[RouteSpec, ...] = (
     _shared(4, "POST", "/v1/memory/manager/runs/{run_id}/messages", "append_memory_manager_message", "write"),
     _shared(4, "POST", "/v1/memory/manager/approvals/{approval_id}:decide", "decide_memory_manager_approval", "write"),
     _shared(4, "POST", "/v1/memory/manager/approvals/{approval_id}:undo", "undo_memory_manager_approval", "write"),
+    # Moon Den projection: mounted only with the explicit moony binding. Each route registers
+    # every HTTP method and answers the unsupported ones itself, so the table lists them all.
+    *(
+        _local(m, "/v1/peers/{peer_id}/projection", "projection", "write" if m == "PUT" else "read", moon_den_only=True)
+        for m in _ANY
+    ),
+    *(_local(m, "/v1/peers/{peer_id}/projection/bootstrap", "bootstrap", "read", moon_den_only=True) for m in _ANY),
+    *(_local(m, "/v1/peers/moony/projection/turn:sse", "projection_turn", "stream", moon_den_only=True) for m in _ANY),
     # Model connections and models
     _excluded("model_configuration", "GET", "/v1/model-connection-presets", "list_model_connection_presets", "read"),
     _excluded(

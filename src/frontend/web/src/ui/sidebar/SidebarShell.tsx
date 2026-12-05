@@ -11,6 +11,7 @@ import {
   Brain,
   LibraryBig,
   MessagesSquare,
+  MoonStar,
   Search,
   UsersRound,
 } from "lucide-react";
@@ -96,6 +97,13 @@ export function SidebarShell({
         to: "/library" as const,
         icon: (
           <LibraryBig className="text-sidebar-foreground dark:text-sidebar-foreground short:size-5 h-6 w-6 flex-shrink-0" />
+        ),
+      },
+      {
+        label: t("links.moonDen"),
+        to: "/moon-den" as const,
+        icon: (
+          <MoonStar className="text-sidebar-foreground dark:text-sidebar-foreground short:size-5 h-6 w-6 flex-shrink-0" />
         ),
       },
     ];

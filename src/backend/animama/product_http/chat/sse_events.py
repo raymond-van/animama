@@ -17,6 +17,7 @@ from animama.app.contracts.gemini import DEFAULT_GEMINI_TTS_MODEL_ID
 from animama.app.main_structured_response import (
     MAIN_STRUCTURED_RESPONSE_FORMAT,
     MAIN_STRUCTURED_RESPONSE_PART_EMOTIONAL_TONE,
+    MAIN_STRUCTURED_RESPONSE_PART_REPORT,
     MAIN_STRUCTURED_RESPONSE_PART_SPEECH,
 )
 from animama.app.voice_emotional_tone import elevenlabs_tone_tag
@@ -459,6 +460,9 @@ def format_user_response_event(
         data["part_index"] = part_index
     if isinstance(part_final, bool):
         data["part_final"] = part_final
+    if _is_main_structured_response_format(response_format) and response_part == MAIN_STRUCTURED_RESPONSE_PART_REPORT:
+        data["report"] = value
+        data["report_evidence"] = jsonable_encoder(_payload_value(payload, "report_evidence") or ())
     is_speech = (
         _is_main_structured_response_format(response_format) and response_part == MAIN_STRUCTURED_RESPONSE_PART_SPEECH
     )

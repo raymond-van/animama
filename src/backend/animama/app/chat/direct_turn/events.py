@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any, Literal
 
 from animama.app.model_clients import ModelClientError
@@ -31,6 +31,7 @@ def user_response_event(
     part_index: int | None = None,
     part_final: bool | None = None,
     emotional_intensity: int | None = None,
+    report_evidence: Sequence[Mapping[str, str]] = (),
 ) -> Event:
     """Build a direct-chat assistant response event.
 
@@ -56,6 +57,7 @@ def user_response_event(
             part_index=part_index,
             part_final=part_final,
             emotional_intensity=emotional_intensity,
+            report_evidence=tuple(dict(item) for item in report_evidence),
         ),
     )
 

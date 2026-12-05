@@ -110,6 +110,7 @@ class UserResponsePayload:
     part_index: int | None = None
     part_final: bool | None = None
     emotional_intensity: int | None = None
+    report_evidence: tuple[dict[str, str], ...] = ()
 
 
 @dataclass(slots=True)

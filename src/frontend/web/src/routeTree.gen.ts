@@ -15,6 +15,7 @@ import { Route as ARouteImport } from "./routes/a";
 import { Route as AppRouteImport } from "./routes/_app";
 import { Route as AppIndexRouteImport } from "./routes/_app/index";
 import { Route as ASplatRouteImport } from "./routes/a/$";
+import { Route as AppMoonDenRouteImport } from "./routes/_app/moon-den";
 import { Route as AppMemoriesRouteImport } from "./routes/_app/memories";
 import { Route as AppLibraryRouteImport } from "./routes/_app/library";
 import { Route as AppGenerateRouteImport } from "./routes/_app/generate";
@@ -75,6 +76,11 @@ const ASplatRoute = ASplatRouteImport.update({
   id: "/$",
   path: "/$",
   getParentRoute: () => ARoute,
+} as any);
+const AppMoonDenRoute = AppMoonDenRouteImport.update({
+  id: "/moon-den",
+  path: "/moon-den",
+  getParentRoute: () => AppRoute,
 } as any);
 const AppMemoriesRoute = AppMemoriesRouteImport.update({
   id: "/memories",
@@ -251,6 +257,7 @@ export interface FileRoutesByFullPath {
   "/generate": typeof AppGenerateRoute;
   "/library": typeof AppLibraryRoute;
   "/memories": typeof AppMemoriesRoute;
+  "/moon-den": typeof AppMoonDenRoute;
   "/a/$": typeof ASplatRoute;
   "/animas/$animaId": typeof AppAnimasAnimaIdRouteWithChildren;
   "/animas/new": typeof AppAnimasNewRoute;
@@ -286,6 +293,7 @@ export interface FileRoutesByTo {
   "/generate": typeof AppGenerateRoute;
   "/library": typeof AppLibraryRoute;
   "/memories": typeof AppMemoriesRoute;
+  "/moon-den": typeof AppMoonDenRoute;
   "/a/$": typeof ASplatRoute;
   "/": typeof AppIndexRoute;
   "/animas/$animaId": typeof AppAnimasAnimaIdRouteWithChildren;
@@ -326,6 +334,7 @@ export interface FileRoutesById {
   "/_app/generate": typeof AppGenerateRoute;
   "/_app/library": typeof AppLibraryRoute;
   "/_app/memories": typeof AppMemoriesRoute;
+  "/_app/moon-den": typeof AppMoonDenRoute;
   "/a/$": typeof ASplatRoute;
   "/_app/": typeof AppIndexRoute;
   "/_app/animas/$animaId": typeof AppAnimasAnimaIdRouteWithChildren;
@@ -367,6 +376,7 @@ export interface FileRouteTypes {
     | "/generate"
     | "/library"
     | "/memories"
+    | "/moon-den"
     | "/a/$"
     | "/animas/$animaId"
     | "/animas/new"
@@ -402,6 +412,7 @@ export interface FileRouteTypes {
     | "/generate"
     | "/library"
     | "/memories"
+    | "/moon-den"
     | "/a/$"
     | "/"
     | "/animas/$animaId"
@@ -441,6 +452,7 @@ export interface FileRouteTypes {
     | "/_app/generate"
     | "/_app/library"
     | "/_app/memories"
+    | "/_app/moon-den"
     | "/a/$"
     | "/_app/"
     | "/_app/animas/$animaId"
@@ -521,6 +533,13 @@ declare module "@tanstack/react-router" {
       fullPath: "/a/$";
       preLoaderRoute: typeof ASplatRouteImport;
       parentRoute: typeof ARoute;
+    };
+    "/_app/moon-den": {
+      id: "/_app/moon-den";
+      path: "/moon-den";
+      fullPath: "/moon-den";
+      preLoaderRoute: typeof AppMoonDenRouteImport;
+      parentRoute: typeof AppRoute;
     };
     "/_app/memories": {
       id: "/_app/memories";
@@ -791,6 +810,7 @@ interface AppRouteChildren {
   AppGenerateRoute: typeof AppGenerateRoute;
   AppLibraryRoute: typeof AppLibraryRoute;
   AppMemoriesRoute: typeof AppMemoriesRoute;
+  AppMoonDenRoute: typeof AppMoonDenRoute;
   AppIndexRoute: typeof AppIndexRoute;
   AppAvatarEffectsNewRoute: typeof AppAvatarEffectsNewRoute;
   AppEffectsNewRoute: typeof AppEffectsNewRoute;
@@ -818,6 +838,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppGenerateRoute: AppGenerateRoute,
   AppLibraryRoute: AppLibraryRoute,
   AppMemoriesRoute: AppMemoriesRoute,
+  AppMoonDenRoute: AppMoonDenRoute,
   AppIndexRoute: AppIndexRoute,
   AppAvatarEffectsNewRoute: AppAvatarEffectsNewRoute,
   AppEffectsNewRoute: AppEffectsNewRoute,

@@ -1,0 +1,69 @@
+{
+  "ask": {
+    "aboutSnapshot": "스냅샷 정보",
+    "answerTitle": "프로젝션 보기 · 큰 언니 Moony",
+    "button": "Moony에게 묻기",
+    "characterCount": "{{used}} / 4000자",
+    "description": "이 덴 스냅샷에 대해서만 질문하세요.",
+    "errors": {
+      "busy": "Moony가 이미 다른 질문에 답하고 있습니다. 끝난 뒤에 다시 질문하세요.",
+      "ownerRequired": "질문하려면 소유자 접근 권한이 필요합니다. 소유자 인증 브라우저 세션을 열고 다시 시도하세요.",
+      "snapshotChanged": "Moon Den이 변경되었습니다. 현재 스냅샷에 대해 다시 질문하세요.",
+      "tooLarge": "질문이 너무 길어 Moony가 한 번에 받아들일 수 없습니다. 줄여서 다시 시도해 주세요.",
+      "unavailable": "지금은 Moony의 관점을 사용할 수 없습니다. 다시 질문해 보세요."
+    },
+    "label": "이 스냅샷에 대해 큰 언니에게 묻기",
+    "pending": "이 스냅샷에 대한 Moony의 관점을 읽는 중…",
+    "placeholder": "이 스냅샷에서 우리 사이에 무슨 일이 있었나요?",
+    "privacy": "프로젝션 보기 · 채팅 기록, 도구 또는 덴 쓰기 없음",
+    "resourceHint": "모델은 백엔드 프로세스에 이미 저장된 제한된 스냅샷만 읽으며, 새로고침 후 덴을 다시 읽지 않습니다.",
+    "stop": "읽기 중지",
+    "title": "Moony에게 묻기"
+  },
+  "configuration": {
+    "channel": "덴 채널",
+    "room": "덴 룸",
+    "title": "구성된 덴 바인딩"
+  },
+  "messages": {
+    "description": "이 스냅샷의 최신 메시지 20개를 제공된 순서로 보여줍니다.",
+    "empty": "현재 스냅샷에 덴 메시지가 없습니다.",
+    "title": "최신 덴 메시지"
+  },
+  "reports": {
+    "description": "이 스냅샷에 포함된 완료된 작업 보고서입니다. 소유자 작업 동작은 없습니다.",
+    "empty": "현재 스냅샷에 완료된 작업 보고서가 없습니다.",
+    "evidence": "증거 참조({{evidenceCount}}개)",
+    "evidenceHint": "증거는 불투명한 참조로만 표시됩니다. 열거나 가져오거나 파일이 있는지 확인하지 않습니다.",
+    "new": "새 항목",
+    "route": "Moony → Cubi",
+    "title": "완료된 작업 보고서"
+  },
+  "snapshot": {
+    "sourceTime": "스냅샷 소스 시간"
+  },
+  "states": {
+    "loading": {
+      "description": "첫 읽기가 아직 완료되지 않았습니다.",
+      "title": "현재 덴 프로젝션을 읽는 중…"
+    },
+    "notEnabled": {
+      "description": "이 런타임에는 읽을 Moon Den 프로젝션이 없습니다. 표시할 덴 스냅샷이 없습니다.",
+      "title": "여기에서는 Moon Den이 활성화되지 않았습니다"
+    },
+    "ownerRequired": {
+      "description": "Moon Den을 읽으려면 소유자가 인증한 브라우저 세션을 여세요.",
+      "title": "소유자 액세스가 필요합니다"
+    },
+    "unavailable": {
+      "description": "현재 프로젝션이 도착할 때까지 이전 메시지와 보고서는 숨겨집니다.",
+      "title": "현재 Moon Den을 사용할 수 없습니다"
+    }
+  },
+  "status": {
+    "current": "현재",
+    "notCurrent": "현재 아님"
+  },
+  "subtitle": "읽기 전용 덴 프로젝션 · 채팅 기록이 아닌 제한된 스냅샷입니다.",
+  "title": "Moon Den"
+}

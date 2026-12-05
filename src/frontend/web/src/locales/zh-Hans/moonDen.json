@@ -1,0 +1,69 @@
+{
+  "ask": {
+    "aboutSnapshot": "关于快照",
+    "answerTitle": "投影视图 · Moony 姐姐",
+    "button": "询问 Moony",
+    "characterCount": "{{used}} / 4000 个字符",
+    "description": "仅询问有关此 Den 快照的问题。",
+    "errors": {
+      "busy": "Moony 正在回答另一个问题。请等它完成后再提问。",
+      "ownerRequired": "提问需要所有者权限。请打开已获所有者授权的浏览器会话后重试。",
+      "snapshotChanged": "Moon Den 已更改。请针对当前快照重新提问。",
+      "tooLarge": "这个问题太长，Moony 一次无法处理。请缩短后再试。",
+      "unavailable": "暂时无法获得 Moony 的看法。请重新提问。"
+    },
+    "label": "向姐姐询问此快照",
+    "pending": "正在读取 Moony 对此快照的看法…",
+    "placeholder": "在这个快照中，我们之间发生了什么？",
+    "privacy": "投影视图 · 无聊天记录、工具或 Den 写入",
+    "resourceHint": "模型只读取后端进程中已保存的有界快照，不会在刷新后重新读取 Den。",
+    "stop": "停止读取",
+    "title": "询问 Moony"
+  },
+  "configuration": {
+    "channel": "Den 频道",
+    "room": "Den 房间",
+    "title": "已配置的 Den 绑定"
+  },
+  "messages": {
+    "description": "按提供顺序显示此快照中的最新 20 条消息。",
+    "empty": "当前快照中没有 Den 消息。",
+    "title": "最新 Den 消息"
+  },
+  "reports": {
+    "description": "此快照中已完成的工作报告；没有所有者任务操作。",
+    "empty": "当前快照中没有已完成的工作报告。",
+    "evidence": "证据引用（{{evidenceCount}}）",
+    "evidenceHint": "证据仅以不透明引用显示，不会打开、获取或检查文件是否存在。",
+    "new": "新",
+    "route": "Moony → Cubi",
+    "title": "已完成的工作报告"
+  },
+  "snapshot": {
+    "sourceTime": "快照来源时间"
+  },
+  "states": {
+    "loading": {
+      "description": "首次读取尚未完成。",
+      "title": "正在读取当前 Den 投影…"
+    },
+    "notEnabled": {
+      "description": "此运行时没有可读取的 Moon Den 投影，也没有可显示的 Den 快照。",
+      "title": "此处未启用 Moon Den"
+    },
+    "ownerRequired": {
+      "description": "请打开经所有者授权的浏览器会话以读取 Moon Den。",
+      "title": "需要所有者访问权限"
+    },
+    "unavailable": {
+      "description": "在收到当前投影之前，此前的消息和报告都会隐藏。",
+      "title": "Moon Den 当前不可用"
+    }
+  },
+  "status": {
+    "current": "当前",
+    "notCurrent": "非当前"
+  },
+  "subtitle": "只读 Den 投影 · 有界快照，不是聊天记录。",
+  "title": "Moon Den"
+}

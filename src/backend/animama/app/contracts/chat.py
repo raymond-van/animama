@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from .dispatch import PyAnimaDispatchOptions
 
@@ -79,3 +79,29 @@ class PyAnimaChatRequest(BaseModel):
                 raise ValueError("attached_file_ids must not include blank ids")
             normalized.append(trimmed)
         return normalized
+
+
+class PyPeerTranscriptEntry(BaseModel):
+    """One bounded, request-local den message; text is data, never a memory command."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    sender: str = Field(min_length=1, max_length=128)
+    body: str = Field(min_length=1, max_length=4000)
+
+
+class PyPeerContext(BaseModel):
+    """Latest visible transcript supplied by an authenticated peer adapter."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    room_id: str = Field(min_length=1, max_length=128)
+    transcript: list[PyPeerTranscriptEntry] = Field(max_length=20)
+
+
+class PyPeerAnimaChatRequest(PyAnimaChatRequest):
+    """Peer-route-only request type; ordinary browser parsing cannot acquire these capabilities."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    peer_context: PyPeerContext | None = None

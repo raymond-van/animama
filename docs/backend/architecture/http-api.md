@@ -1003,6 +1003,77 @@ message instead. Anthropic rows receive it as a mid-conversation `system`
 message after the user message; see the
 [turn layout](../runtime/prompt-caching.md#turn-layout).
 
+### Local adapter peer turns
+
+`POST /v1/peers/{peer_id}/turn:sse` is the local-only adapter counterpart to
+normal chat. The `peer_id` is a separate identity resolved through the backend's
+`ANIMAMA_PEER_ANIMAS_JSON` object, whose keys are peer IDs and values are Anima
+IDs; for example, `{"moon-den":"anima-1"}`. The route is not mounted by shared
+product compositions and is excluded from the browser OpenAPI client surface.
+After peer authentication and mapping it delegates to the direct-chat handler,
+so persistence and runtime-revision `409` semantics match
+`POST /v1/animas/{anima_id}/chat:sse`. The peer-only request type additionally
+accepts optional `peer_context: {room_id, transcript}`. `room_id` and each
+entry's `sender` and `body` are strings; entries accept no other fields. A
+transcript has at most 20 entries, each sender is at most 128 characters and
+each body at most 4,000. Oversize or malformed context returns request
+validation before turn admission. The backend places the exact supplied room
+ID and transcript in the turn context immediately before the latest user
+message, JSON-encoded as untrusted room data. This is not Animama history or a
+memory write, and the context is never persisted, including in the saved user
+message. Incognito behavior is unchanged. The ordinary browser request type
+does not acquire these peer capabilities.
+
+Only after peer bearer authentication, the main structured response schema
+adds required `report` (1–4,000 characters) and `report_evidence` (at most 20
+references). Every reference has exactly `{kind, value}`, where `kind` is one
+of `id`, `url`, `path` or `quote` and `value` is a 1–2,000-character opaque
+reference. The direct turn emits one non-delta `user.response` frame after
+speech/display with `response_part="report"`, `part_index=0`,
+`part_final=true`, and these additional fields:
+
+```json
+{
+  "text": "Short human-readable report",
+  "report": "Short human-readable report",
+  "report_evidence": [{"kind": "id", "value": "message-42"}]
+}
+```
+
+`text` retains the common response-envelope meaning and duplicates `report` on
+this peer-only frame; ordinary browser speech/display frames and their main
+structured schema remain unchanged. Evidence is data for the adapter, never an
+instruction to write memory or access an arbitrary global history. If structured
+response recovery falls back to salvaged or plain speech, Animama does not invent
+a report or evidence, so that degraded turn can have no report frame.
+
+The exact peer-turn path bypasses browser cookie/CSRF admission so non-browser
+adapters can reach it. Every other local route keeps the existing browser
+admission checks. The peer route requires `Authorization: Bearer <token>` before
+turn setup. The backend reads the expected token from `ANIMAMA_PEER_TOKEN` and
+fails closed with `401` when it is missing, malformed or incorrect; an unmapped
+peer then returns `404`, but only after valid authentication. Authorization
+failures log the request path and a stable reason, never either token. The peer
+registry is static process configuration, not a client-provided owner or Anima
+assertion.
+
+To rotate the token, change the secret in the backend's external credential file
+and in the adapter's credential configuration, then restart both sides. Old and
+new tokens do not overlap: the backend accepts only the new value after its
+restart. Restart the backend after changing the peer-to-Anima map as well.
+
+### Moon Den projection
+
+These internal routes use `include_in_schema=False`, like the peer adapter routes; public OpenAPI and generated SDK contracts are unchanged.
+The local feature is off by default and mounts only for a complete fixed `moony` peer/Anima, room, and distinct owner/publisher configuration; callers cannot select arbitrary rooms or channels.
+`GET`/`HEAD /v1/peers/moony/projection` require the owner session cookie over HTTPS (Secure, HttpOnly, SameSite=Strict); no bearer is accepted, and any Authorization header on a read is rejected with 403 `request_rejected`. Optional `GET .../projection/bootstrap` consumes one 60-second, single-use owner token over HTTPS, then redirects to the exact projection path with a Secure, HttpOnly, SameSite=Strict path-pinned session cookie.
+`PUT /v1/peers/moony/projection` instead requires the separate publisher bearer and replaces only the exact bound snapshot in newer-revision order. Its streaming body cap is 1 MiB (1,048,576 bytes).
+`POST /v1/peers/moony/projection/turn:sse` is fixed to the cookie-bound owner child; every Authorization header and all query parameters are rejected. It requires exactly one configured `Origin`, `Sec-Fetch-Site: same-origin`, `X-Animama-CSRF: 1`, and JSON Content-Type.
+Its streaming body cap is 16 KiB (16,384 bytes); the closed body accepts only nonblank `text` (1–4,000 characters) and optional nonnegative `expectedRevision`, with no history, model, room, or tool fields. Stale revisions and conflicting replacement return 409.
+One process-local question uses the current detached snapshot, Moony's configured chat model, no continuation, no tools, and provider `store=false`. Limits are 600 output tokens, 30 seconds for the call, 5 seconds for stream close, and 2,000 returned characters.
+Missing/invalid owner proof returns 401; unavailable, empty, stale, or revoked snapshots fail closed with 503 `not_ready` or a generic `projection-error`, including blank finals, provider failures, and attempted tool calls. Responses contain no snapshot on denied reads and no raw provider detail.
+Snapshots exist only in process memory, never a persistent store or database. These routes write no chat history, channel, memory, or ordinary-chat state and perform no ordinary-chat side effects; restart discards snapshots. Access/error logging excludes credentials, owner questions, and model text.
+
 ## Installation Events
 
 The events router exposes:

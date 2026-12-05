@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from typing import Any, cast
 
 import pytest
@@ -190,6 +191,72 @@ def test_main_structured_model_schema_is_openai_strict_by_construction() -> None
     assert schema["properties"]["remember"]["type"] == ["string", "null"]
 
 
+def test_main_structured_report_fields_are_opt_in_and_render_exact_evidence() -> None:
+    ordinary_type = build_main_response_model(agent_id="direct-chat", gesture_ids=TEST_RUNTIME_GESTURE_IDS)
+    report_type = build_main_response_model(agent_id="direct-chat", gesture_ids=TEST_RUNTIME_GESTURE_IDS, report=True)
+
+    assert "report" not in ordinary_type.model_fields
+    assert "report_evidence" not in ordinary_type.model_fields
+    schema = build_main_structured_response_json_schema(report_type)
+    assert len(schema["properties"]) == 8
+    assert schema["properties"]["report"]["maxLength"] == 4000
+    assert schema["properties"]["report_evidence"]["maxItems"] == 20
+    evidence_schema = schema["$defs"]["PyMainReportEvidence"]
+    assert evidence_schema["additionalProperties"] is False
+    assert evidence_schema["required"] == ["kind", "value"]
+    assert set(evidence_schema["properties"]) == {"kind", "value"}
+    assert evidence_schema["properties"]["kind"]["enum"] == ["id", "url", "path", "quote"]
+
+    parsed = parse_main_structured_response(
+        json.dumps(
+            {
+                "emotional_tone": "neutral",
+                "emotional_intensity": 2,
+                "gesture": None,
+                "speech": "Report ready.",
+                "display": None,
+                "remember": None,
+                "report": "Two den entries checked.",
+                "report_evidence": [{"kind": "id", "value": "message-7"}],
+            }
+        ),
+        report_type,
+    )
+
+    assert parsed.report == "Two den entries checked."
+    assert parsed.report_evidence == ({"kind": "id", "value": "message-7"},)
+    assert json.loads(render_main_structured_json(parsed))["report_evidence"] == [{"kind": "id", "value": "message-7"}]
+
+
+@pytest.mark.parametrize(
+    "evidence",
+    [
+        [{"kind": "memory", "value": "write arbitrary memory"}],
+        [{"kind": "id", "value": 42}],
+        [{"kind": "id", "value": "message-7", "content": "not an opaque reference"}],
+        [{"value": "message-7"}],
+        [{"kind": "id"}],
+        [{"kind": "id", "value": "message-7"}] * 21,
+    ],
+    ids=("unknown-kind", "non-string-value", "extra-field", "missing-kind", "missing-value", "too-many"),
+)
+def test_main_structured_report_rejects_invalid_evidence(evidence: list[dict[str, Any]]) -> None:
+    report_type = build_main_response_model(agent_id="direct-chat", report=True)
+    payload = {
+        "emotional_tone": "neutral",
+        "emotional_intensity": 2,
+        "gesture": None,
+        "speech": "Report ready.",
+        "display": None,
+        "remember": None,
+        "report": "A den report.",
+        "report_evidence": evidence,
+    }
+
+    with pytest.raises(ValidationError):
+        parse_main_structured_response(json.dumps(payload), report_type)
+
+
 def test_main_structured_schema_uses_request_runtime_gesture_ids() -> None:
     victory_model = build_main_response_model(
         agent_id="victory-anima",
@@ -239,6 +306,27 @@ def test_main_structured_stream_parser_emits_final_speech_fragment_after_string_
     assert _stream_event_tuples(events) == [
         (MAIN_STRUCTURED_RESPONSE_PART_SPEECH, "Short spoken answer.", True, 0, True, None)
     ]
+
+
+def test_main_structured_stream_parser_exposes_gesture_before_speech_events() -> None:
+    parser = MainStructuredJsonStreamParser()
+
+    events = parser.feed('{"emotional_tone":"happy","emotional_intensity":8,"gesture":"wave"')
+    assert parser.gesture_ready is False or parser.gesture_value == "wave"
+    events += parser.feed(',"speech":"Hi there. More')
+
+    assert parser.gesture_ready is True
+    assert parser.gesture_value == "wave"
+    assert [event.response_part for event in events][-1] == MAIN_STRUCTURED_RESPONSE_PART_SPEECH
+
+
+def test_main_structured_stream_parser_gesture_null_is_ready_with_no_value() -> None:
+    parser = MainStructuredJsonStreamParser()
+
+    parser.feed('{"emotional_tone":"happy","emotional_intensity":8,"gesture":null,"speech":"Hi')
+
+    assert parser.gesture_ready is True
+    assert parser.gesture_value is None
 
 
 def test_main_structured_stream_parser_emits_speech_sentence_before_string_closes() -> None:

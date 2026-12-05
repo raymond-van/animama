@@ -27,7 +27,7 @@ from animama.app.chat import (
 from animama.app.chat.attached_images import AttachedImageError, validate_attached_images
 from animama.app.chat.conversation_language import conversation_language, with_speech_language
 from animama.app.chat.memory_search import validate_searchable_attached_files
-from animama.app.contracts.chat import PyAnimaChatRequest
+from animama.app.contracts.chat import PyAnimaChatRequest, PyPeerAnimaChatRequest
 from animama.app.model_clients import ModelClientRegistry
 from animama.app.services.anima_chat_profile_service import AnimaChatProfileService
 from animama.app.services.chat_manager import ChatApiStandardConflictError
@@ -285,6 +285,8 @@ async def prepare_direct_chat_turn(
         runtime_gesture_descriptors=target.gesture_descriptors,
         provider_moderation=safety.provider_moderation,
         conversation_language=language,
+        peer_turn=isinstance(req, PyPeerAnimaChatRequest),
+        peer_context=req.peer_context if isinstance(req, PyPeerAnimaChatRequest) else None,
     )
     try:
         # `prepare_turn` resolves the selected model provider, compiles memory

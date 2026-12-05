@@ -152,8 +152,12 @@ def test_python_route_tests_do_not_restore_header_authentication_fixtures() -> N
     # sends; ChatGPT plan tests assert which synthetic access token each
     # request to OpenAI carries and that error text quoting it is redacted,
     # and the generation probe's tests assert the same for the probe's
-    # requests. None of them calls local routes with it.
+    # requests. None of them grants browser-route ownership with it. The
+    # peer-turn suite separately covers the deliberately authenticated adapter route.
     credential_rejection_tests = {
+        "test_peer_chat_turns.py",
+        "test_peer_projection_http.py",
+        "test_peer_projection_prompt.py",
         "test_chatgpt_plan_background.py",
         "test_chatgpt_plan_client.py",
         "test_chatgpt_plan_models.py",

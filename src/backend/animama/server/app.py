@@ -108,6 +108,12 @@ def create_local_app(
         return {"status": "ok"}
 
     application.include_router(router)
+    if local_settings.animama_moon_den_room_id is not None:
+        # This is the sole production registration: no ambient router import or
+        # second application, and nothing exists without the explicit binding.
+        from animama.server.routers.peer_projection import install_peer_projection
+
+        install_peer_projection(application, local_settings)
     # The installation owner may add model connections and models. These routes
     # reach owner-supplied endpoints, so only the local composition mounts them.
     # Anthropic built-ins are local-only as well (spec constraint "Local only").

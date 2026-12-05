@@ -1,6 +1,8 @@
 export const queryKeys = {
   runtimeCapabilities: (ownerId: string) =>
     ["runtime-capabilities", ownerId] as const,
+  /** The single owner-scoped Moon Den projection; session-memory only. */
+  peerProjection: (ownerId: string) => ["peer-projection", ownerId] as const,
   /** Hosted account usage and limits, from the composition's account actions. */
   accountUsage: (ownerId: string) => ["account-usage", ownerId] as const,
   crisisResources: (ownerId: string, locale: string) =>

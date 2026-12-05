@@ -1,0 +1,69 @@
+{
+  "ask": {
+    "aboutSnapshot": "About snapshot",
+    "answerTitle": "Projection view · big sis Moony",
+    "button": "Ask Moony",
+    "characterCount": "{{used}} / 4000 characters",
+    "description": "Ask about this den snapshot only.",
+    "errors": {
+      "busy": "Moony is already answering another question. Wait for it to finish, then ask again.",
+      "ownerRequired": "Owner access is required to ask. Open your owner-authorized browser session and try again.",
+      "snapshotChanged": "Moon Den changed. Ask again about the current snapshot.",
+      "tooLarge": "That question is too long for Moony to take in one ask. Shorten it and try again.",
+      "unavailable": "Moony’s view is unavailable right now. Try asking again."
+    },
+    "label": "Ask the big sis about this snapshot",
+    "pending": "Reading Moony’s view of this snapshot…",
+    "placeholder": "What happened between us in this snapshot?",
+    "privacy": "Projection view · no chat history, tools, or den writes",
+    "resourceHint": "The model reads only the bounded snapshot already stored in the backend process, not a new den read after refresh.",
+    "stop": "Stop reading",
+    "title": "Ask Moony"
+  },
+  "configuration": {
+    "channel": "Den channel",
+    "room": "Den room",
+    "title": "Configured den binding"
+  },
+  "messages": {
+    "description": "Latest 20 messages from this snapshot, in the supplied order.",
+    "empty": "The current snapshot has no den messages.",
+    "title": "Latest den messages"
+  },
+  "reports": {
+    "description": "Completed work reports in this snapshot; no owner task action.",
+    "empty": "The current snapshot has no completed work reports.",
+    "evidence": "Evidence references ({{evidenceCount}})",
+    "evidenceHint": "Evidence is shown as opaque references only. Nothing is opened, fetched, or checked for a file.",
+    "new": "New",
+    "route": "Moony → Cubi",
+    "title": "Completed work reports"
+  },
+  "snapshot": {
+    "sourceTime": "Snapshot source time"
+  },
+  "states": {
+    "loading": {
+      "description": "The first read has not finished yet.",
+      "title": "Reading the current den projection…"
+    },
+    "notEnabled": {
+      "description": "This runtime has no Moon Den projection to read. There is no den snapshot to display.",
+      "title": "Moon Den is not enabled here"
+    },
+    "ownerRequired": {
+      "description": "Open your owner-authorized browser session to read Moon Den.",
+      "title": "Owner access is required"
+    },
+    "unavailable": {
+      "description": "Previous messages and reports are hidden until a current projection arrives.",
+      "title": "Moon Den is unavailable right now"
+    }
+  },
+  "status": {
+    "current": "Current",
+    "notCurrent": "Not current"
+  },
+  "subtitle": "Read-only den projection · bounded snapshot, not a chat history.",
+  "title": "Moon Den"
+}

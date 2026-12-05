@@ -9,6 +9,7 @@ from pydantic import BaseModel
 from animama.app.chat.conversation_language import ConversationLanguage
 from animama.app.chat.memory_context import DirectChatMemoryContext
 from animama.app.chat.options import DirectChatOptions
+from animama.app.contracts.chat import PyPeerContext
 from animama.app.model_clients import ModelClientError, ModelClientRequest
 from animama.app.model_clients.image_parts import ModelClientImage
 from animama.domain.chat import Chat
@@ -92,6 +93,10 @@ class DirectChatTurnRequest:
     """Request provider-side moderation scores where the provider supports them (spec R3)."""
     conversation_language: ConversationLanguage | None = None
     """Non-English language the Anima replies in; ``None`` keeps the default (ADR 0024)."""
+    peer_turn: bool = False
+    """Whether the local bearer-authenticated peer route admitted this turn."""
+    peer_context: PyPeerContext | None = None
+    """Request-local den context; used only for this prompt and never persisted."""
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "request_options", DirectChatOptions.from_value(self.request_options))

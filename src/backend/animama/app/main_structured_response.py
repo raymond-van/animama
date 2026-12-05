@@ -10,7 +10,7 @@ import json
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict, Field, create_model, field_validator
 
@@ -30,6 +30,17 @@ MAIN_STRUCTURED_RESPONSE_PART_GESTURE = "gesture"
 MAIN_STRUCTURED_RESPONSE_PART_SPEECH = "speech"
 MAIN_STRUCTURED_RESPONSE_PART_DISPLAY = "display"
 MAIN_STRUCTURED_RESPONSE_PART_REMEMBER = "remember"
+MAIN_STRUCTURED_RESPONSE_PART_REPORT = "report"
+MAIN_STRUCTURED_RESPONSE_PART_REPORT_EVIDENCE = "report_evidence"
+
+
+class PyMainReportEvidence(BaseModel):
+    """One opaque peer-report reference; no memory operation or arbitrary content fields."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    kind: Literal["id", "url", "path", "quote"]
+    value: str = Field(min_length=1, max_length=2000)
 
 
 @dataclass(frozen=True, slots=True)
@@ -117,6 +128,8 @@ class MainStructuredResponse:
     speech: str
     display: str | None
     remember: str | None
+    report: str | None
+    report_evidence: tuple[dict[str, str], ...]
     structured: dict[str, Any]
     request_helpers: set[str]
 
@@ -484,6 +497,7 @@ class MainStructuredJsonStreamParser:
         self._streaming_unavailable = False
         self._emotional_tone_emitted = False
         self._gesture_ready = False
+        self._gesture_value: Any = None
         self._speech_complete = False
         self._speech_decoded = ""
         self._speech_segmenter = UserResponseSegmenter()
@@ -491,6 +505,20 @@ class MainStructuredJsonStreamParser:
         self._display_emitted = ""
         self._display_complete = False
         self._display_part_index = 0
+
+    @property
+    def gesture_value(self) -> Any:
+        """Raw value of the completed `gesture` field, or None until it is complete.
+
+        The field is complete before any speech event is produced, so callers
+        can act on it ahead of the first speech chunk.
+        """
+
+        return self._gesture_value
+
+    @property
+    def gesture_ready(self) -> bool:
+        return self._gesture_ready
 
     def feed(self, chunk: str) -> list[MainStructuredStreamEvent]:
         if not chunk or self._streaming_unavailable:
@@ -562,6 +590,7 @@ class MainStructuredJsonStreamParser:
                 return events
             if gesture is not None and gesture.complete:
                 self._gesture_ready = True
+                self._gesture_value = gesture.value
 
         if self._gesture_ready and not self._speech_complete:
             speech = _scan_top_level_string_field(self._buffer, MAIN_STRUCTURED_RESPONSE_PART_SPEECH)
@@ -684,11 +713,35 @@ def build_main_response_model(
     entries: Sequence[HelperInstructionData] | None = None,
     gesture_ids: Sequence[str] | None = None,
     remember: bool = True,
+    report: bool = False,
 ) -> type[PyMainAgentResponseBase]:
-    """The reply model for one turn's equipped Gestures; ``remember=False`` drops the episodic note."""
+    """Build the normal reply, optionally adding the authenticated peer report fields."""
 
     _ = entries
     runtime_gesture_ids = _runtime_gesture_ids(gesture_ids)
+    report_fields: dict[str, Any] = (
+        {
+            "report": (
+                str,
+                Field(
+                    ...,
+                    min_length=1,
+                    max_length=4000,
+                    description="Short human-readable summary for the authenticated peer adapter.",
+                ),
+            ),
+            "report_evidence": (
+                list[PyMainReportEvidence],
+                Field(
+                    ...,
+                    max_length=20,
+                    description="Opaque references supporting report; each is an id, url, path, or quote.",
+                ),
+            ),
+        }
+        if report
+        else {}
+    )
     dynamic_model = cast(
         type[PyMainAgentResponseBase],
         create_model(
@@ -702,6 +755,7 @@ def build_main_response_model(
                     json_schema_extra={"enum": [None, *runtime_gesture_ids]},
                 ),
             ),
+            **report_fields,
         ),
     )
     cast("Any", dynamic_model)._anima_runtime_gesture_ids = runtime_gesture_ids
@@ -714,12 +768,14 @@ def build_main_structured_response_model(
     entries: Sequence[HelperInstructionData] | None = None,
     gesture_ids: Sequence[str] | None = None,
     remember: bool = True,
+    report: bool = False,
 ) -> type[PyMainAgentResponseBase]:
     return build_main_response_model(
         agent_id=agent_id,
         entries=entries,
         gesture_ids=gesture_ids,
         remember=remember,
+        report=report,
     )
 
 
@@ -743,6 +799,8 @@ def build_main_structured_prompt(
         "speech": "Short spoken reply.",
         "display": None,
         "remember": None,
+        "report": "Short report for the peer adapter.",
+        "report_evidence": [{"kind": "id", "value": "message-1"}],
     }
     # The model benchmark's MEMORIES.md-only arm replies without `remember`.
     fields = [name for name in example if name in output_type.model_fields]
@@ -902,6 +960,18 @@ def main_structured_response_from_data(data: Mapping[str, Any]) -> MainStructure
     gesture = gesture_raw.strip() if isinstance(gesture_raw, str) and gesture_raw.strip() else ""
     remember_raw = data.get(MAIN_STRUCTURED_RESPONSE_PART_REMEMBER)
     remember = remember_raw.strip() if isinstance(remember_raw, str) and remember_raw.strip() else None
+    report_raw = data.get(MAIN_STRUCTURED_RESPONSE_PART_REPORT)
+    report = report_raw.strip() if isinstance(report_raw, str) and report_raw.strip() else None
+    report_evidence: tuple[dict[str, str], ...] = ()
+    if report is not None:
+        raw_evidence = data.get(MAIN_STRUCTURED_RESPONSE_PART_REPORT_EVIDENCE)
+        if not isinstance(raw_evidence, list | tuple):
+            raise ValueError("main structured response report evidence must be a list")
+        normalized_evidence: list[dict[str, str]] = []
+        for item in raw_evidence:
+            evidence = PyMainReportEvidence.model_validate(item)
+            normalized_evidence.append({"kind": evidence.kind, "value": evidence.value})
+        report_evidence = tuple(normalized_evidence)
     speech = speech.strip()
     if display == speech:
         display = None
@@ -913,6 +983,9 @@ def main_structured_response_from_data(data: Mapping[str, Any]) -> MainStructure
         "display": display,
         "remember": remember,
     }
+    if report is not None:
+        structured[MAIN_STRUCTURED_RESPONSE_PART_REPORT] = report
+        structured[MAIN_STRUCTURED_RESPONSE_PART_REPORT_EVIDENCE] = [dict(item) for item in report_evidence]
     return MainStructuredResponse(
         emotional_tone=emotional_tone,
         emotional_intensity=emotional_intensity,
@@ -920,6 +993,8 @@ def main_structured_response_from_data(data: Mapping[str, Any]) -> MainStructure
         speech=speech,
         display=display,
         remember=remember,
+        report=report,
+        report_evidence=report_evidence,
         structured=structured,
         request_helpers=set(),
     )
@@ -970,6 +1045,9 @@ def render_main_structured_json(parsed: MainStructuredResponse, *, remember: boo
     }
     if remember:
         payload["remember"] = parsed.remember
+    if parsed.report is not None:
+        payload["report"] = parsed.report
+        payload["report_evidence"] = [dict(item) for item in parsed.report_evidence]
     return json.dumps(payload, ensure_ascii=True, separators=(",", ":"))
 
 
@@ -1003,8 +1081,11 @@ __all__ = [
     "MAIN_STRUCTURED_RESPONSE_PART_EMOTIONAL_TONE",
     "MAIN_STRUCTURED_RESPONSE_PART_GESTURE",
     "MAIN_STRUCTURED_RESPONSE_PART_REMEMBER",
+    "MAIN_STRUCTURED_RESPONSE_PART_REPORT",
+    "MAIN_STRUCTURED_RESPONSE_PART_REPORT_EVIDENCE",
     "MAIN_STRUCTURED_RESPONSE_PART_SPEECH",
     "GestureValidationResult",
+    "PyMainReportEvidence",
     "PyMainAgentResponse",
     "PyMainAgentResponseBase",
     "MainStructuredResponse",

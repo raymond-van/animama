@@ -19,7 +19,8 @@ export interface SidebarLinkItem {
     | "/animas/$animaId"
     | "/library"
     | "/create"
-    | "/memories";
+    | "/memories"
+    | "/moon-den";
   params?: { animaId: string };
   icon: React.JSX.Element | React.ReactNode;
   onClick?: (event: React.MouseEvent<HTMLAnchorElement>) => void;
@@ -241,6 +242,10 @@ export const SidebarLink = ({
       </Link>
     ) : link.to === "/library" ? (
       <Link to="/library" search={{}} className={classNames} {...props}>
+        {content}
+      </Link>
+    ) : link.to === "/moon-den" ? (
+      <Link to="/moon-den" className={classNames} {...props}>
         {content}
       </Link>
     ) : link.to === "/create" ? (

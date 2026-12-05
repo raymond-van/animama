@@ -2,6 +2,10 @@ id: safety-ai-notice-run-reply
 event: safety.ai_notice
 data: {"type": "safety.ai_notice", "run_id": "run-reply", "kind": "start", "anima_name": "Mika"}
 
+id: avatar-gesture-run-reply
+event: avatar.gesture.requested
+data: {"event_id": "avatar-gesture-run-reply", "run_id": "run-reply", "node_id": "direct-chat:model-client", "gesture": "wave", "runtime_revision": "tr1-golden"}
+
 id: user-response-stream-speech-0-run-reply
 event: user.response
 data: {"event_id": "user-response-stream-speech-0-run-reply", "run_id": "run-reply", "node_id": "direct-chat:model-client", "text": "Good morning!", "response_format": "main_structured_json", "response_part": "speech", "is_delta": true, "part_index": 0, "part_final": false}
@@ -9,10 +13,6 @@ data: {"event_id": "user-response-stream-speech-0-run-reply", "run_id": "run-rep
 id: user-response-stream-speech-1-run-reply
 event: user.response
 data: {"event_id": "user-response-stream-speech-1-run-reply", "run_id": "run-reply", "node_id": "direct-chat:model-client", "text": " Shall we have tea?", "response_format": "main_structured_json", "response_part": "speech", "is_delta": true, "part_index": 1, "part_final": true}
-
-id: avatar-gesture-run-reply
-event: avatar.gesture.requested
-data: {"event_id": "avatar-gesture-run-reply", "run_id": "run-reply", "node_id": "direct-chat:model-client", "gesture": "wave", "runtime_revision": "tr1-golden"}
 
 id: emotion-update-run-reply-direct-chat:model-client
 event: emotion.update

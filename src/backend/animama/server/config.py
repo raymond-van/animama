@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import json
 import logging
 import math
 import os
 from datetime import timedelta
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -55,6 +57,30 @@ def _env_path(name: str) -> Path | None:
     return _resolved_path(value) if value else None
 
 
+def _env_peer_animas(name: str) -> dict[str, str]:
+    """Read the static peer-to-Anima registry without accepting partial entries."""
+
+    raw = _env_text(name)
+    if raw is None:
+        return {}
+    error = f"{name} must be a JSON object mapping non-blank peer IDs to non-blank Anima IDs"
+    try:
+        value = json.loads(raw)
+    except (json.JSONDecodeError, RecursionError):
+        raise ValueError(error) from None
+    if not isinstance(value, dict) or any(
+        not isinstance(peer_id, str)
+        or not peer_id.strip()
+        or peer_id != peer_id.strip()
+        or not isinstance(anima_id, str)
+        or not anima_id.strip()
+        or anima_id != anima_id.strip()
+        for peer_id, anima_id in value.items()
+    ):
+        raise ValueError(error)
+    return value
+
+
 def _paths_overlap(first: Path, second: Path) -> bool:
     return first == second or first in second.parents or second in first.parents
 
@@ -75,6 +101,17 @@ class Settings(BaseModel):
     )
     animama_desktop_control_token: str | None = Field(
         default_factory=lambda: _env_text("ANIMAMA_DESKTOP_CONTROL_TOKEN"), repr=False
+    )
+    animama_peer_token: str | None = Field(default_factory=lambda: _env_text("ANIMAMA_PEER_TOKEN"), repr=False)
+    animama_peer_animas: dict[str, str] = Field(default_factory=lambda: _env_peer_animas("ANIMAMA_PEER_ANIMAS_JSON"))
+    # Moon Den projection is absent unless this complete, fixed moony binding is
+    # explicitly configured. The two directional values stay independent.
+    animama_moon_den_room_id: str | None = Field(default_factory=lambda: _env_text("ANIMAMA_MOON_DEN_ROOM_ID"))
+    animama_moon_den_owner_token: str | None = Field(
+        default_factory=lambda: _env_text("ANIMAMA_MOON_DEN_OWNER_TOKEN"), repr=False
+    )
+    animama_moon_den_publisher_token: str | None = Field(
+        default_factory=lambda: _env_text("ANIMAMA_MOON_DEN_PUBLISHER_TOKEN"), repr=False
     )
     # The server processes uploads itself in every local composition; a
     # self-host operator may turn processing off (uploads are still saved).
@@ -219,6 +256,27 @@ class Settings(BaseModel):
                     "Model default %s names retired %s; using %s", field, configured, replacement
                 )
                 setattr(self, field, replacement)
+        return self
+
+    @model_validator(mode="after")
+    def validate_moon_den_projection(self) -> Settings:
+        """Accept only a complete fixed binding over the cookie's HTTPS transport."""
+
+        values = (
+            self.animama_moon_den_room_id,
+            self.animama_moon_den_owner_token,
+            self.animama_moon_den_publisher_token,
+        )
+        if all(value is None for value in values):
+            return self
+        error = "Moon Den projection requires room, distinct owner/publisher values, moony Anima mapping, and HTTPS"
+        if (
+            any(not isinstance(value, str) or not value or value != value.strip() for value in values)
+            or self.animama_moon_den_owner_token == self.animama_moon_den_publisher_token
+            or not self.animama_peer_animas.get("moony")
+            or urlsplit(self.animama_public_origin).scheme != "https"
+        ):
+            raise ValueError(error)
         return self
 
     @model_validator(mode="after")

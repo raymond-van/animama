@@ -52,6 +52,34 @@ def _under(path: str, prefix: str) -> bool:
     return path == prefix or path.startswith(prefix + "/")
 
 
+def _is_peer_turn(scope: Scope) -> bool:
+    """Match only the adapter route; its own bearer dependency replaces browser admission."""
+
+    parts = scope["path"].split("/")
+    return (
+        scope["type"] == "http"
+        and scope.get("method") == "POST"
+        and len(parts) == 5
+        and parts[1:3] == ["v1", "peers"]
+        and bool(parts[3])
+        and parts[4] == "turn:sse"
+    )
+
+
+def _is_peer_projection_publish(scope: Scope) -> bool:
+    """Match only the publisher PUT; its own bearer check at the route replaces browser admission."""
+
+    parts = scope["path"].split("/")
+    return (
+        scope["type"] == "http"
+        and scope.get("method") == "PUT"
+        and len(parts) == 5
+        and parts[1:3] == ["v1", "peers"]
+        and bool(parts[3])
+        and parts[4] == "projection"
+    )
+
+
 class LocalHTTPAdmission:
     """Authenticate browser metadata before installing a server-owned principal.
 
@@ -172,7 +200,7 @@ class LocalHTTPAdmission:
             ):
                 await self._reject(scope, receive, send, 404, "not_found")
                 return
-        elif not sign_in_return:
+        elif not sign_in_return and not _is_peer_turn(scope) and not _is_peer_projection_publish(scope):
             if scope["type"] == "websocket" and path != "/v1/logs":
                 await self._reject(scope, receive, send, 404, "not_found")
                 return

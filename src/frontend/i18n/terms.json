@@ -3,60 +3,429 @@
   "terms": [
     { "en": "Animama", "keep": true, "note": "Product name." },
     { "en": "Animama Cloud", "keep": true, "note": "Product name." },
-    { "en": "SenseVoice", "keep": true, "note": "Speech recognition model name, as in SenseVoice-Small." },
-    { "en": "Anima", "keep": true, "note": "A companion character; plural \"Animas\" in English, unchanged elsewhere." },
-    { "en": "Avatar", "ja": "アバター", "ko": "아바타", "zh-Hans": "虚拟形象", "zh-Hant": "虛擬形象", "note": "The 3D model an Anima wears." },
-    { "en": "Gesture", "ja": "ジェスチャー", "ko": "제스처", "zh-Hans": "动作", "zh-Hant": "動作", "note": "A body-and-face motion clip, not only a hand gesture." },
-    { "en": "Reaction", "ja": "リアクション", "ko": "리액션", "zh-Hans": "反应", "zh-Hant": "反應" },
-    { "en": "Pose", "ja": "ポーズ", "ko": "포즈", "zh-Hans": "姿势", "zh-Hant": "姿勢" },
-    { "en": "Idle", "ja": "待機", "ko": "대기", "zh-Hans": "待机", "zh-Hant": "待機", "note": "An Anima's built-in pool of quiet-time Gestures: Default plus one cell per emotion and intensity." },
-    { "en": "Avatar Effect", "ja": "アバターエフェクト", "ko": "아바타 효과", "zh-Hans": "形象特效", "zh-Hant": "形象特效" },
-    { "en": "Particle Effect", "ja": "パーティクルエフェクト", "ko": "파티클 효과", "zh-Hans": "粒子特效", "zh-Hant": "粒子特效" },
-    { "en": "Scene Effect", "ja": "シーンエフェクト", "ko": "장면 효과", "zh-Hans": "场景特效", "zh-Hant": "場景特效" },
-    { "en": "Action", "ja": "アクション", "ko": "액션", "zh-Hans": "行为", "zh-Hant": "行為", "note": "The family of Gestures, Reactions and Effects an Anima can perform; a plan step or operation is a different word (ja 操作, ko 작업, zh 操作)." },
-    { "en": "Identity", "ja": "アイデンティティ", "ko": "정체성", "zh-Hans": "身份设定", "zh-Hant": "身分設定", "note": "An Anima's private identity document." },
-    { "en": "Starter", "ja": "同梱", "ko": "기본 제공", "zh-Hans": "内置", "zh-Hant": "內建", "note": "Included content offered as a starting point (for example a Starter Gesture); renders like Included content." },
-    { "en": "Starter Pack", "ja": "スターターパック", "ko": "스타터 팩", "zh-Hans": "入门包", "zh-Hant": "入門包" },
-    { "en": "My Content", "ja": "マイコンテンツ", "ko": "내 콘텐츠", "zh-Hans": "我的内容", "zh-Hant": "我的內容", "note": "The owner's Local content as labelled in the UI; Chinese wraps it in quotation marks inside sentences." },
-    { "en": "Clip", "ja": "クリップ", "ko": "클립", "zh-Hans": "片段", "zh-Hant": "片段", "note": "A timed animation inside a Gesture, Reaction or Pose." },
-    { "en": "Keyframe", "ja": "キーフレーム", "ko": "키프레임", "zh-Hans": "关键帧", "zh-Hant": "關鍵影格" },
-    { "en": "Timeline", "ja": "タイムライン", "ko": "타임라인", "zh-Hans": "时间轴", "zh-Hant": "時間軸" },
-    { "en": "Expression", "ja": "表情", "ko": "표정", "zh-Hans": "表情", "zh-Hant": "表情", "note": "A facial expression on the Avatar." },
-    { "en": "Bone", "ja": "ボーン", "ko": "본", "zh-Hans": "骨骼", "zh-Hant": "骨骼", "note": "A skeleton joint of the Avatar." },
-    { "en": "Sound Effect", "ja": "効果音", "ko": "효과음", "zh-Hans": "音效", "zh-Hant": "音效", "note": "Also abbreviated SFX in English." },
-    { "en": "Emitter", "ja": "エミッター", "ko": "이미터", "zh-Hans": "发射器", "zh-Hant": "發射器", "note": "A particle source inside a Particle Effect." },
-    { "en": "Focus Lines", "ja": "集中線", "ko": "집중선", "zh-Hans": "集中线", "zh-Hant": "集中線", "note": "The manga speed-line backdrop." },
-    { "en": "Marquee", "ja": "マーキー", "ko": "마퀴", "zh-Hans": "跑马灯", "zh-Hant": "跑馬燈", "note": "Scrolling items across a Scene Effect." },
-    { "en": "assistant", "ja": "アシスタント", "ko": "어시스턴트", "zh-Hans": "助手", "zh-Hant": "助理", "note": "The AI that writes content drafts on the Generate page; it has no persona and is not an Anima." },
-    { "en": "draft", "ja": "下書き", "ko": "초안", "zh-Hans": "草稿", "zh-Hant": "草稿", "note": "Content the assistant wrote that the person has not saved yet; also an unsaved creator document." },
-    { "en": "Generate", "ja": "生成", "ko": "생성", "zh-Hans": "生成", "zh-Hant": "生成", "note": "The page where a request in words becomes content to preview, revise and save; also its menu label." },
-    { "en": "Library", "ja": "ライブラリ", "ko": "라이브러리", "zh-Hans": "资源库", "zh-Hant": "資源庫" },
-    { "en": "Loadout", "ja": "ロードアウト", "ko": "로드아웃", "zh-Hans": "装备", "zh-Hant": "裝備", "note": "The content selected for one Anima." },
-    { "en": "Included content", "ja": "同梱コンテンツ", "ko": "기본 제공 콘텐츠", "zh-Hans": "内置内容", "zh-Hant": "內建內容" },
-    { "en": "Local content", "ja": "ローカルコンテンツ", "ko": "로컬 콘텐츠", "zh-Hans": "本地内容", "zh-Hant": "本機內容" },
-    { "en": "Chat", "ja": "チャット", "ko": "채팅", "zh-Hans": "聊天", "zh-Hant": "聊天" },
-    { "en": "Pin", "ja": "ピン留め", "ko": "고정", "zh-Hans": "置顶", "zh-Hant": "置頂", "note": "A sidebar pin keeps a chat or Anima at the top of its sidebar list (Unpin removes it); unrelated to pinned model asset revisions." },
-    { "en": "Memory", "ja": "記憶", "ko": "기억", "zh-Hans": "记忆", "zh-Hant": "記憶", "note": "An Anima's memories, not computer memory." },
-    { "en": "Memory Manager", "ja": "記憶マネージャー", "ko": "기억 관리자", "zh-Hans": "记忆管理器", "zh-Hant": "記憶管理器" },
-    { "en": "Reflection", "ja": "振り返り", "ko": "회고", "zh-Hans": "回顾", "zh-Hant": "回顧", "note": "An owner-started Memory Manager review of one Anima's recent turns." },
-    { "en": "Episode", "ja": "エピソード", "ko": "에피소드", "zh-Hans": "经历", "zh-Hant": "經歷", "note": "An entry in the shared log of what happened; \"pending episodes\" await Memory Manager processing." },
-    { "en": "App Settings", "ja": "アプリ設定", "ko": "앱 설정", "zh-Hans": "应用设置", "zh-Hant": "應用程式設定" },
-    { "en": "Anima Settings", "ja": "Anima 設定", "ko": "Anima 설정", "zh-Hans": "Anima 设置", "zh-Hant": "Anima 設定" },
-    { "en": "Voice", "ja": "音声", "ko": "음성", "zh-Hans": "语音", "zh-Hant": "語音" },
-    { "en": "Voice clone", "ja": "音声クローン", "ko": "음성 복제", "zh-Hans": "语音克隆", "zh-Hant": "語音複製", "note": "A named voice made from the owner's own recording." },
-    { "en": "Model", "ja": "モデル", "ko": "모델", "zh-Hans": "模型", "zh-Hant": "模型", "note": "An AI model." },
-    { "en": "Provider", "ja": "プロバイダー", "ko": "제공자", "zh-Hans": "提供商", "zh-Hant": "供應商", "note": "A company or service that runs a model or speech engine." },
-    { "en": "Speech-to-Text", "ja": "音声認識", "ko": "음성 텍스트 변환", "zh-Hans": "语音转文本", "zh-Hant": "語音轉文字" },
-    { "en": "Text-to-Speech", "ja": "読み上げ", "ko": "텍스트 음성 변환", "zh-Hans": "文字转语音", "zh-Hant": "文字轉語音" },
-    { "en": "Voice Mode", "ja": "音声モード", "ko": "음성 모드", "zh-Hans": "语音模式", "zh-Hant": "語音模式" },
-    { "en": "Press to talk", "ja": "プッシュトゥトーク", "ko": "눌러서 말하기", "zh-Hans": "按键说话", "zh-Hant": "按鍵說話" },
-    { "en": "Quick Chat", "ja": "クイックチャット", "ko": "빠른 채팅", "zh-Hans": "快速聊天", "zh-Hant": "快速聊天", "note": "The desktop companion window for a short chat." },
-    { "en": "Feature pack", "ja": "機能パック", "ko": "기능 팩", "zh-Hans": "功能包", "zh-Hant": "功能包" },
-    { "en": "AI notice", "ja": "AI に関するお知らせ", "ko": "AI 안내", "zh-Hans": "AI 提示", "zh-Hant": "AI 提示" },
-    { "en": "Terms of Service", "ja": "利用規約", "ko": "서비스 약관", "zh-Hans": "服务条款", "zh-Hant": "服務條款", "note": "The legal text published at animama.ai/terms/." },
-    { "en": "Privacy Notice", "ja": "プライバシー通知", "ko": "개인정보 처리방침", "zh-Hans": "隐私声明", "zh-Hant": "隱私權聲明", "note": "The legal text published at animama.ai/privacy/." },
-    { "en": "Beta", "ja": "ベータ", "ko": "베타", "zh-Hans": "测试版", "zh-Hant": "測試版" },
-    { "en": "colour", "ja": "色", "ko": "색상", "zh-Hans": "颜色", "zh-Hant": "顏色" },
-    { "en": "System default", "ja": "システムのデフォルト", "ko": "시스템 기본값", "zh-Hans": "系统默认", "zh-Hant": "系統預設" }
+    {
+      "en": "SenseVoice",
+      "keep": true,
+      "note": "Speech recognition model name, as in SenseVoice-Small."
+    },
+    {
+      "en": "Anima",
+      "keep": true,
+      "note": "A companion character; plural \"Animas\" in English, unchanged elsewhere."
+    },
+    {
+      "en": "Avatar",
+      "ja": "アバター",
+      "ko": "아바타",
+      "zh-Hans": "虚拟形象",
+      "zh-Hant": "虛擬形象",
+      "note": "The 3D model an Anima wears."
+    },
+    {
+      "en": "Gesture",
+      "ja": "ジェスチャー",
+      "ko": "제스처",
+      "zh-Hans": "动作",
+      "zh-Hant": "動作",
+      "note": "A body-and-face motion clip, not only a hand gesture."
+    },
+    {
+      "en": "Reaction",
+      "ja": "リアクション",
+      "ko": "리액션",
+      "zh-Hans": "反应",
+      "zh-Hant": "反應"
+    },
+    {
+      "en": "Pose",
+      "ja": "ポーズ",
+      "ko": "포즈",
+      "zh-Hans": "姿势",
+      "zh-Hant": "姿勢"
+    },
+    {
+      "en": "Idle",
+      "ja": "待機",
+      "ko": "대기",
+      "zh-Hans": "待机",
+      "zh-Hant": "待機",
+      "note": "An Anima's built-in pool of quiet-time Gestures: Default plus one cell per emotion and intensity."
+    },
+    {
+      "en": "Avatar Effect",
+      "ja": "アバターエフェクト",
+      "ko": "아바타 효과",
+      "zh-Hans": "形象特效",
+      "zh-Hant": "形象特效"
+    },
+    {
+      "en": "Particle Effect",
+      "ja": "パーティクルエフェクト",
+      "ko": "파티클 효과",
+      "zh-Hans": "粒子特效",
+      "zh-Hant": "粒子特效"
+    },
+    {
+      "en": "Scene Effect",
+      "ja": "シーンエフェクト",
+      "ko": "장면 효과",
+      "zh-Hans": "场景特效",
+      "zh-Hant": "場景特效"
+    },
+    {
+      "en": "Action",
+      "ja": "アクション",
+      "ko": "액션",
+      "zh-Hans": "行为",
+      "zh-Hant": "行為",
+      "note": "The family of Gestures, Reactions and Effects an Anima can perform; a plan step or operation is a different word (ja 操作, ko 작업, zh 操作)."
+    },
+    {
+      "en": "Identity",
+      "ja": "アイデンティティ",
+      "ko": "정체성",
+      "zh-Hans": "身份设定",
+      "zh-Hant": "身分設定",
+      "note": "An Anima's private identity document."
+    },
+    {
+      "en": "Starter",
+      "ja": "同梱",
+      "ko": "기본 제공",
+      "zh-Hans": "内置",
+      "zh-Hant": "內建",
+      "note": "Included content offered as a starting point (for example a Starter Gesture); renders like Included content."
+    },
+    {
+      "en": "Starter Pack",
+      "ja": "スターターパック",
+      "ko": "스타터 팩",
+      "zh-Hans": "入门包",
+      "zh-Hant": "入門包"
+    },
+    {
+      "en": "My Content",
+      "ja": "マイコンテンツ",
+      "ko": "내 콘텐츠",
+      "zh-Hans": "我的内容",
+      "zh-Hant": "我的內容",
+      "note": "The owner's Local content as labelled in the UI; Chinese wraps it in quotation marks inside sentences."
+    },
+    {
+      "en": "Clip",
+      "ja": "クリップ",
+      "ko": "클립",
+      "zh-Hans": "片段",
+      "zh-Hant": "片段",
+      "note": "A timed animation inside a Gesture, Reaction or Pose."
+    },
+    {
+      "en": "Keyframe",
+      "ja": "キーフレーム",
+      "ko": "키프레임",
+      "zh-Hans": "关键帧",
+      "zh-Hant": "關鍵影格"
+    },
+    {
+      "en": "Timeline",
+      "ja": "タイムライン",
+      "ko": "타임라인",
+      "zh-Hans": "时间轴",
+      "zh-Hant": "時間軸"
+    },
+    {
+      "en": "Expression",
+      "ja": "表情",
+      "ko": "표정",
+      "zh-Hans": "表情",
+      "zh-Hant": "表情",
+      "note": "A facial expression on the Avatar."
+    },
+    {
+      "en": "Bone",
+      "ja": "ボーン",
+      "ko": "본",
+      "zh-Hans": "骨骼",
+      "zh-Hant": "骨骼",
+      "note": "A skeleton joint of the Avatar."
+    },
+    {
+      "en": "Sound Effect",
+      "ja": "効果音",
+      "ko": "효과음",
+      "zh-Hans": "音效",
+      "zh-Hant": "音效",
+      "note": "Also abbreviated SFX in English."
+    },
+    {
+      "en": "Emitter",
+      "ja": "エミッター",
+      "ko": "이미터",
+      "zh-Hans": "发射器",
+      "zh-Hant": "發射器",
+      "note": "A particle source inside a Particle Effect."
+    },
+    {
+      "en": "Focus Lines",
+      "ja": "集中線",
+      "ko": "집중선",
+      "zh-Hans": "集中线",
+      "zh-Hant": "集中線",
+      "note": "The manga speed-line backdrop."
+    },
+    {
+      "en": "Marquee",
+      "ja": "マーキー",
+      "ko": "마퀴",
+      "zh-Hans": "跑马灯",
+      "zh-Hant": "跑馬燈",
+      "note": "Scrolling items across a Scene Effect."
+    },
+    {
+      "en": "assistant",
+      "ja": "アシスタント",
+      "ko": "어시스턴트",
+      "zh-Hans": "助手",
+      "zh-Hant": "助理",
+      "note": "The AI that writes content drafts on the Generate page; it has no persona and is not an Anima."
+    },
+    {
+      "en": "draft",
+      "ja": "下書き",
+      "ko": "초안",
+      "zh-Hans": "草稿",
+      "zh-Hant": "草稿",
+      "note": "Content the assistant wrote that the person has not saved yet; also an unsaved creator document."
+    },
+    {
+      "en": "Generate",
+      "ja": "生成",
+      "ko": "생성",
+      "zh-Hans": "生成",
+      "zh-Hant": "生成",
+      "note": "The page where a request in words becomes content to preview, revise and save; also its menu label."
+    },
+    {
+      "en": "Library",
+      "ja": "ライブラリ",
+      "ko": "라이브러리",
+      "zh-Hans": "资源库",
+      "zh-Hant": "資源庫"
+    },
+    {
+      "en": "Loadout",
+      "ja": "ロードアウト",
+      "ko": "로드아웃",
+      "zh-Hans": "装备",
+      "zh-Hant": "裝備",
+      "note": "The content selected for one Anima."
+    },
+    {
+      "en": "Included content",
+      "ja": "同梱コンテンツ",
+      "ko": "기본 제공 콘텐츠",
+      "zh-Hans": "内置内容",
+      "zh-Hant": "內建內容"
+    },
+    {
+      "en": "Local content",
+      "ja": "ローカルコンテンツ",
+      "ko": "로컬 콘텐츠",
+      "zh-Hans": "本地内容",
+      "zh-Hant": "本機內容"
+    },
+    {
+      "en": "Chat",
+      "ja": "チャット",
+      "ko": "채팅",
+      "zh-Hans": "聊天",
+      "zh-Hant": "聊天"
+    },
+    {
+      "en": "Pin",
+      "ja": "ピン留め",
+      "ko": "고정",
+      "zh-Hans": "置顶",
+      "zh-Hant": "置頂",
+      "note": "A sidebar pin keeps a chat or Anima at the top of its sidebar list (Unpin removes it); unrelated to pinned model asset revisions."
+    },
+    {
+      "en": "Memory",
+      "ja": "記憶",
+      "ko": "기억",
+      "zh-Hans": "记忆",
+      "zh-Hant": "記憶",
+      "note": "An Anima's memories, not computer memory."
+    },
+    {
+      "en": "Memory Manager",
+      "ja": "記憶マネージャー",
+      "ko": "기억 관리자",
+      "zh-Hans": "记忆管理器",
+      "zh-Hant": "記憶管理器"
+    },
+    {
+      "en": "Reflection",
+      "ja": "振り返り",
+      "ko": "회고",
+      "zh-Hans": "回顾",
+      "zh-Hant": "回顧",
+      "note": "An owner-started Memory Manager review of one Anima's recent turns."
+    },
+    {
+      "en": "Episode",
+      "ja": "エピソード",
+      "ko": "에피소드",
+      "zh-Hans": "经历",
+      "zh-Hant": "經歷",
+      "note": "An entry in the shared log of what happened; \"pending episodes\" await Memory Manager processing."
+    },
+    {
+      "en": "App Settings",
+      "ja": "アプリ設定",
+      "ko": "앱 설정",
+      "zh-Hans": "应用设置",
+      "zh-Hant": "應用程式設定"
+    },
+    {
+      "en": "Anima Settings",
+      "ja": "Anima 設定",
+      "ko": "Anima 설정",
+      "zh-Hans": "Anima 设置",
+      "zh-Hant": "Anima 設定"
+    },
+    {
+      "en": "Voice",
+      "ja": "音声",
+      "ko": "음성",
+      "zh-Hans": "语音",
+      "zh-Hant": "語音"
+    },
+    {
+      "en": "Voice clone",
+      "ja": "音声クローン",
+      "ko": "음성 복제",
+      "zh-Hans": "语音克隆",
+      "zh-Hant": "語音複製",
+      "note": "A named voice made from the owner's own recording."
+    },
+    {
+      "en": "Model",
+      "ja": "モデル",
+      "ko": "모델",
+      "zh-Hans": "模型",
+      "zh-Hant": "模型",
+      "note": "An AI model."
+    },
+    {
+      "en": "Provider",
+      "ja": "プロバイダー",
+      "ko": "제공자",
+      "zh-Hans": "提供商",
+      "zh-Hant": "供應商",
+      "note": "A company or service that runs a model or speech engine."
+    },
+    {
+      "en": "Speech-to-Text",
+      "ja": "音声認識",
+      "ko": "음성 텍스트 변환",
+      "zh-Hans": "语音转文本",
+      "zh-Hant": "語音轉文字"
+    },
+    {
+      "en": "Text-to-Speech",
+      "ja": "読み上げ",
+      "ko": "텍스트 음성 변환",
+      "zh-Hans": "文字转语音",
+      "zh-Hant": "文字轉語音"
+    },
+    {
+      "en": "Voice Mode",
+      "ja": "音声モード",
+      "ko": "음성 모드",
+      "zh-Hans": "语音模式",
+      "zh-Hant": "語音模式"
+    },
+    {
+      "en": "Press to talk",
+      "ja": "プッシュトゥトーク",
+      "ko": "눌러서 말하기",
+      "zh-Hans": "按键说话",
+      "zh-Hant": "按鍵說話"
+    },
+    {
+      "en": "Quick Chat",
+      "ja": "クイックチャット",
+      "ko": "빠른 채팅",
+      "zh-Hans": "快速聊天",
+      "zh-Hant": "快速聊天",
+      "note": "The desktop companion window for a short chat."
+    },
+    {
+      "en": "Feature pack",
+      "ja": "機能パック",
+      "ko": "기능 팩",
+      "zh-Hans": "功能包",
+      "zh-Hant": "功能包"
+    },
+    {
+      "en": "AI notice",
+      "ja": "AI に関するお知らせ",
+      "ko": "AI 안내",
+      "zh-Hans": "AI 提示",
+      "zh-Hant": "AI 提示"
+    },
+    {
+      "en": "Terms of Service",
+      "ja": "利用規約",
+      "ko": "서비스 약관",
+      "zh-Hans": "服务条款",
+      "zh-Hant": "服務條款",
+      "note": "The legal text published at animama.ai/terms/."
+    },
+    {
+      "en": "Privacy Notice",
+      "ja": "プライバシー通知",
+      "ko": "개인정보 처리방침",
+      "zh-Hans": "隐私声明",
+      "zh-Hant": "隱私權聲明",
+      "note": "The legal text published at animama.ai/privacy/."
+    },
+    {
+      "en": "Beta",
+      "ja": "ベータ",
+      "ko": "베타",
+      "zh-Hans": "测试版",
+      "zh-Hant": "測試版"
+    },
+    {
+      "en": "colour",
+      "ja": "色",
+      "ko": "색상",
+      "zh-Hans": "颜色",
+      "zh-Hant": "顏色"
+    },
+    {
+      "en": "System default",
+      "ja": "システムのデフォルト",
+      "ko": "시스템 기본값",
+      "zh-Hans": "系统默认",
+      "zh-Hant": "系統預設"
+    },
+    {
+      "en": "Moon Den",
+      "keep": true,
+      "note": "Read-only peer projection surface, not a Memory file."
+    },
+    { "en": "Moony", "keep": true, "note": "Peer name." },
+    { "en": "Cubi", "keep": true, "note": "Peer name." },
+    {
+      "en": "Projection view",
+      "ja": "投影ビュー",
+      "ko": "프로젝션 보기",
+      "zh-Hans": "投影视图",
+      "zh-Hant": "投影檢視",
+      "note": "A transient model answer about one bounded Moon Den snapshot, not den speech or chat history."
+    }
   ]
 }

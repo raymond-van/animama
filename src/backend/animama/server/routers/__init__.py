@@ -31,6 +31,7 @@ from . import (
     gemini,
     logs,
     model_assets,
+    peer_turns,
     runtime_context,
     user_files,
 )
@@ -42,6 +43,7 @@ router.include_router(anima_creation.router)
 router.include_router(animas.router)
 router.include_router(voice_catalogs.router)
 router.include_router(chat_turns.router)
+router.include_router(peer_turns.router)
 router.include_router(loadouts.router)
 router.include_router(anima_runtime.router)
 router.include_router(model_catalog.router)

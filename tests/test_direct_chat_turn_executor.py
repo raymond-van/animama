@@ -1095,6 +1095,49 @@ async def test_direct_turn_episode_capture_failure_does_not_emit_sse_error() -> 
 
 
 @pytest.mark.asyncio
+async def test_direct_turn_streams_gesture_before_first_speech_event() -> None:
+    text = (
+        '{"emotional_tone":"joy","emotional_intensity":4,"gesture":"victory-dance",'
+        '"speech":"First sentence. Second sentence.","display":null,"remember":null}'
+    )
+    model_client = _ChunkedModelClient(chunks=[text], final_text=text)
+    executor, _chats = _executor(client=model_client)
+
+    events = await _collect(executor.stream_turn(_request(runtime_gesture_ids=("victory-dance",))))
+
+    gesture_indexes = [i for i, event in enumerate(events) if event.type is EventType.AVATAR_GESTURE_REQUESTED]
+    speech_indexes = [
+        i
+        for i, event in enumerate(events)
+        if event.type is EventType.USER_RESPONSE and event.payload.response_part == MAIN_STRUCTURED_RESPONSE_PART_SPEECH
+    ]
+    assert len(gesture_indexes) == 1
+    assert speech_indexes
+    assert gesture_indexes[0] < speech_indexes[0]
+    assert events[gesture_indexes[0]].payload.gesture == "victory-dance"
+
+
+@pytest.mark.asyncio
+async def test_direct_turn_gesture_falls_back_to_executor_when_stream_did_not_emit_it() -> None:
+    text = _structured_response(gesture="victory-dance")
+    # Chunks that never reach the parser as one complete reply: the final text
+    # still carries the gesture, so the executor must send it exactly once.
+    model_client = _ChunkedModelClient(chunks=[], final_text=text)
+    executor, _chats = _executor(client=model_client)
+
+    events = await _collect(executor.stream_turn(_request(runtime_gesture_ids=("victory-dance",))))
+
+    gesture_indexes = [i for i, event in enumerate(events) if event.type is EventType.AVATAR_GESTURE_REQUESTED]
+    speech_indexes = [
+        i
+        for i, event in enumerate(events)
+        if event.type is EventType.USER_RESPONSE and event.payload.response_part == MAIN_STRUCTURED_RESPONSE_PART_SPEECH
+    ]
+    assert len(gesture_indexes) == 1
+    assert gesture_indexes[0] < speech_indexes[0]
+
+
+@pytest.mark.asyncio
 async def test_direct_turn_streams_structured_speech_before_model_final() -> None:
     text = (
         '{"emotional_tone":"joy","emotional_intensity":4,'
