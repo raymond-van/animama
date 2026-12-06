@@ -5,6 +5,13 @@ On Windows, use `py -3` where these examples use `python3`. Setup uses only
 Python's standard library and the pinned public sources each manifest names;
 no account, API key or Hugging Face SDK is required.
 
+A fresh Windows install ships only part of its trusted root certificates and
+fetches the rest when Windows first checks a site's certificate. Python does not
+trigger that fetch, so when a download fails certificate verification on
+Windows, setup asks Windows to check the site's certificate once and retries
+with full verification. A failure that remains is reported as a TLS
+certificate failure.
+
 ```sh
 python3 scripts/models/parakeet.py acquire
 python3 scripts/models/parakeet.py verify
