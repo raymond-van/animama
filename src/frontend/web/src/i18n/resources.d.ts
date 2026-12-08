@@ -5246,6 +5246,7 @@ export default interface Resources {
         "openai": "Chat with OpenAI's models using your API key.",
         "openaiWithPlan": "Use OpenAI's models through your ChatGPT plan or with an API key.",
         "openrouter": "Chat with models from many providers through one OpenRouter key.",
+        "nim": "Chat with NVIDIA NIM models using your NIM API key.",
         "vllm": "Chat with models served by vLLM on this computer."
       },
       "recommended": "Recommended",

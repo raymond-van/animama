@@ -194,6 +194,7 @@ const PROVIDER_LOGOS = new Set([
   "deepseek",
   "huggingface",
   "openrouter",
+  "nim",
   "ollama",
   "lmstudio",
   "llamacpp",

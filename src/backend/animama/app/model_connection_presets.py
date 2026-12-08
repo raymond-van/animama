@@ -40,6 +40,7 @@ PRESET_VLLM = "vllm"
 PRESET_DEEPSEEK = "deepseek"
 PRESET_HUGGINGFACE = "huggingface"
 PRESET_OPENROUTER = "openrouter"
+PRESET_NIM = "nim"
 PRESET_CUSTOM = "custom"
 
 _NON_OPENAI_COMPATIBILITY = ModelConnectionCompatibility(
@@ -220,6 +221,18 @@ MODEL_CONNECTION_PRESETS: dict[str, ModelConnectionPreset] = {
             request_headers=OPENROUTER_ATTRIBUTION_HEADERS,
         ),
         ModelConnectionPreset(
+            id=PRESET_NIM,
+            label="NVIDIA NIM",
+            logo_provider="nim",
+            local=False,
+            expects_key=True,
+            # NVIDIA NIM is OpenAI-compatible; forward parameters as-is.
+            compatibility=ModelConnectionCompatibility(),
+            timeout_seconds=CLOUD_TIMEOUT_SECONDS,
+            default_base_url="https://integrate.api.nvidia.com/v1",
+            suggested_credential_env="NIM_API_KEY",
+        ),
+        ModelConnectionPreset(
             id=PRESET_CUSTOM,
             label="Custom",
             logo_provider=None,
@@ -255,6 +268,7 @@ __all__ = [
     "PRESET_LLAMA_CPP",
     "PRESET_LM_STUDIO",
     "PRESET_OLLAMA",
+    "PRESET_NIM",
     "PRESET_OPENAI",
     "PRESET_OPENROUTER",
     "PRESET_VLLM",
