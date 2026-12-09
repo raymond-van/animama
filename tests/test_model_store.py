@@ -328,6 +328,79 @@ def test_shared_download_rejects_redirects_outside_its_anonymous_https_origin(ur
         store.ReviewedRedirects(store.RELEASE_HOSTS).redirect_request(req, None, 302, "Found", {}, url)
 
 
+class _Response:
+    url = "https://cas-bridge.xethub.hf.co/model"
+    status = 200
+
+    def close(self):
+        pass
+
+
+def _opener(monkeypatch, *outcomes):
+    """Each open redirects to the Hugging Face CDN, then yields the next outcome."""
+    calls = []
+
+    def build_opener(*handlers):
+        redirects = handlers[1]
+
+        class Opener:
+            def open(self, req, timeout):
+                redirects.redirect_request(req, None, 302, "Found", {}, _Response.url)
+                outcome = outcomes[len(calls)]
+                calls.append(req.full_url)
+                if isinstance(outcome, BaseException):
+                    raise outcome
+                return outcome
+
+        return Opener()
+
+    monkeypatch.setattr(store.request, "build_opener", build_opener)
+    return calls
+
+
+def _untrusted():
+    return error.URLError(store.ssl.SSLCertVerificationError(1, "unable to get local issuer certificate"))
+
+
+def test_download_retries_once_after_windows_fetches_a_missing_root(monkeypatch):
+    calls = _opener(monkeypatch, _untrusted(), _Response())
+    hosts = []
+    monkeypatch.setattr(store, "fetch_windows_root", lambda host: hosts.append(host) or True)
+    assert isinstance(store.open_download("https://huggingface.co/model"), _Response)
+    assert len(calls) == 2
+    assert hosts == ["cas-bridge.xethub.hf.co"]
+
+
+def test_untrusted_certificate_is_reported_as_tls_failure(monkeypatch):
+    calls = _opener(monkeypatch, _untrusted())
+    monkeypatch.setattr(store, "fetch_windows_root", lambda host: False)
+    match = r"TLS certificate verification failed for cas-bridge\.xethub\.hf\.co"
+    with pytest.raises(store.ModelStoreError, match=match):
+        store.open_download("https://huggingface.co/model")
+    assert len(calls) == 1
+
+
+def test_certificate_still_rejected_after_root_fetch_is_not_retried_again(monkeypatch):
+    calls = _opener(monkeypatch, _untrusted(), _untrusted())
+    monkeypatch.setattr(store, "fetch_windows_root", lambda host: True)
+    with pytest.raises(store.ModelStoreError, match="TLS certificate verification failed"):
+        store.open_download("https://huggingface.co/model")
+    assert len(calls) == 2
+
+
+def test_connectivity_failure_skips_the_root_fetch(monkeypatch):
+    _opener(monkeypatch, error.URLError(ConnectionRefusedError()))
+    monkeypatch.setattr(store, "fetch_windows_root", lambda host: pytest.fail("not a certificate failure"))
+    with pytest.raises(store.ModelStoreError, match="check connectivity"):
+        store.open_download("https://huggingface.co/model")
+
+
+def test_root_fetch_is_windows_only(monkeypatch):
+    monkeypatch.setattr(store.sys, "platform", "linux")
+    monkeypatch.setattr(store.ssl, "create_default_context", lambda: pytest.fail("no connection off Windows"))
+    assert store.fetch_windows_root("huggingface.co") is False
+
+
 def test_shared_source_is_scoped_to_base_inventory(inventory):
     manifest = {**inventory.manifest, "model_id": "browser-speech"}
     with pytest.raises(store.ModelStoreError, match="base inventory"):

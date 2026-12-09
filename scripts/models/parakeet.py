@@ -16,6 +16,7 @@ import json
 import os
 import re
 import shutil
+import ssl
 import stat
 import sys
 import tempfile
@@ -306,12 +307,14 @@ def validate_url(url: str, hosts: set[str] = DOWNLOAD_HOSTS) -> None:
 class ReviewedRedirects(request.HTTPRedirectHandler):
     """Rebuild redirected requests instead of forwarding headers or credentials."""
 
-    def __init__(self, hosts: set[str] = DOWNLOAD_HOSTS) -> None:
+    def __init__(self, hosts: set[str] = DOWNLOAD_HOSTS, host: str | None = None) -> None:
         super().__init__()
         self.hosts = hosts
+        self.host = host
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         validate_url(newurl, self.hosts)
+        self.host = parse.urlsplit(newurl).hostname
         redirected = super().redirect_request(req, fp, code, msg, headers, newurl)
         if redirected is not None:
             redirected.headers.clear()
@@ -320,11 +323,112 @@ class ReviewedRedirects(request.HTTPRedirectHandler):
         return redirected
 
 
+def certificate_rejected(exc: BaseException) -> bool:
+    return isinstance(exc, error.URLError) and isinstance(exc.reason, ssl.SSLCertVerificationError)
+
+
+def fetch_windows_root(host: str) -> bool:
+    """Ask Windows to check the host's certificate chain so it installs a missing trusted root.
+
+    A fresh Windows install ships only part of Microsoft's trusted roots and fetches
+    the rest the first time its own certificate API needs one. Python's ssl reads the
+    store without that API, so a host whose root has not been fetched yet fails.
+    The certificates read here are only handed to Windows; the download is retried
+    with full verification afterwards. Returns True when Windows trusts the chain.
+    """
+    if sys.platform != "win32" or not host:
+        return False
+    import ctypes
+    import socket
+    from ctypes import wintypes
+
+    context = ssl.create_default_context()
+    context.check_hostname = False
+    context.verify_mode = ssl.CERT_NONE
+    try:
+        with socket.create_connection((host, 443), timeout=30) as raw:
+            with context.wrap_socket(raw, server_hostname=host) as tls:
+                leaf = tls.getpeercert(binary_form=True)
+                # Python 3.13+; older versions let Windows fetch intermediates itself.
+                chain = getattr(tls, "get_unverified_chain", lambda: [])() or []
+    except (OSError, ValueError):
+        return False
+    if not leaf:
+        return False
+
+    class CertUsageMatch(ctypes.Structure):
+        _fields_ = [
+            ("dwType", wintypes.DWORD),
+            ("cUsageIdentifier", wintypes.DWORD),
+            ("rgpszUsageIdentifier", ctypes.c_void_p),
+        ]
+
+    class CertChainPara(ctypes.Structure):
+        _fields_ = [("cbSize", wintypes.DWORD), ("RequestedUsage", CertUsageMatch)]
+
+    class CertChainContext(ctypes.Structure):
+        _fields_ = [("cbSize", wintypes.DWORD), ("dwErrorStatus", wintypes.DWORD), ("dwInfoStatus", wintypes.DWORD)]
+
+    encoding = 0x00000001 | 0x00010000  # X509_ASN_ENCODING | PKCS_7_ASN_ENCODING
+    crypt32 = ctypes.WinDLL("crypt32", use_last_error=True)
+    crypt32.CertCreateCertificateContext.restype = ctypes.c_void_p
+    crypt32.CertCreateCertificateContext.argtypes = [wintypes.DWORD, ctypes.c_char_p, wintypes.DWORD]
+    crypt32.CertOpenStore.restype = ctypes.c_void_p
+    crypt32.CertOpenStore.argtypes = [ctypes.c_void_p, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD, ctypes.c_void_p]
+    crypt32.CertAddEncodedCertificateToStore.restype = wintypes.BOOL
+    crypt32.CertAddEncodedCertificateToStore.argtypes = [
+        ctypes.c_void_p,
+        wintypes.DWORD,
+        ctypes.c_char_p,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        ctypes.c_void_p,
+    ]
+    crypt32.CertGetCertificateChain.restype = wintypes.BOOL
+    crypt32.CertGetCertificateChain.argtypes = [
+        ctypes.c_void_p,
+        ctypes.c_void_p,
+        ctypes.c_void_p,
+        ctypes.c_void_p,
+        ctypes.POINTER(CertChainPara),
+        wintypes.DWORD,
+        ctypes.c_void_p,
+        ctypes.POINTER(ctypes.c_void_p),
+    ]
+    crypt32.CertFreeCertificateChain.argtypes = [ctypes.c_void_p]
+    crypt32.CertFreeCertificateContext.argtypes = [ctypes.c_void_p]
+    crypt32.CertCloseStore.argtypes = [ctypes.c_void_p, wintypes.DWORD]
+
+    certificate = crypt32.CertCreateCertificateContext(encoding, leaf, len(leaf))
+    if not certificate:
+        return False
+    intermediates = crypt32.CertOpenStore(2, 0, None, 0, None)  # CERT_STORE_PROV_MEMORY
+    chain_context = ctypes.c_void_p()
+    try:
+        for der in chain[1:]:
+            der = bytes(der)
+            crypt32.CertAddEncodedCertificateToStore(intermediates, encoding, der, len(der), 4, None)  # ADD_ALWAYS
+        para = CertChainPara(cbSize=ctypes.sizeof(CertChainPara))
+        if not crypt32.CertGetCertificateChain(
+            None, certificate, None, intermediates, ctypes.byref(para), 0, None, ctypes.byref(chain_context)
+        ):
+            return False
+        return CertChainContext.from_address(chain_context.value).dwErrorStatus == 0
+    finally:
+        if chain_context:
+            crypt32.CertFreeCertificateChain(chain_context)
+        if intermediates:
+            crypt32.CertCloseStore(intermediates, 0)
+        crypt32.CertFreeCertificateContext(certificate)
+
+
 def open_download(url: str, hosts: set[str] = DOWNLOAD_HOSTS):
     """Use anonymous HTTPS without environment proxy credentials or SDK caches."""
     validate_url(url, hosts)
-    opener = request.build_opener(request.ProxyHandler({}), ReviewedRedirects(hosts))
-    try:
+    redirects = ReviewedRedirects(hosts, parse.urlsplit(url).hostname)
+    opener = request.build_opener(request.ProxyHandler({}), redirects)
+
+    def attempt():
         response = opener.open(request.Request(url, headers={"User-Agent": "Animama-model-setup/1"}), timeout=60)
         try:
             validate_url(response.url, hosts)
@@ -334,10 +438,25 @@ def open_download(url: str, hosts: set[str] = DOWNLOAD_HOSTS):
         except BaseException:
             response.close()
             raise
+
+    try:
+        try:
+            return attempt()
+        except error.URLError as exc:
+            if not certificate_rejected(exc) or not fetch_windows_root(redirects.host):
+                raise
+            redirects.host = parse.urlsplit(url).hostname
+        return attempt()
     except error.HTTPError as exc:
         exc.close()
         raise ModelStoreError(f"Upstream HTTP {exc.code}; check connectivity or retry acquisition later") from exc
     except (error.URLError, TimeoutError, OSError) as exc:
+        if certificate_rejected(exc):
+            reason = getattr(exc.reason, "verify_message", None) or exc.reason.strerror or "untrusted certificate"
+            raise ModelStoreError(
+                f"TLS certificate verification failed for {redirects.host} ({reason}); "
+                "check the system clock and trusted root certificates, then retry explicit acquisition"
+            ) from exc
         raise ModelStoreError("Model download failed; check connectivity and retry explicit acquisition") from exc
 
 
