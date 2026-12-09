@@ -1,4 +1,5 @@
 import { isProviderCredential } from "../../../../shared/desktop-runtime";
+import { useProductApiClient } from "@animama/product-ui";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
@@ -8,6 +9,10 @@ import { recentLogEntries, recentMilestones } from "@/lib/logger";
 import { env } from "@/platform/env";
 import { useRuntimePlatform } from "@/platform/RuntimePlatformProvider";
 import { useDesktopFeaturePacks } from "@/hooks/useDesktopFeaturePacks";
+import {
+  readChatGPTPlanStatus,
+  useChatGPTPlanAvailable,
+} from "@/query/hooks/useChatGPTPlan";
 import { Button } from "@/ui/components/button";
 import { SettingsRow } from "@/ui/settings/SettingsLayout";
 
@@ -96,13 +101,19 @@ export function CopyDiagnosticsSetting() {
   const { t } = useTranslation("settings");
   const platform = useRuntimePlatform();
   const { packs } = useDesktopFeaturePacks();
+  const apiClient = useProductApiClient();
+  const chatgptPlanAvailable = useChatGPTPlanAvailable();
 
   const copy = async () => {
     const bridge = platform.isDesktop ? platform.desktopBridge : null;
-    // Each desktop fact is optional; a failed read simply leaves it out.
-    const [runtime, providers] = await Promise.all([
+    // Each fact is optional; a failed read simply leaves it out.
+    const [runtime, providers, chatgptPlan] = await Promise.all([
       bridge?.runtime?.status().catch(() => null) ?? null,
       bridge?.credentials?.list().catch(() => null) ?? null,
+      // Read now, so a sign-in that just failed is included.
+      chatgptPlanAvailable
+        ? readChatGPTPlanStatus(apiClient).catch(() => null)
+        : null,
     ]);
     const summary = buildDiagnosticsSummary({
       appVersion: env.appVersion,
@@ -125,6 +136,12 @@ export function CopyDiagnosticsSetting() {
         provider: status.provider,
         configured: status.configured,
       })),
+      // Never the account's email.
+      chatgptPlan: chatgptPlan && {
+        state: chatgptPlan.state,
+        planUse: chatgptPlan.plan_use_granted,
+        failure: chatgptPlan.failure,
+      },
       recentActivity: recentMilestones(),
       recentProblems: recentLogEntries(),
     });

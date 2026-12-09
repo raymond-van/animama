@@ -1324,8 +1324,13 @@ authorization code; only starting a sign-in returns the authorization URL.
   It completes the pending attempt only when its `state` matches, stores the
   account's models before the sign-in reads as finished, and answers with a
   fixed `no-store` page in the language sent with the sign-in start: signed in
-  (`200`), or declined, expired or failed (`400`). Its query is never logged,
-  traced or shown.
+  (`200`), or declined, expired or failed (`400`). Of its query, only
+  OpenAI's error name is ever logged, as a short identifier; nothing is
+  traced or shown. A return that does not complete logs its failure code
+  and what refused it (that error name, or the answer to the code exchange
+  or ID token check). Once the return's `state` matches, the status also
+  reports the code as `failure` until a new sign-in starts or the backend
+  restarts.
 
 Request bodies with unknown fields fail validation (`422`). A session that
 cannot be used returns `503 chatgpt_plan_temporarily_unavailable` while its

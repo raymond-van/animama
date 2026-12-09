@@ -3,10 +3,12 @@
  *
  * Only the allow-listed facts below are emitted: versions, platform, runtime
  * state/code, feature-pack IDs/states/versions, which providers have a key
- * configured (yes/no), recent milestones (lifecycle events) as their authored
- * log message, and recent warnings and errors as their authored log message and
- * error type. Never add key values, file paths, raw error messages that may
- * embed paths, log data, chat or memory content, or personal identifiers.
+ * configured (yes/no), the ChatGPT plan's session state, plan use (yes/no) and
+ * last sign-in failure code, recent milestones (lifecycle events) as their
+ * authored log message, and recent warnings and errors as their authored log
+ * message and error type. Never add key values, file paths, raw error messages
+ * that may embed paths, log data, chat or memory content, or personal
+ * identifiers such as the ChatGPT account's email.
  */
 type RecentLine = {
   time: number;
@@ -25,6 +27,12 @@ export type DiagnosticsInput = {
     version?: string;
   }> | null;
   providers?: ReadonlyArray<{ provider: string; configured: boolean }> | null;
+  /** Present only where the runtime offers the ChatGPT plan. */
+  chatgptPlan?: {
+    state: string;
+    planUse: boolean;
+    failure?: string | null;
+  } | null;
   recentActivity?: ReadonlyArray<RecentLine> | null;
   recentProblems?: ReadonlyArray<
     RecentLine & { level: string; errorName?: string }
@@ -86,6 +94,16 @@ export function buildDiagnosticsSummary(input: DiagnosticsInput): string {
         `- ${safeToken(provider.provider)}: ${provider.configured ? "yes" : "no"}`,
       );
     }
+  }
+  if (input.chatgptPlan) {
+    const plan = input.chatgptPlan;
+    // The card shows one message for most failure codes; the code tells them apart.
+    const failure = plan.failure
+      ? `, last sign-in failure ${safeToken(plan.failure)}`
+      : "";
+    lines.push(
+      `ChatGPT plan: ${safeToken(plan.state)}, plan use ${plan.planUse ? "yes" : "no"}${failure}`,
+    );
   }
   if (input.recentActivity?.length) {
     lines.push("Recent activity:");

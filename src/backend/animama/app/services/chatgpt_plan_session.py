@@ -40,6 +40,7 @@ from animama.app.ports.chatgpt_plan_port import (
     ChatGPTPlanIdentityPort,
     ChatGPTPlanSessionStorePort,
     TokenGrant,
+    safe_error_code,
 )
 from animama.domain.chatgpt_plan import (
     ChatGPTPlanAccount,
@@ -239,10 +240,12 @@ class ChatGPTPlanSessionService:
     async def _complete(self, attempt: _Attempt, params: Mapping[str, str]) -> None:
         returned_error = params.get("error")
         if returned_error is not None:
-            raise ChatGPTPlanSignInError("access_denied" if returned_error == "access_denied" else "sign_in_refused")
+            if returned_error == "access_denied":
+                raise ChatGPTPlanSignInError("access_denied")
+            raise ChatGPTPlanSignInError("sign_in_refused", f"OpenAI returned {safe_error_code(returned_error)}")
         code = params.get("code")
         if not code:
-            raise ChatGPTPlanSignInError("sign_in_refused")
+            raise ChatGPTPlanSignInError("sign_in_refused", "the return carried no code")
         returned_issuer = params.get("iss")
         if returned_issuer is not None and returned_issuer != self._identity.issuer:
             # A return from another authorization server must not spend this attempt's verifier there.
@@ -262,7 +265,10 @@ class ChatGPTPlanSessionService:
                 client_id=client_id, code=code, verifier=attempt.verifier, redirect_uri=attempt.redirect_uri
             )
         except ChatGPTPlanIdentityError as error:
-            raise ChatGPTPlanSignInError("sign_in_refused" if error.rejected else "temporarily_unavailable") from error
+            raise ChatGPTPlanSignInError(
+                "sign_in_refused" if error.rejected else "temporarily_unavailable",
+                f"the code exchange answered {error.code}",
+            ) from error
         try:
             if grant.id_token is None:
                 raise ChatGPTPlanIdentityError("id_token_missing", rejected=True)
@@ -270,7 +276,10 @@ class ChatGPTPlanSessionService:
         except ChatGPTPlanIdentityError as error:
             # The code is spent and a session is open at OpenAI: end it rather than keep unverified tokens.
             await self._identity.revoke(client_id=client_id, refresh_token=grant.refresh_token)
-            raise ChatGPTPlanSignInError("id_token_invalid" if error.rejected else "temporarily_unavailable") from error
+            raise ChatGPTPlanSignInError(
+                "id_token_invalid" if error.rejected else "temporarily_unavailable",
+                f"the ID token check answered {error.code}",
+            ) from error
 
         record = await self._load()
         previous = record.account
@@ -288,7 +297,7 @@ class ChatGPTPlanSessionService:
             await self._save(replace(record, client_id=client_id, account=account))
         except ChatGPTPlanUnavailableError as error:
             await self._identity.revoke(client_id=client_id, refresh_token=grant.refresh_token)
-            raise ChatGPTPlanSignInError("temporarily_unavailable") from error
+            raise ChatGPTPlanSignInError("temporarily_unavailable", "the session could not be saved") from error
         self._paused = False
         self._refresh_retry_at = 0.0
         if not same_account and previous is not None and previous.tokens is not None and record.client_id is not None:

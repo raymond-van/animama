@@ -135,6 +135,19 @@ the vault loads; they never make it `vault_unreadable`. Re-enter a DeepSeek or
 Hugging Face key on a model connection, and a Gemini key in App Settings → API
 Keys for [Gemini voices](../runtime/gemini-tts.md).
 
+On the ChatGPT plan card, "Sign-in didn't complete" covers several failures.
+Copy the [diagnostics summary](#what-to-send-for-support) before trying again:
+its ChatGPT plan line names the failure until a new sign-in starts or
+Animama restarts, and the log says what refused it.
+`temporarily_unavailable` means OpenAI's sign-in service could not be reached
+or did not accept the sign-in, or the session could not be saved: check that
+no proxy, VPN or firewall blocks `auth.openai.com`; otherwise the log line
+names OpenAI's answer.
+`id_token_invalid` can mean the computer's clock is wrong; set it
+automatically. `sign_in_refused` means OpenAI refused the sign-in or its
+one-time code, for example when the account's plan or workspace does not
+allow this use.
+
 [Local model servers](../../backend/operations/local-models.md) covers starting
 Ollama, LM Studio, llama.cpp or vLLM, setting their context windows and further
 checks.
@@ -310,9 +323,10 @@ Report a problem with the
 [bug report form](https://github.com/raymond-van/animama/issues/new?template=bug.yml).
 When Animama starts, paste the diagnostics summary: in **App Settings**, open
 **About** and select **Copy summary** beside **Diagnostics**. It lists the
-version, platform, component status, which providers have a key set, and
-recent activity, warnings and errors with their times. It leaves out keys, file
-paths, chats and memories.
+version, platform, component status, which providers have a key set, the
+ChatGPT plan's sign-in state and last sign-in failure, and recent activity,
+warnings and errors with their times. It leaves out keys, file paths, chats,
+memories and the ChatGPT account's email.
 
 When it does not start, or the summary is not enough, share the app
 version/build, macOS or Windows version (on Linux, the distribution, desktop

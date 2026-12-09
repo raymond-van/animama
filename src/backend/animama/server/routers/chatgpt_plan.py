@@ -4,8 +4,9 @@
 sign-in return, ``GET /auth/callback``, is different: the system browser
 arrives there from OpenAI in a cross-site navigation, so admission lets it in
 under the narrow rule in ``LocalHTTPAdmission`` (T1), and it answers with a
-static page. Its query carries a one-time code and the attempt's state, so it
-is never logged, traced or reflected.
+static page. Its query carries a one-time code and the attempt's state, so
+neither is ever logged, traced or reflected. A return that does not complete
+logs its failure code and what refused it, such as OpenAI's error name.
 
 Hosted never mounts these routes and reports ``chatgpt_plan = false``.
 """
@@ -205,6 +206,16 @@ async def refresh_chatgpt_plan_models(
     return PyChatGPTPlanModels(model_provider_ids=[row.id for row in rows])
 
 
+def _log_incomplete_return(error: ChatGPTPlanSignInError) -> None:
+    """Record why a return did not complete: the card shows one message for most codes, so a report needs this."""
+
+    detail = str(error)
+    reason = error.code if detail == error.code else f"{error.code} ({detail})"
+    # Declining is the person's choice, not a fault.
+    level = logging.INFO if error.code == "access_denied" else logging.WARNING
+    logger.log(level, "ChatGPT plan sign-in did not complete: %s", reason)
+
+
 @router.get(CALLBACK_PATH, include_in_schema=False, response_class=HTMLResponse)
 async def complete_chatgpt_plan_sign_in(
     request: Request, refresh_models: Annotated[ModelRefresh, Depends(get_chatgpt_plan_model_refresh)]
@@ -212,7 +223,8 @@ async def complete_chatgpt_plan_sign_in(
     """Finish the pending sign-in from OpenAI's return and show a fixed page.
 
     The handler reads only the known fields, refuses a repeated one, and
-    never echoes or logs any of them.
+    never echoes them. Of their values, only OpenAI's error name reaches
+    the log, as a short identifier.
     """
 
     params: dict[str, str] = {}
@@ -225,4 +237,5 @@ async def complete_chatgpt_plan_sign_in(
             outcome = "signed_in"
         except ChatGPTPlanSignInError as error:
             outcome = _OUTCOMES.get(error.code, "failed")
+            _log_incomplete_return(error)
     return return_page(outcome, getattr(request.app.state, "chatgpt_plan_return_locale", None))

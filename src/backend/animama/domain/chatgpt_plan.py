@@ -114,7 +114,9 @@ class ChatGPTPlanSignInError(ChatGPTPlanError):
 
     Codes: ``no_pending_sign_in``, ``sign_in_expired``, ``state_mismatch``,
     ``access_denied``, ``sign_in_refused``, ``client_mismatch``,
-    ``id_token_invalid``, ``temporarily_unavailable``.
+    ``id_token_invalid``, ``temporarily_unavailable``. Where more than one
+    cause shares a code, the message says what refused the sign-in: a fixed
+    phrase with OpenAI's error name or the identity error code, safe to log.
     """
 
 

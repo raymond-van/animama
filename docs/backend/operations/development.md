@@ -850,10 +850,10 @@ executables, LFS inputs and type changes.
 The owner accepted this on 2026-10-19 (#607, item 5): a backend change that
 breaks a frontend unit or browser test, or a frontend change that breaks a
 backend test, surfaces on the next full or mixed run. The excluded paths are the
-known cross-reads. `test_validation_policy.py` fails when a backend test, backend
-module or script names a routable frontend file, or frontend code names a
-routable backend file, so a new cross-read must extend the exclusions. A path it
-cannot see, such as one computed at run time, still needs review. Use `ci:full` when a one-sided change needs the other side's checks
+known cross-reads. `test_validation_policy.py` fails when frontend code names a
+routable backend file, so a new cross-read in that direction must extend the
+exclusions. Backend tests, modules and scripts that read frontend files are not
+checked, and neither is a path computed at run time: review those. Use `ci:full` when a one-sided change needs the other side's checks
 before merge.
 
 ### Produce and review a local receipt

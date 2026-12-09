@@ -68,6 +68,33 @@ describe("buildDiagnosticsSummary", () => {
     expect(summary).not.toContain("/");
   });
 
+  it("reports the ChatGPT plan session and its last sign-in failure, never the account", () => {
+    const failed = {
+      appVersion: "0.1.0",
+      platform: "web",
+      chatgptPlan: {
+        state: "signed_out",
+        planUse: false,
+        failure: "sign_in_refused",
+        email: "someone@example.test",
+      },
+    };
+    const summary = buildDiagnosticsSummary(failed);
+    expect(summary.split("\n").slice(3)).toEqual([
+      "ChatGPT plan: signed_out, plan use no, last sign-in failure sign_in_refused",
+    ]);
+    expect(summary).not.toMatch(/someone|example/);
+
+    const signedIn = buildDiagnosticsSummary({
+      appVersion: "0.1.0",
+      platform: "web",
+      chatgptPlan: { state: "signed_in", planUse: true, failure: null },
+    });
+    expect(signedIn.split("\n").slice(3)).toEqual([
+      "ChatGPT plan: signed_in, plan use yes",
+    ]);
+  });
+
   it("lists recent warnings and errors without paths, URLs or addresses", () => {
     const summary = buildDiagnosticsSummary({
       appVersion: "0.1.0",
