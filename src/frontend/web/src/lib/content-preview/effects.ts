@@ -296,10 +296,13 @@ export async function playContentPreviewEffect(args: {
     const controller = args.avatar.particleVFXController;
     if (!controller)
       throw new WordedError(t("preview.errors.particlesUnsupported"));
-    const didPlay = await controller.playEffect(
+    const outcome = await controller.playEffectOutcome(
       buildParticlePreviewRequest(effect),
     );
-    if (!didPlay) throw new WordedError(t("preview.errors.particleFailed"));
+    // A clear, a newer play or an Avatar unload ended this play; nothing failed.
+    if (outcome === "cancelled") return;
+    if (outcome === "failed")
+      throw new WordedError(t("preview.errors.particleFailed"));
     return;
   }
 

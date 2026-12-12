@@ -73,14 +73,14 @@ function effectTarget(
 
 function avatarHarness() {
   const clearEffect = vi.fn();
-  const playEffect = vi.fn().mockResolvedValue(true);
+  const playEffectOutcome = vi.fn().mockResolvedValue("played");
   const removeEffect = vi.fn();
   const applyHoverVFX = vi.fn().mockResolvedValue(undefined);
   const applyFaceAnchoredVFX = vi.fn().mockResolvedValue(undefined);
   const applyTextureVFX = vi.fn().mockResolvedValue(undefined);
   return {
     avatar: {
-      particleVFXController: { clearEffect, playEffect },
+      particleVFXController: { clearEffect, playEffectOutcome },
       vfxController: {
         removeEffect,
         applyHoverVFX,
@@ -90,7 +90,7 @@ function avatarHarness() {
       },
     } as unknown as Avatar,
     clearEffect,
-    playEffect,
+    playEffectOutcome,
     removeEffect,
     avatarApplyMethods: [applyHoverVFX, applyFaceAnchoredVFX, applyTextureVFX],
   };
@@ -150,10 +150,49 @@ describe("Asset preview effect playback", () => {
     expect(harness.clearEffect).toHaveBeenCalledWith(
       CONTENT_PREVIEW_PARTICLE_APPLIED_ID,
     );
-    expect(harness.playEffect).toHaveBeenCalledWith(
+    expect(harness.playEffectOutcome).toHaveBeenCalledWith(
       buildParticlePreviewRequest(particleEffect),
     );
     expect(onSceneVFXChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it("ends a particle preview quietly when its play was cancelled", async () => {
+    const harness = avatarHarness();
+    harness.playEffectOutcome.mockResolvedValue("cancelled");
+    await expect(
+      playContentPreviewEffect({
+        avatar: harness.avatar,
+        catalog: {
+          resolveParticleVFX: vi.fn().mockResolvedValue(particleEffect),
+          resolveAvatarVFX: vi.fn(),
+          loadAvatarVFX: vi.fn(),
+          resolveSceneVFX: vi.fn(),
+          loadSceneVFX: vi.fn(),
+        },
+        command: { type: "particle_vfx", runtimeId: "sparkle" },
+        onSceneVFXChange: vi.fn(),
+        isCurrent: () => true,
+      }),
+    ).resolves.toBeUndefined();
+  });
+
+  it("still reports a particle preview that failed to play", async () => {
+    const harness = avatarHarness();
+    harness.playEffectOutcome.mockResolvedValue("failed");
+    await expect(
+      playContentPreviewEffect({
+        avatar: harness.avatar,
+        catalog: {
+          resolveParticleVFX: vi.fn().mockResolvedValue(particleEffect),
+          resolveAvatarVFX: vi.fn(),
+          loadAvatarVFX: vi.fn(),
+          resolveSceneVFX: vi.fn(),
+          loadSceneVFX: vi.fn(),
+        },
+        command: { type: "particle_vfx", runtimeId: "sparkle" },
+        onSceneVFXChange: vi.fn(),
+      }),
+    ).rejects.toThrow();
   });
 
   it("uses one stable applied ID for avatar effects and removes it on clear", async () => {
