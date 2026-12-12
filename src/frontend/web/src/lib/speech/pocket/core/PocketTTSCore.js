@@ -9,6 +9,7 @@ import { PocketTTSDebugTracker } from "./PocketTTSDebugTracker.js";
 import { clampPocketGain } from "../audio/volume.js";
 import { createLogger } from "@/lib/logger";
 import { publicResourceUrl } from "@/lib/resource-urls";
+import { shouldStartAdaptivePlayback } from "./adaptive-playback";
 
 const DEFAULT_SAMPLE_RATE = 24000;
 const FADE_SAMPLES = 480;
@@ -108,6 +109,8 @@ export class PocketTTSCore extends EventEmitter {
     this.edgeOptimizationApplied = false;
     this.playbackMode = "pending";
     this.bufferedChunks = [];
+    this.bufferedDurationSec = 0;
+    this.generatedDurationSec = 0;
     this.deferStreamEnd = false;
 
     this.metrics = {
@@ -735,6 +738,8 @@ export class PocketTTSCore extends EventEmitter {
           : "pending";
 
     this.bufferedChunks = [];
+    this.bufferedDurationSec = 0;
+    this.generatedDurationSec = 0;
     this.deferStreamEnd = false;
     this.deferredGenerationId = null;
     this.pendingPlaybackEndedGenerationId = null;
@@ -770,6 +775,7 @@ export class PocketTTSCore extends EventEmitter {
       return;
     }
     this.bufferedChunks.push(audioData);
+    this.bufferedDurationSec += audioData.length / this.options.audioSampleRate;
   }
 
   _flushBufferedAudio() {
@@ -782,6 +788,7 @@ export class PocketTTSCore extends EventEmitter {
     }
 
     this.bufferedChunks = [];
+    this.bufferedDurationSec = 0;
   }
 
   _switchToStream() {
@@ -822,6 +829,9 @@ export class PocketTTSCore extends EventEmitter {
     if (!(audioData instanceof Float32Array)) {
       audioData = new Float32Array(audioData);
     }
+
+    this.generatedDurationSec +=
+      audioData.length / this.options.audioSampleRate;
 
     if (metrics.isSilence) {
       this._bufferOrPlay(audioData);
@@ -882,14 +892,16 @@ export class PocketTTSCore extends EventEmitter {
 
     if (this.options.playbackStrategy === "adaptive") {
       if (this.playbackMode === "pending") {
-        if (instantaneousRTF >= REALTIME_THRESHOLD) {
-          this._switchToStream();
-        } else if (
-          !metrics.isFirst &&
-          this.edgeOptimizationApplied &&
-          instantaneousRTF < REALTIME_THRESHOLD
+        if (
+          shouldStartAdaptivePlayback(
+            this.bufferedDurationSec +
+              audioData.length / this.options.audioSampleRate,
+            this.generatedDurationSec,
+            metrics.estimatedTotalDurationSec,
+            this.rtfMovingAverage,
+          )
         ) {
-          this._switchToBufferAll();
+          this._switchToStream();
         }
       }
     } else if (

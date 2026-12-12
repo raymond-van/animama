@@ -34602,6 +34602,13 @@
       "review": "prepared-not-release-approved"
     },
     {
+      "path": "src/frontend/web/src/lib/speech/pocket/adaptive-playback.test.ts",
+      "candidate_license": "AGPL-3.0-only",
+      "basis": "Outside contribution under the Contributor Licence Agreement",
+      "copyright": "2026 Kaustubh Singh",
+      "review": "prepared-not-release-approved"
+    },
+    {
       "path": "src/frontend/web/src/lib/speech/pocket/anima-voice-selection.test.ts",
       "candidate_license": "AGPL-3.0-only",
       "basis": "Raymond Van original-work attestation and source review; known upstream exceptions mapped separately",
@@ -34783,6 +34790,13 @@
       "conditions": [
         "Exact original Emscripten compiler version is unrecorded; reviewed npm 1.3.3 compiled WASM bytes match. Preserve dependency notices. Final speech runtime acceptance remains separate."
       ],
+      "review": "prepared-not-release-approved"
+    },
+    {
+      "path": "src/frontend/web/src/lib/speech/pocket/core/adaptive-playback.ts",
+      "candidate_license": "AGPL-3.0-only",
+      "basis": "Outside contribution under the Contributor Licence Agreement",
+      "copyright": "2026 Kaustubh Singh",
       "review": "prepared-not-release-approved"
     },
     {

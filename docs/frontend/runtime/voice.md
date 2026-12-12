@@ -1175,6 +1175,20 @@ Generation path:
   nothing left to say is dropped before it is queued, so the stream ends on the
   last chunk Pocket speaks.
 
+Adaptive playback:
+
+- The worker estimates the full generation's audio duration from the token counts
+  of all text chunks at 3.5 tokens per second, plus inter-chunk gaps. This errs
+  longer than the measured 3.9–5.4 tokens per second to reduce late underruns.
+- The core measures synthesis speed in audio seconds per wall second. At real
+  time or faster, it streams from the first audio chunk. Slower synthesis stays
+  buffered until the queued audio covers the projected shortfall: remaining
+  audio divided by synthesis speed, minus remaining audio. It then streams
+  queued and subsequent chunks once each while generation continues.
+- Stream end flushes any audio still waiting for that threshold. The estimate
+  and measured speed are projections; unusually long speech or later CPU
+  slowdowns can still cause a playback gap.
+
 End-of-stream handling:
 
 - explicit stream-end flags are tracked (`pocketStreamOpenRef`, `pocketStreamNeedsExplicitEndRef`)
