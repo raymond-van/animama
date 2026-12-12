@@ -106,6 +106,13 @@ export type ParticleVFXPlayRequest = {
   followAnchor?: boolean;
 };
 
+/**
+ * How a play request ended. `cancelled` means the request was aborted,
+ * superseded by a newer play or clear of the same applied ID, or outlived the
+ * controller; nothing went wrong with the effect itself.
+ */
+export type ParticleVFXPlayOutcome = "played" | "cancelled" | "failed";
+
 export type ParticleVFXResolvedAnchor = {
   requestedAnchor: ParticleVFXAnchor;
   resolvedAnchor: ParticleVFXAnchor;

@@ -32,6 +32,7 @@ import {
 import type {
   ParticleVFXAnchor,
   ParticleVFXControllerSnapshot,
+  ParticleVFXPlayOutcome,
   ParticleVFXPlayRequest,
   ParticleVFXPerformanceBudget,
   ParticleVFXPreloadResult,
@@ -194,15 +195,22 @@ export class ParticleVFXController {
   }
 
   async playEffect(request: ParticleVFXPlayRequest): Promise<boolean> {
-    if (this._isDisposed || request.signal?.aborted) return false;
+    return (await this.playEffectOutcome(request)) === "played";
+  }
+
+  /** Play like `playEffect`, but tell a cancelled request from a failed one. */
+  async playEffectOutcome(
+    request: ParticleVFXPlayRequest,
+  ): Promise<ParticleVFXPlayOutcome> {
+    if (this._isDisposed || request.signal?.aborted) return "cancelled";
 
     const effect = await this._catalogProvider.resolveParticleVFX(
       request.effectId,
     );
-    if (this._isDisposed || request.signal?.aborted) return false;
+    if (this._isDisposed || request.signal?.aborted) return "cancelled";
     if (!effect) {
       this._pushWarning(`Unknown particle VFX effect "${request.effectId}".`);
-      return false;
+      return "failed";
     }
 
     const appliedId = request.appliedId?.trim() || effect.id;
@@ -214,7 +222,7 @@ export class ParticleVFXController {
         this._pushWarning(
           `Particle VFX "${effect.id}" cannot use manual lifetime because its catalog budget does not allow looping.`,
         );
-        return false;
+        return "failed";
       }
       lifetime = { kind: "manual" };
     } else {
@@ -260,7 +268,7 @@ export class ParticleVFXController {
       MAX_ACTIVE_PARTICLE_EFFECTS
     ) {
       this._pushWarning("Particle VFX concurrency limit reached.");
-      return false;
+      return "failed";
     }
     const activeParticleBudget = clearsConflicts
       ? 0
@@ -275,7 +283,7 @@ export class ParticleVFXController {
       MAX_ACTIVE_PARTICLES
     ) {
       this._pushWarning("Particle VFX active-particle budget reached.");
-      return false;
+      return "failed";
     }
     const anchor = request.anchor ?? effect.defaultAnchor;
     const transform = mergeParticleVFXTransform(
@@ -290,7 +298,7 @@ export class ParticleVFXController {
       this._pushWarning(
         `Particle VFX "${effect.id}" could not resolve a host.`,
       );
-      return false;
+      return "failed";
     }
     const autoFitResult = resolveParticleVFXAvatarBoundsRectangleFit({
       avatar: this._avatar,
@@ -315,20 +323,14 @@ export class ParticleVFXController {
     try {
       const quarks = await this._ensureQuarks();
       const batchRenderer = this._batchRenderer;
-      if (
-        !batchRenderer ||
-        request.signal?.aborted ||
-        !this._isCurrentRequest(appliedId, requestVersion)
-      ) {
-        return false;
+      if (this._isCancelledRequest(request, appliedId, requestVersion)) {
+        return "cancelled";
       }
+      if (!batchRenderer) return "failed";
 
       const prefab = await this._loadPrefab(effect.id, effect.assetPath);
-      if (
-        request.signal?.aborted ||
-        !this._isCurrentRequest(appliedId, requestVersion)
-      )
-        return false;
+      if (this._isCancelledRequest(request, appliedId, requestVersion))
+        return "cancelled";
 
       object = createParticleVFXEffectContainer(cloneParticleVFXPrefab(prefab));
       object.name = `ParticleVFX:${effect.id}:${appliedId}`;
@@ -417,21 +419,18 @@ export class ParticleVFXController {
       ) {
         this._emit();
       }
-      return true;
+      return "played";
     } catch (error) {
       if (object) {
         this._safeRemoveObject(object);
       }
-      if (
-        request.signal?.aborted ||
-        !this._isCurrentRequest(appliedId, requestVersion)
-      )
-        return false;
+      if (this._isCancelledRequest(request, appliedId, requestVersion))
+        return "cancelled";
       this._lastError = error instanceof Error ? error.message : String(error);
       this._pushWarning(
         `Particle VFX "${effect.id}" failed to play: ${this._lastError}`,
       );
-      return false;
+      return "failed";
     } finally {
       if (this._requestVersions.get(appliedId) === requestVersion) {
         this._pendingAppliedIds.delete(appliedId);
@@ -578,6 +577,17 @@ export class ParticleVFXController {
   private _isCurrentRequest(appliedId: string, version: number): boolean {
     return (
       !this._isDisposed && this._requestVersions.get(appliedId) === version
+    );
+  }
+
+  private _isCancelledRequest(
+    request: ParticleVFXPlayRequest,
+    appliedId: string,
+    version: number,
+  ): boolean {
+    return (
+      request.signal?.aborted === true ||
+      !this._isCurrentRequest(appliedId, version)
     );
   }
 
