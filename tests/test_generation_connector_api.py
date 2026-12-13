@@ -28,7 +28,7 @@ from animama.local.http.composition import install_local_http
 from animama.local.http.config import LocalHTTPConfig
 from animama.orm.generation import ORMGenerationConnection, ORMGenerationConversation
 from animama.server import generation_connector as composition
-from animama.server.generation import generation_runtime
+from animama.server.generation import generation_runtime, generation_service
 from animama.server.routers import generation as generation_routes, generation_connector as connector_routes
 from tests.test_generation_connector import FAILED, GESTURE, PASSED
 from tests.test_generation_run import _sheet_bytes
@@ -408,6 +408,46 @@ async def test_the_poll_is_held_until_a_client_writes_and_counts_as_the_page_bei
         installation.page.get(f"/v1/generation/connector/work?revision={answered['revision']}"), timeout=2
     )
     assert quiet.json()["revision"] == answered["revision"]
+
+
+async def test_a_stored_report_for_a_connector_draft_answers_the_poll_again(installation: _Installation) -> None:
+    token = (await installation.pair())["token"]
+    first = await installation.create(token)
+    second = await installation.create(token, selector_id="shy_wave_two", conversation_id=first["conversation_id"])
+    work = (await installation.page.get("/v1/generation/connector/work")).json()
+    # The newest first: the draft a client is most likely waiting on.
+    assert [draft["id"] for draft in work["checks"]] == [second["draft_id"], first["draft_id"]]
+
+    held = asyncio.create_task(installation.page.get(f"/v1/generation/connector/work?revision={work['revision']}"))
+    await asyncio.sleep(0.05)
+    assert not held.done()
+    await installation.page.put(
+        f"/v1/generation/drafts/{second['draft_id']}/check-report", json={"version": second["version"], **PASSED}
+    )
+    answered = (await asyncio.wait_for(held, timeout=1)).json()
+
+    assert answered["revision"] > work["revision"]
+    assert [draft["id"] for draft in answered["checks"]] == [first["draft_id"]]
+    assert answered["conversations"] == [first["conversation_id"]]
+
+
+async def test_a_report_for_the_assistants_own_draft_does_not_answer_the_poll(
+    installation: _Installation, async_session_factory: async_sessionmaker[AsyncSession]
+) -> None:
+    await installation.pair()
+    started = await installation.page.post("/v1/generation/conversations", json={"scope": {"kind": "page"}})
+    async with async_session_factory() as session:
+        drafts = generation_service(installation.app, session)
+        draft = await drafts.create_draft(installation.owner, started.json()["id"], "gesture")
+        draft = await drafts.store_project(installation.owner, draft.id, {"name": "In app"}, "checking")
+    before = generation_runtime(installation.app).connector.revision
+
+    reported = await installation.page.put(
+        f"/v1/generation/drafts/{draft.id}/check-report", json={"version": draft.version, **PASSED}
+    )
+
+    assert reported.status_code == 200
+    assert generation_runtime(installation.app).connector.revision == before
 
 
 async def test_the_connectors_route_answers_nothing_without_connector_admission(

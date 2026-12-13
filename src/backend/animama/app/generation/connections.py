@@ -208,7 +208,7 @@ class ConnectionService:
         )
 
     async def drafts_awaiting_checks(self, owner_user_id: str, *, limit: int) -> list[GenerationDraft]:
-        """Connector drafts whose current version the page has not checked, the oldest change first."""
+        """Connector drafts whose current version the page has not checked, the newest change first."""
 
         return await self._repository.list_connector_drafts_awaiting_checks(owner_user_id=owner_user_id, limit=limit)
 

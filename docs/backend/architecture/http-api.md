@@ -1454,12 +1454,14 @@ clients and serves their drafts through four routes of its own:
   one-second steps that end it when the page goes away or the runtime
   quiesces. `{revision, checks, frames, conversations}`: the revision to
   poll with next; at most three connector [drafts](#drafts) whose current
-  version waits for the page's checks, the oldest change first;
+  version waits for the page's checks, the newest change first;
   `{draft_id, version, conversation_id}` for each set of review sheets a
   tool call is waiting for; and the connector conversations that changed
   since `revision`. While a poll is held, and for five seconds after one
   ends, the page counts as open to the connector's tools. The page reports
-  through the existing check-report and review-frames routes.
+  through the existing check-report and review-frames routes, and a stored
+  report for a connector draft answers the poll again, so a backlog of
+  waiting drafts drains as fast as the page checks them.
 
 The connector's path takes one JSON-RPC message of the Model Context
 Protocol and returns one JSON object: `200` with a result or a JSON-RPC

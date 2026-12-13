@@ -217,7 +217,7 @@ async def test_an_outline_lists_a_connections_drafts_without_their_projects(asyn
     assert await connections.conversation_draft_count(owner, conversation.id) == 2
 
 
-async def test_drafts_awaiting_checks_are_the_unchecked_connector_drafts_oldest_first(
+async def test_drafts_awaiting_checks_are_the_unchecked_connector_drafts_newest_first(
     async_session: AsyncSession,
 ) -> None:
     connections, drafts = _services(async_session)
@@ -238,11 +238,11 @@ async def test_drafts_awaiting_checks_are_the_unchecked_connector_drafts_oldest_
 
     found = await connections.drafts_awaiting_checks(owner, limit=10)
 
-    assert [draft.id for draft in found] == [draft.id for draft in waiting]
+    newest_first = [draft.id for draft in reversed(waiting)]
+    assert [draft.id for draft in found] == newest_first
     assert empty.id not in {draft.id for draft in found}
-    assert [draft.id for draft in await connections.drafts_awaiting_checks(owner, limit=2)] == [
-        draft.id for draft in waiting[:2]
-    ]
+    # A draft whose check keeps failing sinks: the ones written after it are always handed over first.
+    assert [draft.id for draft in await connections.drafts_awaiting_checks(owner, limit=2)] == newest_first[:2]
     assert await connections.drafts_awaiting_checks(_owner(), limit=10) == []
     # A revision of a checked draft waits again.
     revised = await drafts.store_revision(owner, checked.id, _project("Checked again"))

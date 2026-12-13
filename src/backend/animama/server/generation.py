@@ -1097,7 +1097,8 @@ async def record_check_report(
     left: ready, with warnings, or failed. A draft that never had a project
     stays as it failed. A report for a draft the run in flight is not working
     on is stored too; the next read of the conversation after that run
-    settles the draft from it (``read_conversation``).
+    settles the draft from it (``read_conversation``). A report for a paired
+    client's draft also answers the page's poll again (``ConnectorWork``).
     """
 
     report = body.stored()
@@ -1105,9 +1106,17 @@ async def record_check_report(
         raise refusal("generation_check_report_too_large", 413)
     service = generation_service(app, session)
     draft = await service.record_check_report(owner_user_id, draft_id, body.version, report)
-    idle = not generation_runtime(app).runs.running(owner_user_id, draft.conversation_id)
+    runtime = generation_runtime(app)
+    idle = not runtime.runs.running(owner_user_id, draft.conversation_id)
     if idle and draft.project is not None:
         draft = await service.set_status(owner_user_id, draft_id, *final_status(report))
+    conversation = await SQLAlchemyGenerationRepository(session).get_conversation(
+        owner_user_id=owner_user_id, conversation_id=draft.conversation_id
+    )
+    if conversation is not None and is_connector_scope(conversation.scope):
+        # A paired client's draft was checked: the page's poll answers again, with the drafts that
+        # still wait and with this conversation as changed.
+        runtime.connector.changed(conversation.id)
     return draft
 
 

@@ -197,7 +197,7 @@ class GenerationRepository(Protocol):
     async def list_connector_drafts_awaiting_checks(self, *, owner_user_id: str, limit: int) -> list[GenerationDraft]:
         """Drafts in the owner's connector conversations whose current version the page has not checked.
 
-        The oldest change first, at most ``limit``: a draft with a project,
+        The newest change first, at most ``limit``: a draft with a project,
         waiting in ``checking`` at a version no report covers.
         """
         ...

@@ -516,7 +516,7 @@ class PyGenerationConnectorWork(BaseModel):
 
     ``revision`` is what the page sends with its next poll. ``checks`` are
     connector drafts whose current version waits for the page's checks, the
-    oldest first and a few at a time. ``frames`` are the review sheets tool
+    newest first and a few at a time. ``frames`` are the review sheets tool
     calls wait for. ``conversations`` are the connector conversations that
     changed since the revision the page polled with.
     """

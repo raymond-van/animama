@@ -514,7 +514,9 @@ class SQLAlchemyGenerationRepository(GenerationRepository):
                     ORMGenerationDraft.checked_version != ORMGenerationDraft.version,
                 ),
             )
-            .order_by(ORMGenerationDraft.updated_at, ORMGenerationDraft.id)
+            # The newest first: a client is usually waiting on the draft it just wrote, and a draft whose
+            # check keeps failing can then never hold back the ones written after it.
+            .order_by(ORMGenerationDraft.updated_at.desc(), ORMGenerationDraft.id)
             .limit(limit)
             .execution_options(populate_existing=True)
         )
