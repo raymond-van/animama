@@ -10,6 +10,19 @@ For user installation and recovery use [Installation](installation.md) and
 signing/acceptance, use [Release process](release-process.md). This staging guide
 describes build inputs and development evidence, not an available release.
 
+## Build machine
+
+On every target the checkout needs its Git LFS files: run `git lfs install`
+once per account, then `git lfs pull`. Without them, content images are pointer
+files and the stage fails on them ("cannot identify image file").
+
+The stage type-checks the web app (its `web-check` step), which needs more than
+the 2 GB heap Node gives itself on a machine with less than 16 GB of memory.
+There it stops with "JavaScript heap out of memory" in
+`desktop/.desktop-runtime/<target>/web-check.log`. Give Node a 4 GB heap in the
+shell before staging: `export NODE_OPTIONS=--max-old-space-size=4096`, or
+`$env:NODE_OPTIONS="--max-old-space-size=4096"` in PowerShell.
+
 ## Native macOS build
 
 Use an Apple Silicon Mac with Xcode command-line tools, `uv`, Node, and the
@@ -51,8 +64,9 @@ set `UV_CACHE_DIR` to use another directory. Avoid `/private/tmp`: macOS deletes
 files from old entries there, and uv then fails with a missing `dist-info` file.
 
 The strict target parser rejects cross-builds and unsupported combinations before
-deleting outputs or downloading dependencies. For Windows, see
-[Native Windows build](#native-windows-build). `desktop:dist:mac` and `desktop:smoke:mac` use the
+deleting outputs or downloading dependencies. For Windows and Linux, see
+[Native Windows build](#native-windows-build) and
+[Native Linux build](#native-linux-build). `desktop:dist:mac` and `desktop:smoke:mac` use the
 [signed-release gates](releases.md), including explicit Apple, inventory and
 intended repository configuration. The repository may remain private for local
 signed candidates; anonymous public access is checked only at publication.
@@ -79,7 +93,8 @@ The FastAPI static responder must serve ONNX `.mjs` modules as JavaScript with `
 having the file in the inventory is insufficient if Chromium rejects its MIME
 type.
 
-Each staging pass clears only `desktop/.desktop-runtime/darwin-arm64`, then:
+Each staging pass clears only its target's directory, such as
+`desktop/.desktop-runtime/darwin-arm64`, then:
 
 1. Resolves starter specifications, the full recommended typed dependency
    closure, authoring Poses and the explicit `CORE_LIBRARY_ROOTS` in
@@ -206,6 +221,75 @@ node desktop/scripts/runtime/native-build.mjs --platform win32 --arch x64
 
 ```powershell
 desktop\.desktop-runtime\build-venv\win32-x64\Scripts\python.exe ..\backend\packaging\desktop\probe_postgres.py --runtime desktop\.desktop-runtime\win32-x64\runtime --postgres-only
+```
+
+## Native Linux build
+
+The Linux x64 target uses the same stage and audit commands on a Linux x64
+host; [platform builds](platforms.md#linux-appimage) lists the prerequisites
+and packages the result. Staging refuses Linux on arm64 and any cross-build.
+Build with a umask of 022: the packaging step compares file modes with the
+stage's.
+
+```sh
+pnpm desktop:runtime:stage -- --platform linux --arch x64
+pnpm desktop:runtime:audit -- --platform linux --arch x64
+```
+
+The pinned Python interpreter is installed under `/var/tmp/animama-build/uv-python`,
+because the frozen backend records the interpreter's install paths; `/var/tmp`
+survives a reboot and needs no administrator. Staging refuses that folder if
+another account owns it or others can write to it. systemd removes files in
+`/var/tmp` that have gone unused for about 30 days, so a stage that fails on its
+interpreter after a long pause recovers by deleting `/var/tmp/animama-build`
+and staging again; the folder holds only the downloaded interpreter. Python
+packages are cached in `$XDG_CACHE_HOME/animama/uv-cache`
+(`~/.cache/animama/uv-cache` by default); set `UV_CACHE_DIR` to use another
+directory.
+
+PostgreSQL 16.15 and pgvector 0.8.6 are built from the same pinned sources as
+on macOS, with the system's GCC, under the neutral prefix `/opt/animama`, and
+without ICU, readline, zlib or GSSAPI
+(`desktop/runtime/native-components.linux-x64.lock.json`). Each program finds
+the staged `libpq` through the run path `$ORIGIN/../lib`. `native-build.json`
+records the compiler and C library versions. The stage also compiles the
+first-party process guard, `desktop/native/process-guard/process_guard_linux.c`,
+into `runtime/bin/animama-process-guard` with stack protection, fortified
+calls, a position-independent executable and full RELRO; the runtime manifest
+must include it. The input hook needs the X11, XInput and GLib development
+files (`pkg-config gio-2.0`).
+
+The audit reads every staged ELF file with `readelf` in the C locale. The files
+this build compiles (PostgreSQL, pgvector, the guard and the input hook) may
+need only the libraries the lock's `system_libraries` lists or files staged
+beside them, may search only the stage through `$ORIGIN`, and may not contain
+the repository, build root or home path. Any other staged ELF file, Electron's
+and the frozen backend's included, may search only the stage through
+`$ORIGIN` or the system's library folders. Any other run path, including an
+empty element, stops the audit. The `native_platforms` section of
+`audit-report.json` records each file's needed libraries.
+
+The stage measures the highest glibc version any staged binary needs and
+writes it to the manifest as `minimum_os: "glibc-X.Y"`; the audit measures it
+again. The app shows `unsupported_runtime_platform` on a system with an older C
+library, so a build runs on the builder's system or a newer one. The locally
+compiled PostgreSQL and the C++ runtime PyInstaller copies from the build
+machine usually set the floor: a builder with glibc 2.39 produced `glibc-2.38`.
+
+PyInstaller copies three of the build machine's own libraries into the frozen
+backend: `libstdc++.so.6`, `libgcc_s.so.1` and `libz.so.1`. The licence
+inventory names them in its `linux-host-libraries` record, and a stage stops on
+any other copied system library that no record names. A Linux stage also adds
+the `appimage-toolset` record for the launcher and the six desktop libraries
+electron-builder puts into every AppImage. Both records await review like any
+unreviewed record. A Linux stage seals an update policy with updates ended and
+no publisher; Linux is not a release target and needs no redistribution review
+receipt.
+
+To build PostgreSQL on its own:
+
+```sh
+node desktop/scripts/runtime/native-build.mjs --platform linux --arch x64
 ```
 
 ## Evidence and gates

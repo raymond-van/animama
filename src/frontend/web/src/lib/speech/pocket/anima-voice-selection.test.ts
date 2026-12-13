@@ -17,7 +17,11 @@ describe("Pocket Anima catalog selection", () => {
     const assertActive = () => undefined;
     const selection = resolvePocketAnimaVoiceSelection({
       ...context,
-      mountedVoice: { catalogUrl: "blob:clone-a", assertActive },
+      mountedVoice: {
+        catalogUrl: "blob:clone-a",
+        assertActive,
+        serverClone: null,
+      },
     });
     expect(selection.animaVoiceCatalogUrl).toBe("blob:clone-a");
     expect(selection.assertAnimaCatalogActive).toBe(assertActive);
@@ -34,6 +38,7 @@ describe("Pocket Anima catalog selection", () => {
         assertActive: () => {
           throw new Error("Voice unavailable");
         },
+        serverClone: null,
       },
     });
     expect(encodePocketAnimaCatalogReference(selection)).toBeNull();

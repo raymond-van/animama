@@ -48,6 +48,14 @@ Packaged builds always select embedded mode. At startup, `desktop/src/main.ts`:
 6. Installs the fresh HttpOnly renderer capability and loads the packaged React
    app and same-origin product APIs directly from the verified FastAPI listener.
 
+On Linux, main asks Electron for the Secret Service before it is ready (see
+[credentials on Linux](#credentials-on-linux)), and a packaged app started with
+Chromium's sandbox off exits at `ready`, before step 2
+([packaged hardening](platforms.md#packaged-hardening)). Step 2 also compares
+the running glibc with the manifest's `glibc-X.Y` minimum and stops with
+`unsupported_runtime_platform` on an older system. Step 3 first checks whether
+a secret store can protect the vault.
+
 The browser-facing origin is a persisted `http://127.0.0.1:<port>`. PostgreSQL
 uses a separate private loopback port. An occupied saved application port
 shows recovery; it does not silently switch origins or create another owner.
@@ -67,6 +75,23 @@ guard and service PIDs; the readiness and `postmaster.pid` checks use the
 service PID. PostgreSQL refuses an elevated token, so a launch with Run as
 administrator stops with `administrator_launch_unsupported` while validating,
 before it creates any data; PostgreSQL's own refusal maps to the same code.
+
+Linux uses the same contract with its own guard, `runtime/bin/animama-process-guard`
+(`desktop/native/process-guard/process_guard_linux.c`). The guard starts the
+service in its own process group and holds it until the PID line is written.
+When the lifeline closes, or the guard receives `SIGTERM`, `SIGINT` or `SIGHUP`,
+it sends the service `SIGINT` (PostgreSQL's fast shutdown, and a graceful stop
+for the server), then kills the service's process group after 15 seconds; main
+waits 22 seconds before killing the guard. If the guard itself is killed, the
+kernel kills the service through its parent-death signal. Unlike a Windows job,
+that does not reach the service's own children; PostgreSQL's exit when the
+postmaster dies. A recorded process blocks the next launch only while
+`/proc/<pid>/exe` names the recorded guard or service image, so a reused PID or
+another account's process does not.
+
+macOS starts services directly, with no guard. If Electron is killed there, its
+services keep running, and the next launch stops with `previous_runtime_running`
+until they are gone.
 
 Unpackaged `pnpm desktop:dev` remains the external-stack workflow. It loads
 `ANIMAMA_DESKTOP_WEB_URL` or `http://localhost:8000` and does not start services.
@@ -139,8 +164,8 @@ Renderer access to Electron goes through `window.animamaDesktop`, exposed by the
 sandboxed preload at `desktop/src/preload.cts`.
 
 API version 2 identifies the platform and window role and groups runtime,
-credential, feature-pack, update, login item, menu, fullscreen, title bar, PiP,
-Quick Chat, shortcut and locale methods.
+credential, feature-pack, update, login item, menu, audio.cpp setup and
+server, fullscreen, title bar, PiP, Quick Chat, shortcut and locale methods.
 See `desktop/src/preload.cts` for the complete surface.
 
 The preload source uses `.cts` and is bundled to `dist/preload.cjs` after
@@ -159,6 +184,21 @@ versions, hashes, or commands. Progress subscriptions return cleanup functions;
 destroyed windows stop receiving events. Update controls also require the main
 window and accept zero arguments; recovery can open only the fixed backup folder.
 The login item accepts only a boolean from the main window.
+audio.cpp setup (`desktop/src/main-process/audiocpp/setup.ts`, ADR 0043
+decision 5) runs the embedded runtime's `audiocpp-setup` command on the models
+folder the server uses. Main keeps the folder; replies carry only file names
+relative to it.
+The audio.cpp server (`desktop/src/main-process/audiocpp/server.ts`, ADR 0043
+decision 6) is the owner's own `audiocpp_server`, run while the app is open:
+- **Program:** found under Homebrew or on `PATH`, or chosen in main's picker.
+- **Launch:** started without a shell, through `spawnService` (inside the
+  process guard on Windows), with `--host 127.0.0.1`, a chosen `--port` and
+  `--no-ui`.
+- **Stop:** stopped before the runtime when the app quits.
+- **State:** settings and a leftover-process record in the profile's
+  `audiocpp-server.json`; output in its own bounded `audiocpp-server.log`.
+- **Requests:** only a backend and a replace flag for start, and a boolean for
+  Start with Animama.
 
 The application menu adds two items of its own to Electron's defaults
 (`application-menu.ts`): **Check for Updates…**, under About on macOS and in
@@ -195,8 +235,10 @@ or backend restarts. The panel then refreshes model
 and connection queries. If delivery fails twice, main restarts local
 services from the vault. PostgreSQL, the stable origin and local ownership never
 change. Unavailable secure storage fails closed; it never falls back to
-plaintext storage. Browser and external-stack development do not show these
-desktop credential controls.
+plaintext storage. The one exception is a Linux system without a secret store,
+where the owner consents first ([credentials on Linux](#credentials-on-linux)).
+Browser and external-stack development do not show these desktop credential
+controls.
 
 A batch that would exceed 32 connection keys, or a failed vault write, is refused
 before anything is sent. A failed batch records the same failure for each key in
@@ -222,7 +264,49 @@ first need. Main passes that key only to FastAPI, as
 the renderer never sees it. Without the key, sign-in reports
 `secure_storage_unavailable` ([desktop runtime](../../backend/operations/desktop-runtime.md#roots-secrets-and-private-bytes)).
 
-On macOS the user-data root is `~/Library/Application Support/Animama`:
+### Credentials On Linux
+
+Electron picks the Linux secret store from the desktop's name and, on a desktop
+it does not recognise (i3, Sway or Hyprland, for example), encrypts with a key
+built into every Chromium while still reporting encryption as available. So,
+before `ready`, main asks for the Secret Service
+(`--password-store=gnome-libsecret`, `linuxPasswordStore` in `vault.ts`). It
+leaves Electron's KWallet choice alone on KDE, recognised from
+`XDG_CURRENT_DESKTOP`, `DESKTOP_SESSION` or `KDE_FULL_SESSION`, and leaves any
+`--password-store` switch the owner passed.
+
+Main reads protection from ciphertext, never from Electron's availability
+report: a value encrypted under a secret store starts `v11`, one under the
+built-in key `v10`. That prefix is Chromium's format, not a documented API, so
+recheck it on every Electron upgrade. Before the vault opens, the vault stage
+(`linuxVaultGate`) encrypts a probe and compares it with the vault on disk:
+
+- With a secret store, a vault saved under the built-in key is rewritten under
+  the store (`CredentialVault.protect()`), keeping every key.
+- A vault saved under a secret store that is now missing or locked stops with
+  `secure_storage_unavailable`, before any decrypt or write. The startup page
+  says to unlock or start the store, then quit and reopen, and offers no Retry,
+  because Electron settles where its key comes from when it starts.
+- With no secret store, no vault and no database, startup stops with
+  `unprotected_storage_consent_required`. The startup page shows its own title
+  and advice with Continue and Quit only. Quit creates nothing; Continue
+  (`acceptUnprotectedStorage`, accepted only while that question is current)
+  is held in memory for that launch and creates the vault under the built-in
+  key. That vault is the lasting answer, so the question is asked once per data
+  folder.
+- A probe that fails altogether stops with `secure_storage_unavailable`.
+
+`credentials.storage()` tells the main window whether the vault is protected.
+While it is not, `DesktopKeyStorageNote` replaces each "encrypted" sentence
+beside a key field with a warning, and the ChatGPT plan card shows its own.
+The vault file keeps mode 600 in a folder of mode 700 either way.
+
+The user-data root is `~/Library/Application Support/Animama` on macOS,
+`%LOCALAPPDATA%\Animama` on Windows and `$XDG_DATA_HOME/Animama` on Linux
+(`~/.local/share/Animama` when that variable is unset or not absolute, which the
+XDG specification makes invalid; `desktopDataRoot` in `paths.ts`). Electron's
+own profile files share it. Linux ignores a profile an earlier development run
+left in `~/.config/Animama`. Below the root:
 
 | Relative path            | Purpose                                                                       |
 | ------------------------ | ----------------------------------------------------------------------------- |
@@ -304,7 +388,8 @@ On Windows the vault's key is Chromium's DPAPI-protected `Local State` file in
 the same profile folder, readable only by the same Windows account; keep it with
 the vault. A new vault waits until Chromium has written that key (about 10
 seconds after the first launch starts), so a crash cannot leave a vault whose
-key was never saved.
+key was never saved. On Linux a protected vault's key is held by the secret
+store that protected it, under the same account.
 Missing installation ownership fails closed, rather than generating a new owner
 over existing data.
 
@@ -330,6 +415,9 @@ Animama menu. The final release will seal `"updates": "ended"`
 and never check; see [Desktop releases](releases.md#what-people-see). Checks never download. Download and confirmed
 Restart are separate actions; normal Quit does not install. Offline checks do
 not prevent startup. Unpackaged and unconfigured builds hide these controls.
+A Linux build has no updater (`hostUpdatePlatform` in `updates/policy.ts`): it
+requests no feed and shows no update controls or errors, and About says to
+pull the source and rebuild.
 
 Before downloading or stopping services, the supervisor verifies disk capacity,
 pack compatibility and in-use references. Native replacement verification begins
@@ -349,8 +437,25 @@ the app ID, which the user can still turn off in Settings → Apps → Startup; 
 uninstaller (`build/installer.nsh`) removes it, except when an install runs it
 with `--updated`. In both cases the setting says where to allow it, and while
 Settings is open it reads the state again when the window regains focus.
-The setting is hidden in the browser, unpackaged runs (which would register the
-bare Electron binary) and on Linux, which would need an XDG autostart file.
+The setting is hidden in the browser and in unpackaged runs (which would
+register the bare Electron binary).
+
+On Linux, `login-item/linux-desktop-entry.ts` serves both Launch at login and
+**Show in application menu**, which sits beside it. Both are available only to
+a packaged app whose executable lies inside the AppImage launcher's mount
+(`APPDIR`), and both name the AppImage path the launcher gives in `APPIMAGE`:
+child processes inherit those variables, so an unpacked build started from
+another AppImage writes nothing. Launch at login writes an XDG autostart entry,
+`$XDG_CONFIG_HOME/autostart/com.animama.desktop.desktop`; the menu entry writes
+`$XDG_DATA_HOME/applications/com.animama.desktop.desktop` and copies the
+packaged icon to `$XDG_DATA_HOME/icons/com.animama.desktop.png`. Each entry's
+`Exec` is the quoted AppImage path with no argument, so it can never turn the
+sandbox off. Status compares that path with the running AppImage: a moved file
+shows as blocked (Launch at login) or stale (the menu entry), and turning the
+setting on again repoints it. Turning a setting off deletes its files. Whether
+the session runs autostart entries is up to the desktop; the app cannot tell.
+Changing the menu entry also retries a Press to talk binding a Wayland desktop
+refused ([keyboard shortcuts](keyboard-shortcuts.md#linux)).
 
 ## Runtime Platform Provider
 
@@ -440,8 +545,9 @@ See [Picture-in-picture](picture-in-picture.md) for implementation details.
 ## Desktop Keyboard Shortcuts
 
 Desktop voice shortcuts are owned by the Electron main process. One-shot keys
-use Electron, while global hold-to-talk uses Animama's first-party macOS/Windows
-native addon and exposes only matched down/up transitions to JavaScript. The web
+use Electron, while global hold-to-talk uses Animama's first-party native addon
+(macOS, Windows, and Linux through XInput 2 on X11 or the desktop portal on
+Wayland) and exposes only matched down/up transitions to JavaScript. The web
 app stores and displays the application preferences, but shortcut capture only
 applies inside the desktop app. The default shortcuts toggle Voice Mode, toggle
 Voice Mode mute, and skip active TTS playback.
@@ -487,7 +593,8 @@ Desktop speech behavior:
 
 ## Logging And Diagnostics
 
-Main-process logs are written to:
+Main-process logs are written to `runtime/logs/main.log` below the user-data
+root, for example:
 
 ```text
 ~/Library/Application Support/Animama/runtime/logs/main.log
@@ -513,11 +620,11 @@ on port `9229`. Packaged builds offer neither
 
 See [Platform builds](platforms.md) for packaging commands.
 
-The unsigned development package targets macOS 15+ arm64 and Windows x64
-(Windows 10 22H2 or later), and requires a fresh, complete audited stage. Windows has the same signed
+The unsigned development package targets macOS 15+ arm64, Windows x64
+(Windows 10 22H2 or later) and Linux x64 (an AppImage), and requires a fresh,
+complete audited stage. Windows has the same signed
 candidate, update, smoke and publication tooling as macOS (no Windows feature
-packs yet), and Linux self-contained packaging is deferred; external-stack
-`desktop:dev` is available on Linux. Signed releases
+packs yet); Linux has none of it and is built from source only. Signed releases
 require separate signing, notarization, minimum-OS and native acceptance.
 Initial publication uses the manual process from reviewed `main` inputs. The
 optional executable worker requires Developer ID signing, notarization and

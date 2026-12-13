@@ -109,7 +109,9 @@ describe("optional feature pack controls", () => {
     const html = renderToStaticMarkup(<DesktopFeaturePacksPanel />);
     expect(html).toContain('value="0.5"');
     expect(html).toContain(">Cancel</button>");
-    expect(html).toContain(`${(1024).toLocaleString()} bytes download`);
+    expect(html).toContain(
+      "1 kB download · 4 kB installed · 8 kB free space required",
+    );
   });
   it("shows affected content and retains removal for a failed but installed pack", () => {
     fixture.packs = [

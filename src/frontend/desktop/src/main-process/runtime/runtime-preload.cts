@@ -1,11 +1,14 @@
 import { ipcRenderer, type IpcRendererEvent } from "electron";
 import type {
+  AudiocppServerBridge,
+  AudiocppServerStatus,
   CredentialsBridge,
   FeaturePacksBridge,
   LocaleBridge,
   LoginItemBridge,
   MenuBridge,
   MenuCommand,
+  MenuEntryBridge,
   RuntimeBridge,
   RuntimeStatus,
   UpdatesBridge,
@@ -21,6 +24,8 @@ export function createRuntimeBridge(): RuntimeBridge {
     openLogs: () => ipcRenderer.invoke("animama:runtime:open-logs"),
     openBackups: () => ipcRenderer.invoke("animama:runtime:open-backups"),
     quit: () => ipcRenderer.invoke("animama:runtime:quit"),
+    acceptUnprotectedStorage: () =>
+      ipcRenderer.invoke("animama:runtime:accept-unprotected-storage"),
     onStatus: (callback) => {
       const listener = (_event: IpcRendererEvent, status: RuntimeStatus) =>
         callback(status);
@@ -36,6 +41,7 @@ export function createCredentialsBridge(): CredentialsBridge {
     list: () => ipcRenderer.invoke("animama:credentials:list"),
     apply: (changes) =>
       ipcRenderer.invoke("animama:credentials:apply", changes),
+    storage: () => ipcRenderer.invoke("animama:credentials:storage"),
   };
 }
 export function createFeaturePacksBridge(): FeaturePacksBridge {
@@ -116,10 +122,47 @@ export function createLocaleBridge(): LocaleBridge {
     setApplied: (locale) => ipcRenderer.invoke("animama:locale:set", locale),
   };
 }
+export function createMenuEntryBridge(): MenuEntryBridge {
+  return {
+    status: () => ipcRenderer.invoke("animama:menu-entry:status"),
+    setEnabled: (enabled) =>
+      ipcRenderer.invoke("animama:menu-entry:set", enabled),
+  };
+}
 export function createLoginItemBridge(): LoginItemBridge {
   return {
     status: () => ipcRenderer.invoke("animama:login-item:status"),
     setEnabled: (enabled) =>
       ipcRenderer.invoke("animama:login-item:set", enabled),
+  };
+}
+/** Run the owner's audio.cpp server (D23): fixed channels; no method takes a path. */
+export function createAudiocppServerBridge(): AudiocppServerBridge {
+  return {
+    status: () => ipcRenderer.invoke("animama:audiocpp-server:status"),
+    chooseProgram: () =>
+      ipcRenderer.invoke("animama:audiocpp-server:choose-program"),
+    chooseModels: () =>
+      ipcRenderer.invoke("animama:audiocpp-server:choose-models"),
+    scan: () => ipcRenderer.invoke("animama:audiocpp-server:scan"),
+    installVoices: (request) =>
+      ipcRenderer.invoke("animama:audiocpp-server:install-voices", request),
+    start: (request) =>
+      ipcRenderer.invoke("animama:audiocpp-server:start", request),
+    stop: () => ipcRenderer.invoke("animama:audiocpp-server:stop"),
+    setAutostart: (enabled) =>
+      ipcRenderer.invoke("animama:audiocpp-server:set-autostart", enabled),
+    onStatus: (callback) => {
+      const listener = (
+        _event: IpcRendererEvent,
+        status: AudiocppServerStatus,
+      ) => callback(status);
+      ipcRenderer.on("animama:audiocpp-server:status-changed", listener);
+      return () =>
+        ipcRenderer.removeListener(
+          "animama:audiocpp-server:status-changed",
+          listener,
+        );
+    },
   };
 }

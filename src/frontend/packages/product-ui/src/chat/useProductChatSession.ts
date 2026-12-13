@@ -410,6 +410,7 @@ export function useProductChatSession({
     completeFinalizedAudio,
     markFinalizedAudioFailed,
     fallBackToPocketTts,
+    fallBackFromPocketServer,
     cancelTts,
     isTtsAudioActive,
   } = effects;
@@ -1028,7 +1029,7 @@ export function useProductChatSession({
         structuredResponseStateRef.current =
           createStructuredResponseStreamState();
         if (ttsEnabled) {
-          startTtsRun(runId);
+          startTtsRun(runId, speech.runPlayback);
         }
         startAvatarRun(runId, { inputText: trimmed });
         logger.info("ChatSse", "Starting chat SSE", {
@@ -1089,6 +1090,7 @@ export function useProductChatSession({
           completedRunId: string,
           payload: StructuredSpeechTtsPayload | null,
           speechToneTag?: string | null,
+          partIndex?: number | null,
         ) => {
           if (
             !payload ||
@@ -1098,7 +1100,10 @@ export function useProductChatSession({
           ) {
             return;
           }
-          appendTtsToken(completedRunId, payload.text, { speechToneTag });
+          appendTtsToken(completedRunId, payload.text, {
+            speechToneTag,
+            partIndex,
+          });
           structuredTtsAppended = true;
         };
         /**
@@ -1242,6 +1247,7 @@ export function useProductChatSession({
                 data.run_id ?? runId,
                 ttsPayload,
                 data.speech_tone_tag,
+                data.part_index,
               );
               // A final marker can be an empty delta, so completion depends on
               // partFinal rather than token truthiness.
@@ -1346,7 +1352,18 @@ export function useProductChatSession({
             ) {
               return;
             }
-            // Finalized speech (Gemini) has no Pocket fallback: a decline ends it.
+            // Pocket through the owner's server falls back to the browser
+            // engine, before the run is marked skipped, so its text keeps
+            // flowing; later pushed frames for it are ignored.
+            if (
+              ttsProvider === "pocket_tts" &&
+              !ttsSkippedForRun(audioRunId) &&
+              fallBackFromPocketServer?.(audioRunId, data)
+            ) {
+              speechFellBackToPocket = true;
+              return;
+            }
+            // Other finalized speech (Gemini, audio.cpp) has no fallback: a decline ends it.
             skippedTtsRunIdsRef.current.add(audioRunId);
             markFinalizedAudioFailed(audioRunId, data);
           },
@@ -1605,6 +1622,7 @@ export function useProductChatSession({
       clearAvatarVisemeBridgeRun,
       completeFinalizedAudio,
       completeTtsRun,
+      fallBackFromPocketServer,
       fallBackToPocketTts,
       markNonTtsResponseStarted,
       markTtsStreamStarted,

@@ -339,6 +339,27 @@ provider, and, in Phase 8, an outside client and the backend.
 - [x] Integration review of Phases 4 to 7 (2026-11-27): no code defect
   across the phases; passed at round 2 after one repair round. Four scope
   limits wait for the owner (G9).
+- [x] `origin/main` (`51dd342f1`) merged on 2026-12-13 at the owner's
+  request. Main had taken `local-http` 28.0.0, `runtime-contracts` 0.28.0 and
+  revision file `0005` for the audio.cpp server, so this change takes the
+  next: `local-http` 29.0.0, `runtime-contracts` 0.29.0, and
+  `0006_generation_reference_images.py`, which now follows
+  `audiocpp_server_20261128`. The revision's id is unchanged. `product-ui`
+  is main's 0.24.0; this branch does not change that package. Earlier
+  records in this plan keep the numbers they were written with. Conflicts
+  resolved: the hosted contract page, the licence record, the generated
+  client (regenerated) and the journey list in `playwright.config.ts`, where
+  main removed a flaky discard journey and this branch adds the creator
+  panel's. A development database already at `reference_images_20261127`
+  from the old order reads as current but lacks main's audio.cpp table:
+  downgrade it to `content_generation_20261126` on the source before this
+  merge and then upgrade, or apply the statements of
+  `0005_audiocpp_server.py` by hand. Targeted checks on the merged tree `0f775489…`: 1,420 backend
+  tests (the assistant, migrations, contracts and the audio.cpp server),
+  ruff, mypy, the import boundary, the licence record, the CI policy tests,
+  the regenerated client, types, i18n, lint, Prettier, the journeys' type
+  check and the web unit suite (7,626). Not run: journeys and the full
+  pre-push suite (G3).
 - [ ] Phase 8: the connector (C4).
 - [ ] Phase 9: acceptance and closing records.
 

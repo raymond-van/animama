@@ -4,8 +4,8 @@ The release tools build signed macOS 15+ Apple-silicon candidates and support
 guarded updates, upgrade snapshots and installed-artifact smoke tests.
 Signed macOS preview builds 0.1.0 to 0.1.4 and stable releases 0.1.4, 0.1.5 and
 0.1.7 are published; the macOS update feed (`latest-mac.yml`) serves 0.1.7. Windows
-0.1.6 is published as a preview and as the first Windows stable release; the
-Windows update feed (`latest.yml`) serves 0.1.6.
+0.1.6 and 0.1.7 are each published as a preview and a stable release; the
+Windows update feed (`latest.yml`) serves 0.1.7.
 Animama's prebuilt distribution ends before 2027-01-01: the final
 release will never check for updates, and
 [Ending distribution](#ending-distribution) is the owner's runbook for it and
@@ -16,8 +16,9 @@ Windows x64 has the same tooling: a signed candidate builder
 ([Build a signed Windows candidate](#build-a-signed-windows-candidate)), guarded
 updates through its per-user installer, installed-artifact smoke and
 publication. Windows 0.1.6 was accepted by installing it over a used, signed
-0.1.5 installation; no earlier Windows release served a feed, so the in-app
-update prompt is first exercised from 0.1.6 to a later release. Release
+0.1.5 installation, and 0.1.7 by installing it over a used, signed 0.1.6; no
+Windows release before 0.1.6 served a feed, so the in-app update prompt is
+first exercised from 0.1.6 to 0.1.7. Release
 commands use isolated native profiles; they
 do not reset or create Compose stacks.
 
@@ -110,11 +111,6 @@ validation, kept unchanged in `tests/fixtures/update-policy-0.1.6.ts`, and
 through the current app.
 [ADR 0040](../../adr/0040-windows-update-feed-minimum-is-frozen.md) records
 the decision and its limits.
-
-The first Windows release after 0.1.6 also updates the Windows download row in
-`README.md`, `README.ja.md`, `README.ko.md` and `README.zh-Hans.md`, and the
-installation page's current-release text. Until then they describe 0.1.6,
-which requires Windows 11.
 
 ## Distribution selection
 
@@ -862,7 +858,7 @@ steps, each with its own approval:
 4. **Animama Cloud follow-ups.** Its landing download links, hosted privacy
    terms, operator dashboard download analytics and its copy of
    `included-content-attribution.txt` need the same change, and its next
-   repin admits `local-http` 28 and `runtime-contracts` 0.28.0.
+   repin admits `local-http` 29 and `runtime-contracts` 0.29.0.
 
 Before the cut-off, a revert restores updates and downloads for a new build;
 after it, reconnecting the custom domain restores service while the bucket

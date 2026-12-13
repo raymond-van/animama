@@ -110,6 +110,35 @@ def test_clone_runtime_projects_encoded_catalog_without_original() -> None:
     assert projected.payload is not None
     assert projected.payload["files"] == [catalog]
     assert projected.payload["name"] == "Narrator"
+    assert projected.payload["has_engine_reference"] is False
+
+
+def test_a_clone_with_a_server_reference_says_so_without_exposing_it() -> None:
+    handler = handler_for_kind(ContentKind.VOICE)
+    raw = clone_document()
+    raw["files"] = [*raw["files"], {"path": "reference.wav", "role": "engine_reference"}]  # type: ignore[misc]
+    document = handler.parse_document(raw, fallback_path=Path("voices/narrator"), descriptor_backed=True)
+    catalog = {"file_ref": "catalog", "filename": "voice.bin", "role": "pocket_voice_catalog"}
+    reference = {"file_ref": "reference", "filename": "reference.wav", "role": "engine_reference"}
+    projected = handler.project_runtime(
+        document.document,
+        RuntimeProjectionInput(
+            item_id="narrator",
+            runtime_root_id="root-voice",
+            slot_key="voice",
+            source={"type": "catalog_item"},
+            revision="a" * 64,
+            context={},
+            files=[reference, catalog],
+            logical_files={},
+            dependency_files={},
+            reference_map={},
+        ),
+    )
+
+    assert projected.payload is not None
+    assert projected.payload["files"] == [catalog]
+    assert projected.payload["has_engine_reference"] is True
 
 
 def test_clone_scan_rejects_malformed_source_despite_valid_header(tmp_path: Path) -> None:

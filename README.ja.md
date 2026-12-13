@@ -14,11 +14,14 @@
   <a href="README.zh-Hans.md">简体中文</a>
 </p>
 
-<p align="center">
-  <b>お知らせ</b>
-  <br>
-  2026年11月18日 · Animama を正式リリースし、オープンソースとして公開しました
-</p>
+<div align="center">
+  <table>
+    <tr><th colspan="2">お知らせ</th></tr>
+    <tr><td>12/08/26</td><td><a href="docs/backend/operations/local-models.md#run-an-audiocpp-server">audio.cpp</a> による TTS 連携を追加</td></tr>
+    <tr><td>11/28/26</td><td><a href="https://github.com/raymond-van/animama/releases/tag/v0.1.7">Animama 0.1.7</a> をリリース：ChatGPT でのサインイン、画像入力、ジェスチャーの生成など</td></tr>
+    <tr><td>11/18/26</td><td>Animama を正式リリースし、オープンソースとして公開しました</td></tr>
+  </table>
+</div>
 
 # Animama
 
@@ -51,7 +54,7 @@ Animama は、魅力たっぷりで表情豊かなコンパニオンを画面の
 | プラットフォーム | 動作環境 | インストーラー | サイズ |
 | --- | --- | --- | --- |
 | macOS | macOS 15 以降、Apple シリコン | [Animama-0.1.7-arm64.dmg](https://downloads.animama.ai/desktop/v0.1.7/Animama-0.1.7-arm64.dmg) | 419 MB（インストール後 893 MB） |
-| Windows | Windows 11 x64、ビルド 22000 以降 | [Animama-0.1.6-x64-setup.exe](https://downloads.animama.ai/desktop/v0.1.6/Animama-0.1.6-x64-setup.exe) | 377 MB（インストール後 988 MB） |
+| Windows | Windows 10 22H2 または Windows 11、x64 | [Animama-0.1.7-x64-setup.exe](https://downloads.animama.ai/desktop/v0.1.7/Animama-0.1.7-x64-setup.exe) | 378 MB（インストール後 992 MB） |
 
 Windows では、Animama が新しいアプリのため、SmartScreen に「Windows によって PC が保護されました」と表示されることがあります。**詳細情報** を選び、発行元が Raymond Van であることを確認してから **実行** を選んでください。
 

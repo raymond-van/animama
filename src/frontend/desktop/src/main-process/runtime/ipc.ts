@@ -6,18 +6,26 @@ import {
 } from "electron";
 import {
   featurePackIds,
+  type AudiocppFolderScan,
+  type AudiocppPocketPackage,
+  type AudiocppServerStatus,
+  type AudiocppStartResult,
   type CredentialStatus,
+  type CredentialStorage,
   type RuntimeStatus,
   type FeaturePackStatus,
   type FeaturePackId,
   type LoginItemStatus,
   type MenuCommand,
+  type MenuEntryStatus,
   type UpdateStatus,
 } from "../../../../shared/desktop-runtime.js";
 import { isUiLocale, type UiLocale } from "@animama/runtime-contracts/locale";
 import { RuntimeError, runtimeErrorCode } from "./errors.js";
 import { validateCredentialChanges } from "./vault.js";
 import { packId } from "../feature-packs/catalog.js";
+import { audiocppVoicesRequest } from "../audiocpp/setup.js";
+import { audiocppStartRequest } from "../audiocpp/server.js";
 
 export type RuntimeIpcOperations = {
   status(): RuntimeStatus;
@@ -25,7 +33,10 @@ export type RuntimeIpcOperations = {
   openLogs(): Promise<void>;
   openBackups?(): Promise<void>;
   quit(): void;
+  /** The owner accepted saving keys without a secret store (Linux). */
+  acceptUnprotectedStorage?(): Promise<void>;
   credentials(): CredentialStatus[];
+  credentialStorage?(): CredentialStorage;
   /** Save several key changes and apply them to the running backend. */
   changeCredentials?(changes: unknown): Promise<CredentialStatus[]>;
   featurePacks?(): FeaturePackStatus[];
@@ -43,7 +54,30 @@ export type RuntimeIpcOperations = {
   setLoginItem?(enabled: boolean): LoginItemStatus;
   /** The application-menu command waiting for the main window, taken once. */
   takeMenuCommand?(): MenuCommand | null;
+  /** Run the owner's audio.cpp server (D23); absent without the embedded runtime. */
+  audiocppServer?: {
+    status(): AudiocppServerStatus;
+    chooseProgram(): Promise<AudiocppServerStatus>;
+    chooseModels(): Promise<{
+      status: AudiocppServerStatus;
+      scan: AudiocppFolderScan | null;
+    }>;
+    scan(): Promise<AudiocppFolderScan | null>;
+    installVoices(
+      request: unknown,
+    ): Promise<{ pocketPackages: AudiocppPocketPackage[] }>;
+    start(request: {
+      backend: AudiocppStartRequest["backend"];
+      replace: boolean;
+    }): Promise<AudiocppStartResult>;
+    stop(): Promise<AudiocppServerStatus>;
+    setAutostart(enabled: boolean): AudiocppServerStatus;
+  };
+  /** A Linux AppImage's application-menu entry. */
+  menuEntry?(): MenuEntryStatus;
+  setMenuEntry?(enabled: boolean): MenuEntryStatus;
 };
+type AudiocppStartRequest = ReturnType<typeof audiocppStartRequest>;
 type Caller = {
   contents: WebContents;
   role: "main" | "recovery";
@@ -115,6 +149,17 @@ export class RuntimeIpcCallers {
         caller.contents.send("animama:feature-packs:progress", status);
     }
   }
+  /** The audio.cpp server's state goes to the main window's app only. */
+  broadcastAudiocppServer(status: AudiocppServerStatus): void {
+    for (const caller of this.callers.values()) {
+      if (
+        caller.role === "main" &&
+        !caller.contents.isDestroyed() &&
+        caller.contents.getURL().startsWith(`${caller.allowedUrl}/`)
+      )
+        caller.contents.send("animama:audiocpp-server:status-changed", status);
+    }
+  }
   broadcastUpdate(status: UpdateStatus): void {
     for (const caller of this.callers.values()) {
       if (
@@ -172,7 +217,17 @@ export function installRuntimeIpc(
     return operations.openBackups();
   });
   handle("runtime:quit", 0, true, () => operations.quit());
+  handle("runtime:accept-unprotected-storage", 0, true, () => {
+    if (!operations.acceptUnprotectedStorage)
+      throw new RuntimeError("embedded_runtime_unavailable");
+    return operations.acceptUnprotectedStorage();
+  });
   handle("credentials:list", 0, false, () => operations.credentials());
+  handle("credentials:storage", 0, false, () => {
+    if (!operations.credentialStorage)
+      throw new RuntimeError("embedded_runtime_unavailable");
+    return operations.credentialStorage();
+  });
   handle("credentials:apply", 1, false, (changes) => {
     if (!operations.changeCredentials)
       throw new RuntimeError("embedded_runtime_unavailable");
@@ -241,6 +296,54 @@ export function installRuntimeIpc(
     if (!operations.setLoginItem) throw new RuntimeError("feature_unavailable");
     return operations.setLoginItem(enabled);
   });
+  // The same rule for the application-menu entry: the renderer turns it on or
+  // off and never names a file; main writes it for the running AppImage.
+  handle(
+    "menu-entry:status",
+    0,
+    false,
+    () => operations.menuEntry?.() ?? { available: false },
+  );
+  handle("menu-entry:set", 1, false, (enabled) => {
+    if (typeof enabled !== "boolean")
+      throw new RuntimeError("ipc_arguments_invalid");
+    if (!operations.setMenuEntry) throw new RuntimeError("feature_unavailable");
+    return operations.setMenuEntry(enabled);
+  });
   // Only the main app window acts on an application-menu command.
   handle("menu:take", 0, false, () => operations.takeMenuCommand?.() ?? null);
+  // Only the main app window runs the owner's audio.cpp server (D23). The
+  // program and models folder come from main's own pickers, never from IPC.
+  const server = () => {
+    if (!operations.audiocppServer)
+      throw new RuntimeError("feature_unavailable");
+    return operations.audiocppServer;
+  };
+  handle(
+    "audiocpp-server:status",
+    0,
+    false,
+    () => operations.audiocppServer?.status() ?? { available: false },
+  );
+  handle("audiocpp-server:choose-program", 0, false, () =>
+    server().chooseProgram(),
+  );
+  handle("audiocpp-server:choose-models", 0, false, () =>
+    server().chooseModels(),
+  );
+  handle("audiocpp-server:scan", 0, false, () => server().scan());
+  handle("audiocpp-server:install-voices", 1, false, (request) => {
+    const valid = audiocppVoicesRequest(request);
+    return server().installVoices(valid);
+  });
+  handle("audiocpp-server:start", 1, false, (request) => {
+    const valid = audiocppStartRequest(request);
+    return server().start(valid);
+  });
+  handle("audiocpp-server:stop", 0, false, () => server().stop());
+  handle("audiocpp-server:set-autostart", 1, false, (enabled) => {
+    if (typeof enabled !== "boolean")
+      throw new RuntimeError("ipc_arguments_invalid");
+    return server().setAutostart(enabled);
+  });
 }

@@ -6,8 +6,8 @@ configured maintainer. CI publication is not configured as the release path.
 
 Signed macOS previews 0.1.0 to 0.1.4 and stable releases 0.1.4, 0.1.5 and 0.1.7
 are published; the macOS update feed (`latest-mac.yml`) serves 0.1.7. Windows 0.1.6
-is published as a preview and as the first Windows stable release; the Windows
-update feed (`latest.yml`) serves 0.1.6.
+and 0.1.7 are each published as a preview and a stable release; the Windows
+update feed (`latest.yml`) serves 0.1.7.
 Before distribution ends, a final release turns update checks and model
 downloads off; [Ending distribution](releases.md#ending-distribution) covers it
 and the cut-off. A local signed candidate can be built before the
@@ -36,6 +36,7 @@ decision below.
 | Distribution / public preview | Currently not authorized. The publisher requires the selected destination to serve anonymously (a public GitHub repository or the R2 custom domain), a passing release scan and separate approval of the exact candidate/packs. A private destination cannot serve installed-app downloads; a different private testing transport would require a separate design and approval. |
 | Native acceptance             | Check physical microphone/audio, windows/shortcuts, in-place offline speech install/removal and offline dictation (for the final release, removal and dictation after upgrading the previous release with offline speech installed), packs when a pack is active, failures/recovery and a real forward signed upgrade. Record supported OS and compatible app/pack versions actually exercised. |
 | Stable promotion              | `raymond-van` reviews the exact DMG-bound manual receipt, required-name smoke/network reports and a rerun dependency audit, then runs the final publisher command.                                                                                                                                                                                                              |
+| Release notes                 | Before stable promotion, tag the release commit and draft its notes-only GitHub Release with the owner-approved text; publish the draft right after the stable feed verifies ([Release notes and tags](#release-notes-and-tags)). The app's update panel links to that page.                                                                      |
 
 Windows x64 passes the same gates with its own commands; see
 [Windows candidates](#windows-candidates). macOS 15 and Windows 10 version 1903
@@ -322,6 +323,62 @@ app/pack version matrix. Only then update `desktop/runtime/size-baseline.json`
 from the released size report and record any approved exception. Do not turn
 unsigned staging sizes or synthetic recovery tests into a release baseline or
 completed acceptance report.
+
+## Release notes and tags
+
+Each stable version gets an annotated `v<version>` tag on the commit it was
+built from and a GitHub Release on `raymond-van/animama` that holds only notes
+and links. Installers stay on `downloads.animama.ai`, and installed apps keep
+updating from it. The desktop update panel links "What's new in <version>" to
+`https://github.com/raymond-van/animama/releases/tag/v<version>`, so the release
+is prepared as a draft before stable promotion and published right after the
+stable feed verifies. Previews get no GitHub Release, because the stable updater
+never offers them.
+
+1. **Draft the notes.** List the pull requests merged since the previous
+   release's commit; each merge commit's body is its pull request title:
+   `git log --first-parent --merges --format='%h %b' v<previous>..<release-commit>`
+   (GitHub's "Generate release notes" gives the same list). Keep what users
+   notice, under **New**, **Improved** and **Fixed**, and add a section for a
+   platform whose changes differ. Leave out documentation, CI and release pull
+   requests. Write for users: no internal names, private plans or unpublished
+   dates. Add a download table linking each installer and its checksum file,
+   for example `https://downloads.animama.ai/desktop/v<version>/SHA256SUMS.txt`.
+   Keep the file in the release worktree's ignored
+   `.animama-drafts/desktop-release/notes-<version>.md`.
+2. **Approve.** The owner approves the exact notes with the stable publication
+   request. Tagging and publishing are public actions; neither follows from a
+   passing check.
+3. **Tag and draft, before stable promotion.** From any checkout that has the
+   release commit (the commands are for bash):
+
+   ```bash
+   version="<version>"
+   release_commit="<full release commit SHA>"
+   notes_file=".animama-drafts/desktop-release/notes-$version.md"
+   git tag -a "v$version" "$release_commit" -m "Animama $version"
+   git push origin "refs/tags/v$version"
+   gh release create "v$version" --repo raymond-van/animama --verify-tag --draft \
+     --title "Animama $version" --notes-file "$notes_file"
+   ```
+
+   This surfaces tag, sign-in and notes errors before the feed goes live. The
+   draft stays private, so its checksum links may point at files the stable
+   publisher has not uploaded yet.
+4. **Publish, right after the stable feed verifies.** Pass `--latest` only when
+   this is the highest released version; otherwise pass `--latest=false`:
+
+   ```bash
+   gh release edit "v$version" --repo raymond-van/animama --draft=false --latest
+   ```
+
+   Then open the release page anonymously and check every link.
+
+Prefer one commit for both targets of a version: merge both redistribution
+receipts before either signed build, so the tag is exact for both. When the
+version already has a tag and release because the other target published first,
+edit that release to add this target's downloads; never retag. If this target
+was built from another commit, also name that commit in the notes.
 
 ## Failure and handoff
 

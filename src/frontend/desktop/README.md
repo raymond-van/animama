@@ -9,8 +9,9 @@ require Docker or development servers on the user's computer.
 **No signed public release is available.** Fresh-source staging, complete starter
 inputs and signed/native acceptance remain pending. Local signed candidates can
 be built with a private release repository; private GitHub pack/update downloads
-are unsupported. Windows and Linux self-contained packaging are deferred.
-Intel/universal Mac and Windows ARM are unsupported.
+are unsupported. Linux x64 is built from source only, as an unsigned AppImage
+([Linux AppImage](../../../docs/frontend/desktop/platforms.md#linux-appimage)).
+Intel/universal Mac, Windows ARM and Linux arm64 are unsupported.
 
 ## Documentation
 

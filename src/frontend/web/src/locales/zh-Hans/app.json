@@ -164,6 +164,10 @@
   },
   "shortcuts": {
     "configureFailed": "无法配置桌面快捷键。",
+    "inputMonitoring": {
+      "description": "macOS 询问时，请允许 Animama 接收按键，这样在其他应用位于前台时，按住按键说话快捷键也能取消语音模式静音。如果 macOS 没有询问，可以在“应用设置 → 快捷键”中允许。Animama 只响应这个快捷键。",
+      "title": "按键说话需要“输入监控”权限"
+    },
     "unavailable": "桌面快捷键不可用",
     "unmuteFailed": "无法为按键说话取消语音模式静音。",
     "updateFailed": "无法更新桌面快捷键状态。"
@@ -172,6 +176,8 @@
     "pocketVoiceUnavailable": "Pocket 语音不可用",
     "unavailable": "文字转语音不可用",
     "warnings": {
+      "audiocppMissingAnima": "此回复的 audio.cpp 语音需要 Anima 上下文。",
+      "audiocppUnsupported": "audio.cpp 语音需要 Web Audio API，但此浏览器不支持。",
       "browserGenerateFailed": "无法为此回复生成浏览器语音。",
       "browserPlayFailed": "无法为此回复播放浏览器语音。",
       "browserUnsupported": "此浏览器不支持语音合成。",

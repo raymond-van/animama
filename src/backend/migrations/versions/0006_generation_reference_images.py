@@ -1,7 +1,7 @@
 """Link the content assistant's conversations to their reference images (spec #942, R8.2).
 
 Revision ID: reference_images_20261127
-Revises: content_generation_20261126
+Revises: audiocpp_server_20261128
 Create Date: 2026-11-27
 
 A reference image is a user file, stored as a chat image is. A row here makes
@@ -18,7 +18,7 @@ from collections.abc import Sequence
 from alembic import op
 
 revision: str = "reference_images_20261127"
-down_revision: str | None = "content_generation_20261126"
+down_revision: str | None = "audiocpp_server_20261128"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

@@ -1,6 +1,6 @@
 ---
 name: animama-desktop-release
-description: Build a signed Animama desktop release candidate from the latest main — release branch and version, model inputs, dependency audit, private-pack fetch, stage and audit, the owner's redistribution review receipt merged to main, the signed and notarized macOS build (or the Authenticode-signed build on the Windows host), the release scan and evidence checks — then run the fresh-account smoke in a disposable VM clone (or hand it to the owner for a test account) and, only on separate approval, publish a preview or stable release. Use when the owner asks to build, sign, notarize, smoke, scan, resume or publish a desktop release or candidate, or for a signing rehearsal.
+description: Build a signed Animama desktop release candidate from the latest main — release branch and version, model inputs, dependency audit, private-pack fetch, stage and audit, the owner's redistribution review receipt merged to main, the signed and notarized macOS build (or the Authenticode-signed build on the Windows host), the release scan and evidence checks — then run the fresh-account smoke in a disposable VM clone (or hand it to the owner for a test account) and, only on separate approval, publish a preview or stable release, and tag each stable release with a notes-only GitHub Release. Use when the owner asks to build, sign, notarize, smoke, scan, resume or publish a desktop release or candidate, or for a signing rehearsal.
 ---
 
 # Animama Desktop Release
@@ -31,6 +31,8 @@ under `desktop/` are relative to `src/frontend`.
   - **Publication**: a preview or stable publish needs an explicit request naming
     the version and stage. Stable also needs the owner's own acceptance JSON;
     never fill its checks or approval fields.
+  - **Release notes**: the owner approves the exact notes text before you push
+    the `v<version>` tag or create the GitHub Release.
 - **Credentials stay in owner-only files.** Load one only for the single command
   that needs it, in a subshell (`set -a; . <file>; set +a`). Never print, copy,
   `cat`, `grep` or log a credential file or value. Use the pack read token for
@@ -152,21 +154,31 @@ under `desktop/` are relative to `src/frontend`.
 12. **Publish (owner gate, only on request).**
     - **Preview:** run the publisher's preview stage.
     - **Stable:** only after the owner's native acceptance. First rerun the
-      dependency audit and the Electron check, and present the results. Then
-      publish with the owner's acceptance JSON. A target's first stable needs
+      dependency audit and the Electron check, and present the results with
+      draft release notes
+      ([release notes and tags](../../../docs/frontend/desktop/release-process.md#release-notes-and-tags)).
+      Then publish with the owner's acceptance JSON. A target's first stable needs
       an older signed build of that target, with a migratable schema, to
       upgrade from ([Windows](references/commands.md#windows-publication-and-the-first-stable)).
 
     Verify every published object anonymously
-    ([commands](references/commands.md#publication)). A preview publish is
+    ([commands](references/commands.md#publication)). For a stable release,
+    tag the release commit and create the GitHub Release as a draft with the
+    approved notes before running the stable publisher, then publish the draft
+    right after the stable feed verifies and check its page and links
+    anonymously ([release notes and tags](../../../docs/frontend/desktop/release-process.md#release-notes-and-tags)).
+    The app's update panel links to that page. If the other target already
+    published this version, edit its release instead of retagging. A preview
+    publish is
     followed by the owner's native acceptance; on request, install the app for it
     ([commands](references/commands.md#install-for-native-acceptance)). After a
     stable release,
     propose a follow-up to update `desktop/runtime/size-baseline.json` from the
     released size report.
 13. **Clean up** after publication or abandonment. Close the release issue with
-    a comment naming the published stage. The publisher runs from the release
-    worktree, so keep it until then. Remove it with the
+    a comment naming the published stage and, for a stable release, linking
+    the GitHub Release. The publisher runs from the release worktree, so keep
+    it until then. Remove it with the
     [worktree cleanup procedure](../../../docs/backend/operations/development.md#cleaning-up-worktree-stacks);
     the release has no Compose stack.
 

@@ -3,6 +3,7 @@ import { useProductApiClient } from "@animama/product-ui";
 import {
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -31,6 +32,7 @@ import {
   SUPPORTED_LOCALES,
 } from "@animama/runtime-contracts/locale";
 import { SafetySettingsSection } from "@/ui/settings/SafetySettingsSection";
+import { AudiocppServerSettings } from "@/ui/settings/audiocpp/AudiocppServerSettings";
 import { WebSearchSettings } from "@/ui/settings/web-search/WebSearchSettings";
 
 import {
@@ -60,6 +62,8 @@ import {
   type DesktopShortcutMap,
 } from "@/lib/settings/desktop-shortcuts";
 import { useDesktopLoginItem } from "@/hooks/useDesktopLoginItem";
+import { useDesktopMenuEntry } from "@/hooks/useDesktopMenuEntry";
+import { useDesktopShortcutPermission } from "@/hooks/useDesktopShortcutPermission";
 import { useDesktopUpdates } from "@/hooks/useDesktopUpdates";
 import type { AppSettingsRequest } from "@/stores/app-settings-request-store";
 import { APPEARANCE_COLOR_TOKENS } from "@/lib/theme/appearance-overrides";
@@ -89,6 +93,7 @@ import {
   colorTokenLabel,
 } from "@/ui/settings/AppearanceSettings";
 import { LanguageSetting } from "@/ui/settings/LanguageSetting";
+import { PressToTalkStatusNote } from "@/ui/settings/PressToTalkStatusNote";
 import { SpeechLanguageNotice } from "@/ui/settings/SpeechLanguageNotice";
 import { useRuntimePlatform } from "@/platform/RuntimePlatformProvider";
 import {
@@ -116,6 +121,7 @@ import {
 import {
   getTtsProviderOptions,
   resolvePreferredTtsProvider,
+  ttsProviderOffers,
   toTtsProvider,
   type TtsProvider,
 } from "@/lib/speech/tts-provider";
@@ -138,6 +144,7 @@ import {
 import { DesktopFeaturePacksPanel } from "@/ui/settings/DesktopFeaturePacksPanel";
 import { DesktopUpdatesPanel } from "@/ui/settings/DesktopUpdatesPanel";
 import { LaunchAtLoginSetting } from "@/ui/settings/LaunchAtLoginSetting";
+import { ApplicationMenuEntrySetting } from "@/ui/settings/ApplicationMenuEntrySetting";
 import { VoiceCloneSettings } from "@/ui/settings/VoiceDownloads";
 import { ChoiceTabsList } from "@/ui/settings/choice-tabs/ChoiceTabsList";
 import { Tabs, TabsContent } from "@/ui/components/tabs";
@@ -195,6 +202,8 @@ type ShortcutRecorderProps = {
   onStartRecording: () => void;
   onCancelRecording: () => void;
   onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
+  /** A status note shown under the row, such as a missing permission. */
+  children?: ReactNode;
 };
 
 function ShortcutRecorder({
@@ -207,6 +216,7 @@ function ShortcutRecorder({
   onStartRecording,
   onCancelRecording,
   onKeyDown,
+  children,
 }: ShortcutRecorderProps) {
   const { t } = useTranslation("settings");
   const { os } = useRuntimePlatform();
@@ -240,7 +250,58 @@ function ShortcutRecorder({
               )}
         </Button>
       }
-    />
+    >
+      {children}
+    </SettingsRow>
+  );
+}
+
+/**
+ * Press to talk sees its hold shortcut while another app is in front only with
+ * macOS Input Monitoring. Allow shows macOS's prompt if it was never answered;
+ * after a denial only System Settings can grant it.
+ */
+function InputMonitoringNote({
+  disabled,
+  onAllow,
+  onOpenSettings,
+}: {
+  disabled: boolean;
+  onAllow: () => void;
+  onOpenSettings?: () => void;
+}) {
+  const { t } = useTranslation("settings");
+  const noteId = useId();
+  return (
+    <div className="space-y-2">
+      <p id={noteId} className="text-muted-foreground text-xs">
+        {t("shortcuts.inputMonitoring.note")}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={disabled}
+          aria-describedby={noteId}
+          onClick={onAllow}
+        >
+          {t("shortcuts.inputMonitoring.allow")}
+        </Button>
+        {onOpenSettings ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            disabled={disabled}
+            aria-describedby={noteId}
+            onClick={onOpenSettings}
+          >
+            {t("shortcuts.inputMonitoring.openSettings")}
+          </Button>
+        ) : null}
+      </div>
+    </div>
   );
 }
 
@@ -800,7 +861,7 @@ export function ApplicationSettingsModal({
         const resolvedTts = resolvePreferredTtsProvider({
           savedProvider: initialSavedTtsProvider,
           platform,
-          offers: { gemini: capabilities.gemini_tts != null },
+          offers: ttsProviderOffers(capabilities),
         });
 
         if (cancelled) return;
@@ -888,10 +949,11 @@ export function ApplicationSettingsModal({
     getSttProviderOptions(parakeetAvailable, platform, offlineRoute.engine),
     offlineRoute.engine,
   );
-  const geminiTtsOffered = runtimeCapabilities.data?.gemini_tts != null;
-  const ttsProviderOptions = getTtsProviderOptions(platform, {
-    gemini: geminiTtsOffered,
-  });
+  // audio.cpp is listed before its server is set, since that is where it is set.
+  const ttsProviderOptions = getTtsProviderOptions(
+    platform,
+    ttsProviderOffers(runtimeCapabilities.data),
+  );
 
   const selectedSttOption = getSttSettingsSelection(
     selectedSttProvider,
@@ -1256,9 +1318,11 @@ export function ApplicationSettingsModal({
   // unpackaged or unsupported desktop), so its entry is hidden then too.
   const desktopUpdates = useDesktopUpdates();
   const loginItem = useDesktopLoginItem(open);
+  const menuEntry = useDesktopMenuEntry(open);
   const credentialsAvailable = useDesktopCredentialsAvailable();
   const desktopShortcutsAvailable =
     platform.isDesktop && Boolean(platform.desktopBridge.shortcuts);
+  const shortcutPermission = useDesktopShortcutPermission(open);
   const isAudioBusy = isBusy;
 
   /** Group fields for an entry: its stable ID and its searchable display name. */
@@ -1394,9 +1458,19 @@ export function ApplicationSettingsModal({
       ...inGroup("startup"),
       label: t("launchAtLogin.label"),
       keywords: ["startup", "login", "autostart", "open automatically", "boot"],
-      // Packaged macOS and Windows apps only.
+      // Packaged macOS and Windows apps, and a Linux AppImage.
       hidden: !loginItem.status.available,
       render: () => <LaunchAtLoginSetting loginItem={loginItem} />,
+    },
+    {
+      id: "application-menu-entry",
+      section: "General",
+      ...inGroup("startup"),
+      label: t("menuEntry.label"),
+      keywords: ["application menu", "launcher", "desktop entry", "shortcut"],
+      // A Linux AppImage only.
+      hidden: !menuEntry.status.available,
+      render: () => <ApplicationMenuEntrySetting menuEntry={menuEntry} />,
     },
     {
       id: "feature-packs",
@@ -1646,6 +1720,8 @@ export function ApplicationSettingsModal({
         "pocket",
         "elevenlabs",
         "gemini",
+        "audio.cpp",
+        "audiocpp",
         "voice",
       ],
       render: () => (
@@ -1708,6 +1784,9 @@ export function ApplicationSettingsModal({
                     description={t("voice.tts.elevenLabs.key.description")}
                     className={cn(FLAT_SETTINGS_PANEL_CLASS_NAME, "py-3")}
                   />
+                ) : null}
+                {option.id === "audiocpp" ? (
+                  <AudiocppServerSettings disabled={isBusy || !ttsEnabled} />
                 ) : null}
                 {option.id === "gemini" ? (
                   <>
@@ -1795,7 +1874,22 @@ export function ApplicationSettingsModal({
             onStartRecording={() => handleShortcutRecordingStart(row.action)}
             onCancelRecording={() => setRecordingShortcutAction(null)}
             onKeyDown={(event) => handleShortcutKeyDown(row.action, event)}
-          />
+          >
+            {row.action !==
+            "press_to_talk" ? null : shortcutPermission.requiresPermission ? (
+              <InputMonitoringNote
+                disabled={isBusy}
+                onAllow={() => void shortcutPermission.request()}
+                onOpenSettings={
+                  shortcutPermission.openSettings
+                    ? () => void shortcutPermission.openSettings?.()
+                    : undefined
+                }
+              />
+            ) : (
+              <PressToTalkStatusNote status={shortcutPermission.pressToTalk} />
+            )}
+          </ShortcutRecorder>
         ),
       };
     }),

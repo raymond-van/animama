@@ -266,7 +266,8 @@ class FinalizedSpeechPort(Protocol):
     """Finalized speech for a chat reply: each segment prepared, then streamed as PCM payloads.
 
     A composition may offer it for Gemini through ``ChatTurnServices.gemini_speech``;
-    ElevenLabs speaks in realtime instead.
+    ElevenLabs speaks in realtime instead, and audio.cpp has its own port
+    (``AudiocppSpeechPort``).
     """
 
     async def prepare_finalized(
@@ -287,6 +288,65 @@ class FinalizedSpeechPort(Protocol):
         ``language_code`` is the conversation language (ISO 639-1), or ``None`` to
         let the provider detect it.
         """
+        ...
+
+    def stream_finalized(self, prepared: FinalizedSpeech) -> AsyncIterator[dict[str, Any]]:
+        """Stream the segment's audio as ``audio`` payloads, then ``done`` or ``error``."""
+        ...
+
+
+@dataclass(frozen=True, slots=True)
+class AudiocppVoiceChoice:
+    """The audio.cpp voice an Anima's settings name (spec #962 R5).
+
+    ``model_id`` is a model on the owner's server. The voice is a built-in
+    ``voice_id``, a clone's ``reference_wav`` (mono 16-bit WAV, sent inline) with
+    its ``reference_text`` transcript, or neither, which speaks in the model's own
+    voice.
+    """
+
+    model_id: str
+    voice_id: str | None = None
+    reference_wav: bytes | None = field(default=None, repr=False)
+    reference_text: str | None = None
+
+
+class AudiocppSpeechPort(Protocol):
+    """Finalized speech through the owner's audio.cpp server (spec #962), local compositions only.
+
+    Like ``FinalizedSpeechPort``, each segment is prepared and then streamed as PCM
+    payloads, but at the model's own rate (``output_format`` ``pcm_<rate>``, mono).
+    The turn resolves the Anima's voice and passes it whole.
+    """
+
+    async def check_server(self) -> None:
+        """Refuse with ``audiocpp_server_not_set`` while no server is saved.
+
+        A reply asks this before reading the Anima's own setting, so a missing
+        server is the reason it gives (R7).
+        """
+        ...
+
+    async def pocket_model(self) -> str:
+        """The ID of the Pocket model the server speaks Pocket TTS with (R2).
+
+        Refuses with an ``audiocpp_*`` code when there is no server, it does not
+        answer, or it has no usable Pocket model.
+        """
+        ...
+
+    async def prepare_finalized(
+        self,
+        principal: RequestPrincipal,
+        *,
+        voice: AudiocppVoiceChoice,
+        run_id: str,
+        text: str,
+        emotional_tone: str | None,
+        emotional_state: dict[str, int] | None,
+        language_code: str | None = None,
+    ) -> FinalizedSpeech:
+        """Prepare one segment; a reason the voice cannot speak is a ``ProductRefusal`` with an ``audiocpp_*`` code."""
         ...
 
     def stream_finalized(self, prepared: FinalizedSpeech) -> AsyncIterator[dict[str, Any]]:
@@ -491,6 +551,15 @@ class ChatTurnServices(Protocol):
 
         Read only when a turn asks for Gemini voice. The turn resolves the Anima's
         prebuilt voice itself and passes it as ``voice_id``.
+        """
+        ...
+
+    @property
+    def audiocpp_speech(self) -> AudiocppSpeechPort | None:
+        """Speech through the owner's audio.cpp server, or ``None`` where the composition does not offer it.
+
+        Read only when a turn asks for an audio.cpp voice or for Pocket TTS through the server
+        (``transport: "server"``); the hosted composition offers none.
         """
         ...
 

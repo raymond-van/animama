@@ -1,4 +1,134 @@
 {
+  "audiocpp": {
+    "clones": {
+      "fileTooLarge": "The voice reference is too large. Use a shorter recording.",
+      "silent": "The recording has no sound.",
+      "transcriptTooLong": "The transcript is too long. Keep it under 8 KB.",
+      "unreadable": "This browser could not read the recording. Use a WAV, MP3 or Ogg file."
+    },
+    "config": {
+      "backend": "Backend",
+      "backendHelp": "Match the audio.cpp build you have.",
+      "backends": {
+        "cpu": "CPU",
+        "cuda": "CUDA",
+        "vulkan": "Vulkan"
+      },
+      "errors": {
+        "config_refused": "animama-tts.json in this folder is not an ordinary file, so Animama left it alone.",
+        "config_write_failed": "Animama could not write animama-tts.json in this folder.",
+        "embeddings_refused": "The embeddings folder beside the Pocket model is not an ordinary folder, so Animama left it alone.",
+        "embeddings_write_failed": "Animama could not write to the embeddings folder.",
+        "folder_invalid": "Animama could not open that folder.",
+        "no_free_port": "No free port was found for the server.",
+        "no_models": "Animama recognizes none of the models in this folder.",
+        "no_pocket_model": "This folder has no Pocket model."
+      },
+      "replaceConfirm": "Replace",
+      "replaceTitle": "Replace animama-tts.json?",
+      "skipped": {
+        "ambiguous": "Left out, matches more than one model: {{files}}",
+        "language": "Left out, a Pocket model without its language in the name: {{files}}",
+        "link": "Left out, links rather than files: {{files}}",
+        "unknown": "Left out, not recognized: {{files}}"
+      },
+      "truncated": "This folder holds too many files, so only part of it was searched.",
+      "voices": {
+        "copy": "Copy Pocket voices",
+        "different": "Different from Animama's, left in place: {{voices}}",
+        "failed": "Could not copy: {{voices}}",
+        "missing_one": "{{count}} voice is not on the server yet.",
+        "missing_other": "{{count}} voices are not on the server yet.",
+        "refused": "Left alone because they are not ordinary files: {{voices}}",
+        "replace": "Replace different files…",
+        "replaced": "Replaced: {{voices}}",
+        "replaceDescription": "These files in embeddings/ differ from Animama's: {{voices}}. Animama will replace them with its own.",
+        "replaceTitle": "Replace the different voice files?",
+        "sourcesFailed": "Animama could not read its own Pocket voices, so none were copied."
+      }
+    },
+    "models": {
+      "choosePerAnima": "Choose a model and a voice for each Anima in its Voice section.",
+      "empty": "The server has no text-to-speech models. Add one to its configuration.",
+      "followsTone": "follows the reply's tone",
+      "languages": "Languages: {{languages}}",
+      "licence": {
+        "conditional": "{{name}}: commercial use with conditions",
+        "no": "{{name}}: no commercial use",
+        "unclear": "{{name}}: commercial use unclear",
+        "yes": "{{name}}: commercial use allowed"
+      },
+      "memory": "about {{gb}} GB of memory on an M5 Mac",
+      "speaksWhenDone": "speaks each sentence once it is ready",
+      "streams": "streams",
+      "title": "Models on this server"
+    },
+    "pocket": {
+      "choose": "Choose a model",
+      "model": "PocketTTS model",
+      "saved": "PocketTTS model saved."
+    },
+    "runner": {
+      "autostart": "Start with Animama",
+      "choose": "Choose…",
+      "failed": {
+        "audiocpp_models_missing": "Choose the models folder first.",
+        "audiocpp_program_blocked": "macOS blocked audiocpp_server. Allow it in System Settings → Privacy & Security, then start again.",
+        "audiocpp_program_invalid": "That folder has no audiocpp_server Animama can run.",
+        "audiocpp_program_missing": "Animama cannot find audiocpp_server. Install audio.cpp or choose its folder.",
+        "audiocpp_token_not_stored": "The server requires a token, but Animama could not save it. Start again.",
+        "config_unsafe": "This folder's animama-tts.json turns on audio.cpp's web interface, model management or cross-site access, so Animama did not start it. Start the server from here to replace the config.",
+        "generic": "The server could not start.",
+        "health_timeout": "The server did not answer within a minute.",
+        "port_in_use": "Another program took the server's port. Start again to use another.",
+        "server_exited": "The server stopped. Its log, audiocpp-server.log, is in Animama's logs folder."
+      },
+      "homebrew": "{{folder}} (Homebrew)",
+      "models": "Models folder",
+      "modelsMissing": "Not chosen. Get a model with audio.cpp's model manager, then choose its folder.",
+      "program": "audio.cpp",
+      "programMissing": "Not found. Install it with Homebrew (brew install audio-cpp), or choose the folder that holds audiocpp_server.",
+      "replaceDescription": "This folder's animama-tts.json names other models or turns on settings Animama does not start. Animama will replace it with one for the models listed here.",
+      "running": "Running on port {{port}} while Animama is open.",
+      "selfRun": "Use a server I run myself",
+      "start": "Start server",
+      "starting": "Starting… The first reply waits while its model loads.",
+      "stop": "Stop server",
+      "stopped": "Not running.",
+      "title": "Run audio.cpp"
+    },
+    "server": {
+      "address": "Server address",
+      "addressHelp": "An audio.cpp server on this computer: localhost or a loopback address, or host.docker.internal from Docker.",
+      "connected": "Connected.",
+      "connectedVersion": "Connected to audio.cpp {{version}}.",
+      "description": "Animama can speak with audio.cpp on this computer. It never downloads audio.cpp or its models.",
+      "forget": "Forget server",
+      "forgotten": "audio.cpp server forgotten.",
+      "guide": "How to run one",
+      "loadFailed": "The audio.cpp settings could not be loaded.",
+      "notAnswering": "The server is not answering.",
+      "opensInBrowser": "(opens in your browser)",
+      "saved": "audio.cpp server saved."
+    },
+    "token": {
+      "configured": "A token is saved for this address.",
+      "encrypted": "Only for a server built to require one. Encrypted on this computer and sent only to this address.",
+      "label": "Token",
+      "noOrigin": "A token is saved without its address, so it is not sent. Enter it again.",
+      "noOriginEnv": "A token is set without {{origin}}, so it is not sent.",
+      "notRemoved": "The token could not be removed.",
+      "notRemovedReason": "The token could not be removed: {{reason}}",
+      "notSet": "No token is saved.",
+      "notSetEnv": "No token is set. To use one, set {{key}} and {{origin}} for the backend.",
+      "notStored": "The address was saved, but the token could not be.",
+      "notStoredReason": "The address was saved, but the token could not be: {{reason}}",
+      "otherAddress": "The saved token is for another address, so it is not sent here. Enter it again.",
+      "otherAddressEnv": "{{origin}} names another address, so the token is not sent here.",
+      "remove": "Remove token",
+      "replacePlaceholder": "Saved; enter a new token to replace it"
+    }
+  },
   "cloning": {
     "changeFailed": "The cloning model change did not finish. Retry in a moment.",
     "checking": "Checking voice cloning…",
@@ -229,6 +359,9 @@
       "variantsLabel": "{{engine}} versions"
     },
     "tts": {
+      "audiocpp": {
+        "description": "Speech from an audio.cpp server you run on this computer."
+      },
       "audioWorkletUnsupported": "AudioWorklet is not supported in this browser.",
       "browser": {
         "description": "Browser speech synthesis via the Web Speech API.",

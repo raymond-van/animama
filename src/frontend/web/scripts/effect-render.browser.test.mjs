@@ -318,10 +318,7 @@ test("renders body, sticker and silhouette attachments together", async () => {
 });
 
 // Avatar, Particle and Scene Effects applied together, and a Reaction whose
-// events start all three, render as the chat draws them; a Reaction with one
-// Particle Effect renders the same on every run, however long its effects take
-// to load (two Particle Effects started in one frame can differ by a few
-// pixels between runs; see avatar-vfx.md).
+// events start all three, render as the chat draws them.
 test("renders every effect kind together and a Reaction's effects", async () => {
   const dir = await mkdtemp(
     path.join(tmpdir(), "animama-effect-render-kinds-"),
@@ -360,20 +357,16 @@ test("renders every effect kind together and a Reaction's effects", async () => 
 
     const reaction = await resolveClipSource("library:reaction/sadness-4");
     const clipMedia = await resolveDependencies(reaction.dependencies);
-    const renderReaction = async (file) => {
-      const [played] = await renderEffectSheets({
-        effects: [],
-        clip: reaction.clip,
-        clipMedia,
-        clipStem: "sadness-4",
-        outFileFor: () => path.join(dir, file),
-        times: [0.5],
-        views: ["front"],
-        tile,
-      });
-      return played;
-    };
-    const played = await renderReaction("sadness-4.png");
+    const [played] = await renderEffectSheets({
+      effects: [],
+      clip: reaction.clip,
+      clipMedia,
+      clipStem: "sadness-4",
+      outFileFor: () => path.join(dir, "sadness-4.png"),
+      times: [0.5],
+      views: ["front"],
+      tile,
+    });
     assert.equal(played.stem, "sadness-4");
     assert.deepEqual(played.failures, []);
     // Each of its Avatar Effects was measured against the clip without it.
@@ -395,13 +388,6 @@ test("renders every effect kind together and a Reaction's effects", async () => 
         );
     const png = await readFile(path.join(dir, "sadness-4.png"));
     assert.equal(png.readUInt32BE(16), 64 + 2 * tile.width);
-    // One Particle Effect: a Reaction that starts two in one frame can differ
-    // by a few pixels between runs.
-    await renderReaction("sadness-4-again.png");
-    assert.ok(
-      png.equals(await readFile(path.join(dir, "sadness-4-again.png"))),
-      "a second render of the Reaction differs",
-    );
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

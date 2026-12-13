@@ -564,6 +564,37 @@
     "savedAvatar": "현재 저장된 아바타"
   },
   "voices": {
+    "audiocpp": {
+      "chooseModel": "모델 선택",
+      "chooseVoice": "음성 선택",
+      "clone": "복제 음성: {{name}}",
+      "cloneHelp": "깨끗한 음성을 5~15초 분량으로 사용하세요. 녹음은 이 컴퓨터에만 보관됩니다.",
+      "cloneMissing": "장착된 음성은 audio.cpp 복제 음성이 아닙니다. 복제 음성이나 다른 음성을 선택하세요.",
+      "cloneName": "복제 음성 이름",
+      "cloneNeedsTranscript": "복제 음성: {{name}} (전사 텍스트 필요)",
+      "cloneSave": "복제 음성 저장",
+      "cloneSaved": "복제 음성을 저장했습니다. 음성으로 선택하세요.",
+      "cloneSaveFailed": "복제 음성을 저장할 수 없습니다.",
+      "cloneSaving": "저장하는 중…",
+      "languageNotice": "{{model}}의 지원 언어에 {{language}}이(가) 없어 잘 말하지 못할 수 있습니다.",
+      "model": "모델",
+      "modelGone": "서버에 더 이상 {{model}}이(가) 없습니다. 다른 모델을 선택하세요.",
+      "modelVoice": "모델 기본 음성",
+      "newClone": "새 audio.cpp 복제 음성",
+      "noModels": "서버에 아직 텍스트 음성 변환 모델이 없습니다.",
+      "saved": "audio.cpp 음성을 저장했습니다.",
+      "saveFailed": "audio.cpp 음성을 저장할 수 없습니다.",
+      "sectionLabel": "audio.cpp 음성",
+      "transcriptOptional": "녹음 내용 (선택 사항. 일부 모델은 이 내용이 있으면 더 잘 복제합니다)",
+      "transcriptRequired": "녹음 내용 (이 모델에 필요)",
+      "voice": "음성"
+    },
+    "cloneCodec": {
+      "confirm": "계속",
+      "description": "이 Anima는 복제 음성 \"{{name}}\"을(를) 사용하지만 {{provider}}에서는 이 음성으로 말할 수 없습니다. 이 Anima에서는 제거되며 라이브러리에는 남아 있습니다.",
+      "failed": "음성을 변경할 수 없습니다.",
+      "title": "{{provider}}(으)로 전환할까요?"
+    },
     "cloning": {
       "change": "샘플 변경",
       "checking": "음성 복제를 확인하는 중…",

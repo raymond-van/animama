@@ -29,6 +29,8 @@ const SIGNED_IN = {
 const AUTHORIZE_URL = "https://auth.openai.com/api/accounts/authorize?state=s";
 
 const mocks = vi.hoisted(() => ({
+  /** The desktop bridge when the card is in the desktop app; null in a browser. */
+  desktop: null as Record<string, unknown> | null,
   status: {} as Record<string, unknown>,
   get: vi.fn(),
   begin: vi.fn(),
@@ -49,6 +51,12 @@ vi.mock("@/query/hooks/useRuntimeCapabilities", () => ({
 }));
 vi.mock("@/app/runtime/RuntimeOwnerContext", () => ({
   useRuntimeCacheKey: () => "owner",
+}));
+vi.mock("@/platform/RuntimePlatformProvider", () => ({
+  useRuntimePlatform: () =>
+    mocks.desktop
+      ? { kind: "desktop", isDesktop: true, desktopBridge: mocks.desktop }
+      : { kind: "web", isDesktop: false },
 }));
 vi.mock("@animama/product-ui", () => ({
   useProductApiClient: () => ({ admitted: "composition client" }),
@@ -99,6 +107,7 @@ async function click(element: HTMLElement) {
 
 beforeEach(() => {
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  mocks.desktop = null;
   mocks.status = SIGNED_OUT;
   for (const mock of [
     mocks.get,
@@ -142,7 +151,63 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** The desktop app's main window, with keys kept under this protection. */
+function desktopWith(protection: "system" | "unprotected") {
+  mocks.desktop = {
+    windowRole: "main",
+    runtime: { status: async () => ({ state: "ready" }) },
+    credentials: { storage: async () => ({ protection }) },
+  };
+}
+
+/** Render on the desktop: its protection is read after the runtime's state. */
+async function renderOnDesktop(node: ReactNode) {
+  await render(node);
+  await settle();
+  await settle();
+}
+
 describe("ChatGPTPlanCard", () => {
+  it("says the sign-in is unprotected on a desktop without a secret store", async () => {
+    const notice = "your ChatGPT sign-in is saved without system protection";
+    // A browser, and a desktop whose system protects the vault, say nothing.
+    await render(<ChatGPTPlanCard />);
+    expect(document.body.textContent).not.toContain(notice);
+    act(() => root?.unmount());
+    desktopWith("system");
+    await renderOnDesktop(<ChatGPTPlanCard />);
+    expect(document.body.textContent).not.toContain(notice);
+    act(() => root?.unmount());
+
+    // Linux without a secret store: said before signing in and after.
+    client.clear();
+    desktopWith("unprotected");
+    await renderOnDesktop(<ChatGPTPlanCard />);
+    expect(document.querySelector('[role="note"]')?.textContent).toContain(
+      notice,
+    );
+    act(() => root?.unmount());
+    mocks.status = SIGNED_IN;
+    client.clear();
+    await renderOnDesktop(<ChatGPTPlanCard />);
+    expect(document.body.textContent).toContain("person@example.test");
+    expect(document.body.textContent).toContain(notice);
+    act(() => root?.unmount());
+
+    // No sign-in can be kept at all, so nothing is saved to warn about.
+    mocks.status = {
+      ...SIGNED_OUT,
+      sign_in_available: false,
+      unavailable_reason: "secure_storage_unavailable",
+    };
+    client.clear();
+    await renderOnDesktop(<ChatGPTPlanCard />);
+    expect(document.body.textContent).toContain(
+      "Secure storage isn't available",
+    );
+    expect(document.body.textContent).not.toContain(notice);
+  });
+
   it("starts a sign-in in the browser and waits for it", async () => {
     await render(<ChatGPTPlanCard />);
     expect(document.body.textContent).toContain("Use your ChatGPT plan");

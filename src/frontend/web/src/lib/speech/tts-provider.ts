@@ -1,3 +1,4 @@
+import type { RuntimeCapabilities } from "@animama/runtime-contracts/api-types";
 import { getI18n } from "react-i18next";
 
 import type { TtsProviderPreference } from "@/lib/settings/preferences";
@@ -13,6 +14,7 @@ export const TTS_PROVIDERS = [
   "pocket_tts",
   "elevenlabs",
   "gemini",
+  "audiocpp",
 ] as const satisfies readonly TtsProvider[];
 
 type TtsProviderSet = Record<TtsProvider, true>;
@@ -22,6 +24,7 @@ const TTS_PROVIDER_SET: TtsProviderSet = {
   pocket_tts: true,
   elevenlabs: true,
   gemini: true,
+  audiocpp: true,
 };
 
 /** A provider choice; its text is worded in the UI Locale when it is listed. */
@@ -42,12 +45,39 @@ export type ResolveTtsProviderResult = {
 export type TtsProviderOffers = {
   /** Gemini voice, present when runtime capabilities report `gemini_tts`. */
   gemini?: boolean;
+  /**
+   * audio.cpp voice, wherever the composition reports `audiocpp_tts`, server
+   * set or not. App Settings lists it so its server can be set there, and a
+   * reply with no server set, or a stopped one, says why it is silent instead
+   * of another voice speaking (spec R7, D6). An Anima chooses it only while a
+   * server is set (R3).
+   */
+  audiocpp?: boolean;
+  /**
+   * The owner's server speaks Pocket TTS (`audiocpp_tts.pocket_ready`), so
+   * Pocket is available even where the browser cannot run its engine (R2).
+   */
+  pocketServer?: boolean;
 };
+
+/** The providers a composition's runtime capabilities offer. */
+export function ttsProviderOffers(
+  capabilities:
+    | Pick<RuntimeCapabilities, "gemini_tts" | "audiocpp_tts">
+    | null
+    | undefined,
+): TtsProviderOffers {
+  return {
+    gemini: capabilities?.gemini_tts != null,
+    audiocpp: capabilities?.audiocpp_tts != null,
+    pocketServer: capabilities?.audiocpp_tts?.pocket_ready === true,
+  };
+}
 
 type ResolveTtsProviderInput = {
   savedProvider?: TtsProvider | null;
   platform?: RuntimePlatform;
-  /** Without an offer, a saved Gemini choice falls back like an unsupported provider. */
+  /** Without an offer, a saved Gemini or audio.cpp choice falls back like an unsupported provider. */
   offers?: TtsProviderOffers;
 };
 
@@ -159,6 +189,18 @@ export function isGeminiTtsSupported(): boolean {
   return Boolean(AudioContextCtor);
 }
 
+/** audio.cpp audio is pushed by the server as PCM too, so it needs only Web Audio. */
+export function isAudiocppTtsSupported(): boolean {
+  return isGeminiTtsSupported();
+}
+
+/** Whether the server speaks `provider` and pushes its audio in the chat stream. */
+export function isFinalizedServerProvider(
+  provider: TtsProvider | null,
+): provider is "gemini" | "audiocpp" {
+  return provider === "gemini" || provider === "audiocpp";
+}
+
 /**
  * Why this browser cannot run an audio-worklet TTS engine named `provider`
  * that needs `transport`, or undefined when it can.
@@ -204,12 +246,16 @@ function getElevenLabsTtsUnsupportedReason(): string | undefined {
 export function isTtsProviderSupported(
   provider: TtsProvider,
   platform: RuntimePlatform = getRuntimePlatformSnapshot(),
+  offers: TtsProviderOffers = {},
 ): boolean {
   if (provider === "browser")
     return isBrowserSpeechSynthesisSupported(platform);
-  if (provider === "pocket_tts") return isPocketTtsSupported();
+  // The owner's server can speak Pocket where the browser engine cannot run.
+  if (provider === "pocket_tts")
+    return isPocketTtsSupported() || offers.pocketServer === true;
   if (provider === "elevenlabs") return isElevenLabsTtsSupported();
   if (provider === "gemini") return isGeminiTtsSupported();
+  if (provider === "audiocpp") return isAudiocppTtsSupported();
   return false;
 }
 
@@ -219,8 +265,11 @@ export function getTtsProviderOptions(
 ): TtsProviderOption[] {
   const isDesktop = platform.isDesktop;
   const browserSupported = isBrowserSpeechSynthesisSupported(platform);
-  const pocketSupported = isPocketTtsSupported();
-  const pocketReason = getPocketTtsUnsupportedReason();
+  const pocketSupported =
+    isPocketTtsSupported() || offers.pocketServer === true;
+  const pocketReason = pocketSupported
+    ? undefined
+    : getPocketTtsUnsupportedReason();
   const elevenlabsSupported = isElevenLabsTtsSupported();
   const elevenlabsReason = getElevenLabsTtsUnsupportedReason();
 
@@ -265,6 +314,18 @@ export function getTtsProviderOptions(
         : t("providers.tts.webAudioUnsupported"),
     });
   }
+  if (offers.audiocpp) {
+    const audiocppSupported = isAudiocppTtsSupported();
+    options.push({
+      id: "audiocpp",
+      label: "audio.cpp",
+      description: t("providers.tts.audiocpp.description"),
+      disabled: !audiocppSupported,
+      reason: audiocppSupported
+        ? undefined
+        : t("providers.tts.webAudioUnsupported"),
+    });
+  }
 
   return isDesktop
     ? options.filter((option) => option.id !== "browser")
@@ -279,7 +340,8 @@ export function resolvePreferredTtsProvider({
   if (
     savedProvider &&
     (savedProvider !== "gemini" || offers.gemini === true) &&
-    isTtsProviderSupported(savedProvider, platform)
+    (savedProvider !== "audiocpp" || offers.audiocpp === true) &&
+    isTtsProviderSupported(savedProvider, platform, offers)
   ) {
     return {
       provider: savedProvider,
@@ -294,10 +356,12 @@ export function resolvePreferredTtsProvider({
     };
   }
 
-  // Gemini needs a key and a composition that offers it, so only an explicit choice selects it.
+  // Gemini needs a key and audio.cpp the owner's server, so only an explicit
+  // choice selects either; neither is chosen automatically.
   const firstSupported = TTS_PROVIDERS.find(
     (provider) =>
-      provider !== "gemini" && isTtsProviderSupported(provider, platform),
+      !isFinalizedServerProvider(provider) &&
+      isTtsProviderSupported(provider, platform),
   );
 
   return {

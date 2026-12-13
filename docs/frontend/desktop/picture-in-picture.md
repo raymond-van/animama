@@ -225,9 +225,9 @@ Transparency requires all layers to cooperate:
 4. `Scene` keeps `gl={{ alpha: true }}` and clears with alpha `0`.
 5. Background media and opaque underlays are disabled in transparent mode.
 
-On Linux, transparency also requires a compositor such as `picom`. Without a
+On Linux X11, transparency also requires a compositor such as `picom`. Without a
 compositor, the native window can appear black or opaque even when Electron and
-the web route are configured correctly.
+the web route are configured correctly. Wayland compositors are untested.
 
 ## Click-Through, Drag, Close, And Boundary Indicator
 
@@ -236,13 +236,17 @@ non-interactive body click-through on platforms where Electron supports it
 reliably. This lets clicks on the avatar/background area pass to whatever
 desktop window is underneath PiP.
 
-Click-through is always enabled for the PiP body on macOS and Windows. There is
-no user toggle.
+Click-through is always enabled for the PiP body on macOS, Windows and Linux X11
+sessions (`clickThroughSupported` in `window/floating-window.ts`). There is no
+user toggle. Electron does not support `setIgnoreMouseEvents`' `forward` option
+on Linux, and nothing here needs it: hover, the toolbar and the Avatar's
+look-at come from the native cursor poll, not from forwarded mouse moves.
 
-Linux disables PiP click-through. Electron's mouse-event forwarding is not
-documented for Linux, and X11 window managers such as i3 can keep sticky PiP
-windows visible across workspaces while native input state remains tied to the
-original window. Disabling click-through keeps close, drag, and resize reliable.
+A Linux Wayland session keeps click-through off. The poll needs the pointer's
+position on the whole screen, which a Wayland app cannot read outside its own
+windows, so a window that ignored the mouse could never take it back. This is
+untested on Wayland. The session counts as Wayland when `XDG_SESSION_TYPE` is
+`wayland`, or is not `x11` while `WAYLAND_DISPLAY` is set.
 
 Because Electron mouse-event ignoring is window-level rather than pixel-level,
 `PipWindowManager` uses the same native cursor polling loop as the boundary
@@ -283,9 +287,9 @@ button, Escape or leaving the window swaps them back. Slider changes call
 `window.animamaDesktop.pip.setSizeScale(...)`, which resizes the native
 `BrowserWindow` around its current center, kept inside the display's work area
 so PiP left in a corner grows away from it. Wheel events over the PiP window use
-the same size-scale path. On macOS and Windows, click-through means wheel resize
-only works where the PiP window is currently receiving input; on Linux it works
-over the whole PiP rectangle because click-through is disabled.
+the same size-scale path. Where the body is click-through, wheel resize only
+works where the PiP window is currently receiving input; on a Linux Wayland
+session it works over the whole PiP rectangle.
 
 Holding the resize grip calls `setGripResizing(true)`; releasing it calls
 `setGripResizing(false)`. Only the PiP renderer may do this. Meanwhile the main
@@ -300,9 +304,9 @@ field of view is vertical, so the height sets the Avatar's size on screen and
 the width only sets the room at its sides. The range is `0.275` to `1.6`,
 `154` to `896` px tall; `0.5` is the default. Dragging the window's native
 edges changes its shape as well as its scale, for example to keep the arms of a
-wide Gesture in view. On macOS and Windows the body is click-through, so only
-edges where PiP takes mouse input can be dragged: the top edge and the sides
-beside the toolbar. The slider, wheel and grip keep the window's current
+wide Gesture in view. Where the body is click-through, only edges where PiP
+takes mouse input can be dragged: the top edge and the sides beside the
+toolbar. The slider, wheel and grip keep the window's current
 shape, which starts at 3:4.
 
 While the PiP window is hovered, the avatar scene opacity drops to 30% and a
@@ -349,11 +353,15 @@ _NET_WM_WINDOW_TYPE = _NET_WM_WINDOW_TYPE_TOOLBAR
 For i3, a rule based on window type is more reliable than title matching:
 
 ```text
-for_window [class="Anima" window_type="toolbar"] floating enable, sticky enable
+for_window [class="animama-desktop" window_type="toolbar"] floating enable, sticky enable
 ```
 
 Transparent windows need a compositor. On i3, use a compositor such as `picom`
 when testing transparent PiP.
+
+On Wayland, Electron documents that an app can neither place its own windows
+nor keep them above others, so PiP may open where the compositor chooses and
+fall behind other windows. This is untested.
 
 ## Validation
 

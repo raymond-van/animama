@@ -217,6 +217,14 @@ export const queryKeys = {
     statuses: (ownerId: string) =>
       [...queryKeys.desktopCredentials.all(ownerId), "statuses"] as const,
   },
+  /** The owner's audio.cpp server: its status, its models and one model's voices. */
+  audiocpp: {
+    all: (userId: string) => ["audiocpp", userId] as const,
+    status: (userId: string) => ["audiocpp", userId, "status"] as const,
+    models: (userId: string) => ["audiocpp", userId, "models"] as const,
+    voices: (userId: string, modelId: string) =>
+      ["audiocpp", userId, "voices", modelId] as const,
+  },
   /** The installation's application web search backend (local composition). */
   webSearchSettings: (userId: string) =>
     ["web-search-settings", userId] as const,

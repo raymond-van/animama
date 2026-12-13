@@ -65,6 +65,9 @@ interface Window {
     readonly locale?: import("../../shared/desktop-runtime").LocaleBridge;
     readonly loginItem?: import("../../shared/desktop-runtime").LoginItemBridge;
     readonly menu?: import("../../shared/desktop-runtime").MenuBridge;
+    readonly audiocppServer?: import("../../shared/desktop-runtime").AudiocppServerBridge;
+    /** Linux AppImage only: the optional application-menu entry. */
+    readonly menuEntry?: import("../../shared/desktop-runtime").MenuEntryBridge;
     /** Main window on Windows: colors of the window buttons over the title strip. */
     readonly titleBar?: {
       setColors(colors: { color: string; symbolColor: string }): Promise<void>;
@@ -131,6 +134,8 @@ interface Window {
         context: Partial<DesktopShortcutsContext>,
       ): Promise<DesktopShortcutsStatus>;
       requestPermissions(): Promise<DesktopShortcutsStatus>;
+      /** Opens macOS Input Monitoring settings; a no-op elsewhere. */
+      openPermissionSettings?(): Promise<void>;
       getStatus(): Promise<DesktopShortcutsStatus>;
       onEvent(callback: (event: DesktopShortcutEvent) => void): () => void;
       onStatusChange(
@@ -230,6 +235,24 @@ type DesktopShortcutEvent = {
   phase: "down" | "up";
 };
 
+/**
+ * Global Press to talk on its own. Being unavailable is not an `error`: it is
+ * shown where the shortcut is set, not raised each time a chat opens.
+ */
+type DesktopPressToTalkStatus = {
+  /** `pending`: a Wayland desktop has not yet answered the binding. */
+  state: "inactive" | "listening" | "pending" | "unavailable";
+  reason:
+    | "unsupported_system"
+    | "wayland_no_portal"
+    | "wayland_mouse_binding"
+    | "wayland_not_bound"
+    | "wayland_needs_menu_entry"
+    | null;
+  /** The key a Wayland desktop bound, in its own words; null elsewhere. */
+  trigger: string | null;
+};
+
 type DesktopShortcutsStatus = {
   platform: string;
   supported: boolean;
@@ -237,6 +260,7 @@ type DesktopShortcutsStatus = {
   requiresPermission: boolean;
   reason: string | null;
   error: string | null;
+  pressToTalk: DesktopPressToTalkStatus;
 };
 
 type DesktopQuickChatOpenOptions = {

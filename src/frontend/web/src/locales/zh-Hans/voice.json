@@ -1,4 +1,133 @@
 {
+  "audiocpp": {
+    "clones": {
+      "fileTooLarge": "语音参考太大。请使用更短的录音。",
+      "silent": "录音中没有声音。",
+      "transcriptTooLong": "转写文本太长。请控制在 8 KB 以内。",
+      "unreadable": "此浏览器无法读取该录音。请使用 WAV、MP3 或 Ogg 文件。"
+    },
+    "config": {
+      "skipped": {
+        "unknown": "已略过（无法识别）：{{files}}",
+        "ambiguous": "已略过（符合多个模型）：{{files}}",
+        "language": "已略过（名称中没有语言的 Pocket 模型）：{{files}}",
+        "link": "已略过（是链接而不是文件）：{{files}}"
+      },
+      "truncated": "此文件夹中的文件太多，只搜索了其中一部分。",
+      "backend": "后端",
+      "backendHelp": "与你使用的 audio.cpp 版本相匹配。",
+      "backends": {
+        "cpu": "CPU",
+        "vulkan": "Vulkan",
+        "cuda": "CUDA"
+      },
+      "replaceTitle": "替换 animama-tts.json？",
+      "replaceConfirm": "替换",
+      "voices": {
+        "copy": "复制 PocketTTS 语音",
+        "missing_other": "有 {{count}} 个语音尚未在服务器上。",
+        "different": "与 Animama 的不同，已保留原样：{{voices}}",
+        "refused": "不是普通文件，已保留原样：{{voices}}",
+        "failed": "无法复制：{{voices}}",
+        "replaced": "已替换：{{voices}}",
+        "sourcesFailed": "Animama 无法读取自己的 PocketTTS 语音，因此没有复制任何语音。",
+        "replace": "替换不同的文件…",
+        "replaceTitle": "替换不同的语音文件？",
+        "replaceDescription": "embeddings/ 中的这些文件与 Animama 的不同：{{voices}}。Animama 会将它们替换为自己的文件。"
+      },
+      "errors": {
+        "folder_invalid": "无法打开该文件夹。",
+        "no_models": "Animama 无法识别此文件夹中的任何模型。",
+        "config_refused": "此文件夹中的 animama-tts.json 不是普通文件，因此 Animama 保留了原样。",
+        "config_write_failed": "无法在此文件夹中写入 animama-tts.json。",
+        "no_free_port": "找不到可供服务器使用的空闲端口。",
+        "no_pocket_model": "此文件夹中没有 Pocket 模型。",
+        "embeddings_refused": "Pocket 模型旁的 embeddings 文件夹不是普通文件夹，因此 Animama 保留了原样。",
+        "embeddings_write_failed": "无法写入 embeddings 文件夹。"
+      }
+    },
+    "runner": {
+      "title": "运行 audio.cpp",
+      "program": "audio.cpp",
+      "programMissing": "未找到。请用 Homebrew（brew install audio-cpp）安装，或选择包含 audiocpp_server 的文件夹。",
+      "homebrew": "{{folder}}（Homebrew）",
+      "models": "模型文件夹",
+      "modelsMissing": "尚未选择。请用 audio.cpp 的模型管理器获取模型，然后选择其文件夹。",
+      "choose": "选择…",
+      "start": "启动服务器",
+      "stop": "停止服务器",
+      "starting": "正在启动… 第一次回复会等待模型加载。",
+      "running": "Animama 打开期间在端口 {{port}} 上运行。",
+      "stopped": "未运行。",
+      "autostart": "随 Animama 启动",
+      "selfRun": "使用我自己运行的服务器",
+      "replaceDescription": "此文件夹中的 animama-tts.json 指定了其他模型，或开启了 Animama 不会启动的设置。Animama 会将其替换为适用于此处所列模型的配置文件。",
+      "failed": {
+        "audiocpp_program_missing": "找不到 audiocpp_server。请安装 audio.cpp 或选择其文件夹。",
+        "audiocpp_program_invalid": "该文件夹中没有 Animama 可以运行的 audiocpp_server。",
+        "audiocpp_program_blocked": "macOS 阻止了 audiocpp_server。请在“系统设置 → 隐私与安全性”中允许它，然后重新启动。",
+        "audiocpp_models_missing": "请先选择模型文件夹。",
+        "port_in_use": "另一个程序占用了服务器的端口。再次启动会使用其他端口。",
+        "server_exited": "服务器已停止。其日志 audiocpp-server.log 在 Animama 的日志文件夹中。",
+        "health_timeout": "服务器在一分钟内没有响应。",
+        "generic": "服务器无法启动。",
+        "config_unsafe": "此文件夹中的 animama-tts.json 开启了 audio.cpp 的网页界面、模型管理或跨站访问，因此 Animama 没有启动它。从这里启动服务器即可替换配置文件。",
+        "audiocpp_token_not_stored": "服务器需要令牌，但 Animama 无法保存它。请重新启动。"
+      }
+    },
+    "models": {
+      "choosePerAnima": "请在每个 Anima 的“语音”部分为其选择模型和语音。",
+      "empty": "该服务器没有文字转语音模型。请在其配置中添加一个。",
+      "followsTone": "会跟随回复的语气",
+      "languages": "语言：{{languages}}",
+      "licence": {
+        "conditional": "{{name}}：可有条件地商用",
+        "no": "{{name}}：不可商用",
+        "unclear": "{{name}}：是否可商用尚不明确",
+        "yes": "{{name}}：可商用"
+      },
+      "memory": "在 M5 Mac 上约占 {{gb}} GB 内存",
+      "speaksWhenDone": "每句准备好后再说出",
+      "streams": "流式输出",
+      "title": "此服务器上的模型"
+    },
+    "pocket": {
+      "choose": "选择模型",
+      "model": "PocketTTS 模型",
+      "saved": "已保存 PocketTTS 模型。"
+    },
+    "server": {
+      "address": "服务器地址",
+      "addressHelp": "这台电脑上的 audio.cpp 服务器：localhost 或环回地址，在 Docker 中则使用 host.docker.internal。",
+      "connected": "已连接。",
+      "connectedVersion": "已连接到 audio.cpp {{version}}。",
+      "description": "Animama 可以使用这台电脑上的 audio.cpp 说话。它不会下载 audio.cpp 或其模型。",
+      "forget": "移除服务器",
+      "forgotten": "已移除 audio.cpp 服务器。",
+      "guide": "运行方法",
+      "loadFailed": "无法加载 audio.cpp 设置。",
+      "notAnswering": "服务器没有响应。",
+      "opensInBrowser": "（在浏览器中打开）",
+      "saved": "已保存 audio.cpp 服务器。"
+    },
+    "token": {
+      "configured": "已为此地址保存令牌。",
+      "encrypted": "仅用于构建时要求令牌的服务器。在这台电脑上加密存储，并且只发送到此地址。",
+      "label": "令牌",
+      "noOrigin": "已保存的令牌没有对应的地址，因此不会发送。请重新输入。",
+      "noOriginEnv": "已设置令牌但未设置 {{origin}}，因此不会发送。",
+      "notRemoved": "无法移除令牌。",
+      "notRemovedReason": "无法移除令牌：{{reason}}",
+      "notSet": "未保存令牌。",
+      "notSetEnv": "未设置令牌。如需使用，请为后端设置 {{key}} 和 {{origin}}。",
+      "notStored": "地址已保存，但令牌未能保存。",
+      "notStoredReason": "地址已保存，但令牌未能保存：{{reason}}",
+      "otherAddress": "已保存的令牌属于另一个地址，因此不会发送到这里。请重新输入。",
+      "otherAddressEnv": "{{origin}} 指定的是另一个地址，因此令牌不会发送到这里。",
+      "remove": "移除令牌",
+      "replacePlaceholder": "已保存；输入新令牌即可替换"
+    }
+  },
   "cloning": {
     "changeFailed": "语音克隆模型的更改未完成。请稍后重试。",
     "checking": "正在检查语音克隆…",
@@ -192,6 +321,9 @@
       "browserLanguages": "<link>支持大多数语言。</link>"
     },
     "tts": {
+      "audiocpp": {
+        "description": "来自你在这台电脑上运行的 audio.cpp 服务器的语音。"
+      },
       "audioWorkletUnsupported": "此浏览器不支持 AudioWorklet。",
       "browser": {
         "description": "通过 Web Speech API 进行的浏览器语音合成。",

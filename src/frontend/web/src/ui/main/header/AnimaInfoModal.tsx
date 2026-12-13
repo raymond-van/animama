@@ -537,7 +537,7 @@ function AnimaProfile({
               <h2 className="mb-4 text-xl font-semibold">
                 {t("profile.settingsTitle", { name: displayName })}
               </h2>
-              <AnimaSettingsModal animaId={anima?.id} />
+              <AnimaSettingsModal animaId={anima?.id} showVoice />
             </div>
           ) : null}
         </div>

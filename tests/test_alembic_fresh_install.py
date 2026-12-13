@@ -580,7 +580,7 @@ def test_previous_head_gains_the_content_assistant_tables(db_url: str, monkeypat
 def test_previous_head_gains_the_reference_image_table(db_url: str, monkeypatch: pytest.MonkeyPatch) -> None:
     """A profile at the previous head keeps its conversations; a link goes with its conversation or its file."""
 
-    previous_head = "content_generation_20261126"
+    previous_head = "audiocpp_server_20261128"
     with migration_schema(db_url, monkeypatch) as (config, engine):
         with engine.connect() as connection:
             schema = connection.scalar(text("SELECT current_schema()"))

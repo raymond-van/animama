@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { TFunction } from "i18next";
+import { ExternalLink } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useFormatters } from "@animama/product-ui/i18n";
 
@@ -7,6 +8,15 @@ import type { UpdateStatus } from "../../../../shared/desktop-runtime";
 import { useDesktopUpdates } from "@/hooks/useDesktopUpdates";
 import { cn } from "@/lib/utils";
 import { Button } from "@/ui/components/button";
+
+/**
+ * Each published desktop version has a notes-only GitHub Release on its
+ * `v<version>` tag (see the desktop release process); installers stay on the
+ * update feed's host.
+ */
+export function releaseNotesUrl(version: string): string {
+  return `https://github.com/raymond-van/animama/releases/tag/v${encodeURIComponent(version)}`;
+}
 
 /** Advice for an update failure code; unknown codes get the general advice. */
 function failureAdvice(t: TFunction<"settings">, code: string): string {
@@ -106,11 +116,24 @@ export function DesktopUpdatesPanel({
       <p className="text-muted-foreground text-sm" role="status">
         {statusText(t, status)}
       </p>
+      {version ? (
+        // Desktop opens external links in the system browser.
+        <a
+          href={releaseNotesUrl(version)}
+          target="_blank"
+          rel="noreferrer"
+          className="text-foreground decoration-foreground/40 hover:decoration-foreground focus-visible:ring-ring inline-flex items-center gap-1 rounded-sm text-sm font-medium underline underline-offset-2 focus-visible:ring-2 focus-visible:outline-none"
+        >
+          {t("updates.whatsNew", { version })}
+          <ExternalLink className="size-3" aria-hidden />
+          <span className="sr-only"> {t("updates.opensInBrowser")}</span>
+        </a>
+      ) : null}
       {"downloadBytes" in status ? (
         <p className="text-muted-foreground text-xs">
           {t("updates.sizes", {
-            download: format.number(status.downloadBytes),
-            free: format.number(status.minimumFreeBytes),
+            download: format.fileSize(status.downloadBytes),
+            free: format.fileSize(status.minimumFreeBytes),
           })}
         </p>
       ) : null}

@@ -1,4 +1,27 @@
 {
+  "audiocpp": {
+    "audiocpp_busy": "audio.cpp 서버가 사용 중입니다. 잠시 후 다시 시도하세요.",
+    "audiocpp_insufficient_memory": "audio.cpp 서버에 이 모델을 위한 메모리가 부족합니다.",
+    "audiocpp_model_failed": "audio.cpp 모델을 불러오거나 음성을 생성하지 못했습니다.",
+    "audiocpp_model_missing": "audio.cpp 서버에 이 Anima의 모델이 없습니다. Anima의 음성 설정에서 다른 모델을 선택하세요.",
+    "audiocpp_model_not_chosen": "Anima의 음성 설정에서 audio.cpp 모델을 선택하세요.",
+    "audiocpp_no_pocket_model": "이 audio.cpp 서버에는 PocketTTS 모델이 없으므로 PocketTTS가 브라우저에서 말합니다.",
+    "audiocpp_pocket_model_missing": "이 audio.cpp 서버용으로 선택한 PocketTTS 모델이 없어졌습니다. 앱 설정 → 음성에서 다른 모델을 선택하세요.",
+    "audiocpp_pocket_model_not_chosen": "이 audio.cpp 서버에는 PocketTTS 모델이 여러 개 있습니다. 앱 설정 → 음성에서 하나를 선택하세요.",
+    "audiocpp_server_not_local": "이 컴퓨터의 audio.cpp 서버를 사용하세요. localhost, 루프백 주소 또는 host.docker.internal만 쓸 수 있습니다.",
+    "audiocpp_server_not_set": "audio.cpp 서버가 설정되지 않았습니다. 앱 설정 → 음성에서 추가하세요.",
+    "audiocpp_server_unreachable": "audio.cpp 서버에 연결할 수 없습니다. 저장된 주소에서 서버가 실행 중인지 확인하세요.",
+    "audiocpp_stream_failed": "audio.cpp 서버가 답변 도중에 멈췄습니다.",
+    "audiocpp_stream_setup_failed": "audio.cpp가 이 답변의 음성을 시작하지 못했습니다.",
+    "audiocpp_unauthorized": "audio.cpp 서버에는 서버와 일치하는 토큰이 필요합니다. 앱 설정 → 음성에서 확인하세요.",
+    "audiocpp_unsupported_server": "이 주소의 응답이 audio.cpp 서버의 응답과 다릅니다.",
+    "audiocpp_voice_missing": "이 Anima의 audio.cpp 음성은 해당 모델에서 사용할 수 없습니다. 다른 음성을 선택하세요.",
+    "invalid_base_url": "서버 주소를 입력하세요(예: http://127.0.0.1:8080).",
+    "invalid_model_id": "유효하지 않은 모델 ID입니다.",
+    "pocket_server_stream_failed": "audio.cpp 서버가 PocketTTS 답변 도중에 멈췄습니다.",
+    "pocket_server_stream_setup_failed": "audio.cpp가 이 PocketTTS 답변의 음성을 시작하지 못했습니다.",
+    "pocket_voice_not_on_server": "audio.cpp 서버에 이 PocketTTS 음성이 없습니다. Animama의 음성을 서버에 설치하는 방법은 가이드에 있습니다."
+  },
   "contentSave": {
     "avatarEffectSettingInvalid": "아바타 효과 설정 \"{{setting}}\"이(가) 잘못되었습니다: {{cause}} 수정한 후 다시 시도하세요. 초안은 유지됩니다.",
     "avatarEffectSettingInvalidUnexplained": "아바타 효과 설정 \"{{setting}}\"이(가) 잘못되었습니다. 수정한 후 다시 시도하세요. 초안은 유지됩니다.",

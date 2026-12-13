@@ -21,6 +21,9 @@ import {
   DEFAULT_GEMINI_TTS_MODEL_ID,
   toGeminiTtsModelId,
 } from "@/lib/settings/preferences";
+import type { PyVoiceContent } from "@animama/runtime-contracts/api-types";
+import { AUDIOCPP_VOICE_CLONE_CODEC } from "@/lib/speech/audiocpp/audiocpp-clones";
+import { POCKET_VOICE_CLONE_CODEC } from "@/lib/speech/pocket/voice-clones";
 import { useAnimaLoadout } from "@/query/hooks/useAnimaLoadout";
 import { useRuntimeCapabilities } from "@/query/hooks/useRuntimeCapabilities";
 import { useVoiceClones } from "@/query/hooks/useVoiceClones";
@@ -30,9 +33,15 @@ import {
   ContentDeleteDialog,
   type ContentToDelete,
 } from "@/ui/content-delete/ContentDeleteDialog";
-import { toTtsProvider } from "@/lib/speech/tts-provider";
+import { toTtsProvider, ttsProviderOffers } from "@/lib/speech/tts-provider";
 import { LoadoutSectionDisclosure } from "@/ui/animas/LoadoutSectionDisclosure";
 import { GeminiVoicePicker } from "@/ui/animas/GeminiVoicePicker";
+import {
+  AudiocppVoiceSection,
+  audiocppAnimaVoice,
+  type AudiocppAnimaVoice,
+} from "@/ui/animas/AudiocppVoiceSection";
+import { ConfirmDeleteDialog } from "@/ui/components/confirm-delete-dialog";
 import {
   PocketVoicePicker,
   pocketVoiceNotProvided,
@@ -54,7 +63,24 @@ const PROVIDER_NAMES = {
   pocket_tts: "PocketTTS",
   elevenlabs: "ElevenLabs",
   gemini: "Gemini",
+  audiocpp: "audio.cpp",
 } as const;
+
+/** The clone codec a provider speaks with, for the two that clone. */
+const CLONE_CODECS: Partial<Record<string, string>> = {
+  pocket_tts: POCKET_VOICE_CLONE_CODEC,
+  audiocpp: AUDIOCPP_VOICE_CLONE_CODEC,
+};
+
+/** A question before replacing or removing the Anima's clone of another codec. */
+type CodecChange = {
+  title: string;
+  description: string;
+  confirmLabel: string;
+  /** The control that asked, which takes focus back when the question closes. */
+  returnTo: string;
+  run: () => Promise<void>;
+};
 
 /** Voice authoring belongs with the rest of an Anima's Loadout. */
 export function VoiceLoadoutSection() {
@@ -114,14 +140,22 @@ export function AnimaVoicesEditor() {
     isUpdating,
   } = useSettings();
   const runtime = usePocketTtsRuntime();
-  const geminiTts = useRuntimeCapabilities().data?.gemini_tts ?? null;
+  const capabilities = useRuntimeCapabilities().data;
+  const geminiTts = capabilities?.gemini_tts ?? null;
+  // An Anima chooses audio.cpp only while the owner's server is set (R3); an
+  // Anima already on it keeps its section, which then says what is missing.
+  const audiocppSupported = ttsProviderOffers(capabilities).audiocpp === true;
+  const audiocppServerSet = capabilities?.audiocpp_tts?.configured === true;
   const downloads = usePocketVoiceDownloads({ enabled: true });
   const pending = useRef(false);
+  const cancelCodecChange = useRef<(() => void) | null>(null);
   const [saving, setSaving] = useState(false);
   const [cloning, setCloning] = useState(false);
   const [deletingClone, setDeletingClone] = useState<ContentToDelete | null>(
     null,
   );
+  const [codecChange, setCodecChange] = useState<CodecChange | null>(null);
+  const [changingCodec, setChangingCodec] = useState(false);
   const disabled = isLoading || isUpdating || saving || cloning || !animaId;
   const savedProvider = toTtsProvider(animaPreferences?.speech?.tts_provider);
   const configuredProvider = toTtsProvider(
@@ -134,9 +168,11 @@ export function AnimaVoicesEditor() {
         ? PROVIDER_NAMES.elevenlabs
         : configuredProvider === "gemini"
           ? PROVIDER_NAMES.gemini
-          : configuredProvider === "browser"
-            ? t("voices.provider.browser")
-            : null;
+          : configuredProvider === "audiocpp"
+            ? PROVIDER_NAMES.audiocpp
+            : configuredProvider === "browser"
+              ? t("voices.provider.browser")
+              : null;
   const activeProvider = effectivePreferences.speech?.tts_enabled
     ? configuredProvider
     : null;
@@ -175,6 +211,56 @@ export function AnimaVoicesEditor() {
   const selectedVoice = selectedCloneId
     ? `clone:${selectedCloneId}`
     : pocketVoice;
+  // The equipped Voice content of any codec, so a switch can tell which provider it serves.
+  const anyVoice = useVoiceClones({
+    codec: null,
+    enabled: Boolean(selectedCloneId),
+  });
+  const boundVoice =
+    anyVoice.data?.find((item) => item.item_id === selectedCloneId) ?? null;
+  const audiocppChoice = audiocppAnimaVoice(animaPreferences?.speech);
+
+  // Where focus returns once the codec question closes (its state clears first).
+  const codecReturnTo = useRef<string | null>(null);
+  /** Ask before the Anima's clone, which `provider` cannot speak with, leaves it. */
+  const askCodecChange = (
+    provider: keyof typeof PROVIDER_NAMES,
+    clone: PyVoiceContent,
+    returnTo: string,
+    run: () => Promise<void>,
+  ) => {
+    codecReturnTo.current = returnTo;
+    setCodecChange({
+      title: t("voices.cloneCodec.title", {
+        provider: PROVIDER_NAMES[provider],
+      }),
+      description: t("voices.cloneCodec.description", {
+        name: clone.name,
+        provider: PROVIDER_NAMES[provider],
+      }),
+      confirmLabel: t("voices.cloneCodec.confirm"),
+      returnTo,
+      run,
+    });
+  };
+
+  /** Remove the equipped clone of another codec, then continue. */
+  const askToReplaceClone = (
+    provider: keyof typeof PROVIDER_NAMES,
+    run: () => Promise<void>,
+  ): boolean => {
+    const codec = CLONE_CODECS[provider];
+    if (!codec || !boundVoice || boundVoice.codec === codec) return false;
+    askCodecChange(provider, boundVoice, "anima-tts-provider", async () => {
+      if (!loadout.data) throw new Error("Voice settings busy");
+      await selectVoice.mutateAsync({
+        clone: null,
+        expectedRevision: loadout.data.revision,
+      });
+      await run();
+    });
+    return true;
+  };
 
   const saveGeminiVoice = async (voice: GeminiVoice) => {
     if (disabled || pending.current) throw new Error("Voice settings busy");
@@ -192,14 +278,21 @@ export function AnimaVoicesEditor() {
     }
   };
 
-  const saveProvider = async (provider: string) => {
+  const saveProvider = async (provider: string, asked = false) => {
     if (
       provider !== "pocket_tts" &&
       provider !== "elevenlabs" &&
-      !(provider === "gemini" && geminiTts)
+      !(provider === "gemini" && geminiTts) &&
+      !(provider === "audiocpp" && audiocppServerSet)
     )
       return;
     if (disabled || pending.current) return;
+    // A clone serves one provider; switching asks before removing the other kind.
+    if (
+      !asked &&
+      askToReplaceClone(provider, () => saveProvider(provider, true))
+    )
+      return;
     pending.current = true;
     setSaving(true);
     try {
@@ -264,8 +357,100 @@ export function AnimaVoicesEditor() {
     }
   };
 
+  const saveAudiocppVoice = async (choice: AudiocppAnimaVoice) => {
+    if (disabled || pending.current) throw new Error("Voice settings busy");
+    pending.current = true;
+    setSaving(true);
+    try {
+      // The whole entry is replaced, so a voice of the previous model never lingers.
+      await updateAnimaPreferences({ speech: { audiocpp: choice } });
+      toast.success(t("voices.audiocpp.saved"));
+    } catch (error) {
+      toast.error(t("voices.audiocpp.saveFailed"));
+      throw error;
+    } finally {
+      pending.current = false;
+      setSaving(false);
+    }
+  };
+
+  const equipAudiocppClone = async (clone: PyVoiceContent | null) => {
+    if (!loadout.data) throw new Error("Voice settings busy");
+    const equip = async () => {
+      if (!loadout.data) throw new Error("Voice settings busy");
+      await selectVoice.mutateAsync({
+        clone,
+        expectedRevision: loadout.data.revision,
+      });
+    };
+    // A Pocket clone in the slot is replaced only after asking.
+    if (boundVoice && boundVoice.codec !== AUDIOCPP_VOICE_CLONE_CODEC) {
+      await new Promise<void>((resolve, reject) => {
+        askCodecChange(
+          "audiocpp",
+          boundVoice,
+          "anima-audiocpp-voice",
+          async () => {
+            await equip();
+            resolve();
+          },
+        );
+        cancelCodecChange.current = () => reject(new Error("cancelled"));
+      });
+      return;
+    }
+    try {
+      await equip();
+    } catch (error) {
+      // The section then keeps the previous voice; it reports nothing itself.
+      toast.error(t("voices.cloneCodec.failed"));
+      throw error;
+    }
+  };
+
+  const confirmCodecChange = async () => {
+    if (!codecChange) return;
+    setChangingCodec(true);
+    try {
+      await codecChange.run();
+      cancelCodecChange.current = null;
+      setCodecChange(null);
+    } catch {
+      toast.error(t("voices.cloneCodec.failed"));
+    } finally {
+      setChangingCodec(false);
+    }
+  };
+
   return (
     <div className="space-y-6 px-3">
+      <ConfirmDeleteDialog
+        open={codecChange !== null}
+        onOpenChange={(open) => {
+          if (open || changingCodec) return;
+          cancelCodecChange.current?.();
+          cancelCodecChange.current = null;
+          setCodecChange(null);
+        }}
+        title={codecChange?.title ?? ""}
+        description={codecChange?.description ?? ""}
+        confirmLabel={codecChange?.confirmLabel}
+        pending={changingCodec}
+        onConfirm={() => void confirmCodecChange()}
+        returnFocus={() =>
+          codecReturnTo.current
+            ? document.getElementById(codecReturnTo.current)
+            : null
+        }
+      />
+      {/* One confirmation deletes a clone from either section that lists them. */}
+      {configuredProvider === "pocket_tts" ||
+      (configuredProvider === "audiocpp" && audiocppSupported) ? (
+        <ContentDeleteDialog
+          item={deletingClone}
+          onClose={() => setDeletingClone(null)}
+        />
+      ) : null}
       <section
         className="space-y-2"
         aria-label={t("voices.provider.sectionLabel")}
@@ -312,6 +497,11 @@ export function AnimaVoicesEditor() {
               </SelectItem>
               {geminiTts ? (
                 <SelectItem value="gemini">{PROVIDER_NAMES.gemini}</SelectItem>
+              ) : null}
+              {audiocppServerSet ? (
+                <SelectItem value="audiocpp">
+                  {PROVIDER_NAMES.audiocpp}
+                </SelectItem>
               ) : null}
             </SelectContent>
           </Select>
@@ -427,10 +617,6 @@ export function AnimaVoicesEditor() {
               {t("voices.pocket.selectedUnavailable")}
             </p>
           ) : null}
-          <ContentDeleteDialog
-            item={deletingClone}
-            onClose={() => setDeletingClone(null)}
-          />
           <VoiceCloneLibrary
             disabled={
               isLoading || isUpdating || saving || !animaId || library.isError
@@ -468,6 +654,34 @@ export function AnimaVoicesEditor() {
                 setSaving(false);
               }
             }}
+          />
+        </section>
+      ) : null}
+      {configuredProvider === "audiocpp" && audiocppSupported ? (
+        <section
+          className="space-y-3"
+          aria-label={t("voices.audiocpp.sectionLabel")}
+        >
+          <ProviderHeading
+            name={PROVIDER_NAMES.audiocpp}
+            active={activeProvider === "audiocpp"}
+          />
+          <AudiocppVoiceSection
+            choice={audiocppChoice}
+            boundCloneId={selectedCloneId}
+            serverSet={audiocppServerSet}
+            disabled={disabled || !loadout.data}
+            onSave={saveAudiocppVoice}
+            onEquipClone={equipAudiocppClone}
+            onDeleteClone={(clone, focus) =>
+              setDeletingClone({
+                itemId: clone.item_id,
+                kind: "voice",
+                name: clone.name,
+                revision: clone.revision_sha256,
+                focus,
+              })
+            }
           />
         </section>
       ) : null}

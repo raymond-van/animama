@@ -673,6 +673,24 @@ describe("hosted admission and transport", () => {
     });
   });
 
+  it("refuses audio.cpp voice, which needs a server on the owner's computer", async () => {
+    const { composition } = fixture({
+      ...active,
+      capabilities: {
+        ...capabilities,
+        audiocpp_tts: {
+          configured: false,
+          reachable: false,
+          pocket_ready: false,
+        },
+      },
+    } as typeof active);
+    expect(await composition.readAdmission()).toMatchObject({
+      status: "unavailable",
+      message: "This hosted runtime has incompatible application capabilities.",
+    });
+  });
+
   it("admits operator-provisioned web search but never owner search settings", async () => {
     const operatorSearch = {
       configuration: false,

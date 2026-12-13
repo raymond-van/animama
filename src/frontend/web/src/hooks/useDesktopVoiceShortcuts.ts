@@ -4,6 +4,10 @@ import { toast } from "sonner";
 
 import { useRuntimePlatform } from "@/platform/RuntimePlatformProvider";
 import type { DesktopShortcutMap } from "@/lib/settings/desktop-shortcuts";
+import {
+  inputMonitoringRequested,
+  markInputMonitoringRequested,
+} from "./useDesktopShortcutPermission";
 
 type UseDesktopVoiceShortcutsArgs = {
   shortcuts: DesktopShortcutMap;
@@ -159,14 +163,11 @@ export function useDesktopVoiceShortcuts({
   useEffect(() => {
     if (!platform.isDesktop || !platform.desktopBridge.shortcuts) return;
     const bridge = platform.desktopBridge.shortcuts;
+    // Configuring never asks for Input Monitoring: Press to talk only works
+    // in Voice Mode, so the request waits until Voice Mode starts.
     void bridge
       .configure({ shortcuts })
-      .then((status) => {
-        handleStatus(status);
-        if (status.requiresPermission) {
-          void bridge.requestPermissions();
-        }
-      })
+      .then(handleStatus)
       .catch((error: unknown) => {
         const t = getI18n().getFixedT(null, "app");
         reportStatusError(
@@ -187,7 +188,23 @@ export function useDesktopVoiceShortcuts({
         voiceModeActive,
         ttsAudioActive,
       })
-      .then(handleStatus)
+      .then((status) => {
+        handleStatus(status);
+        // Ask once, the first time Voice Mode is actually running.
+        if (
+          voiceModeActive &&
+          voiceStateRef.current.voiceModeActive &&
+          status.requiresPermission &&
+          !inputMonitoringRequested()
+        ) {
+          markInputMonitoringRequested();
+          const t = getI18n().getFixedT(null, "app");
+          toast.info(t("shortcuts.inputMonitoring.title"), {
+            description: t("shortcuts.inputMonitoring.description"),
+          });
+          void bridge.requestPermissions().then(handleStatus, () => undefined);
+        }
+      })
       .catch((error: unknown) => {
         const t = getI18n().getFixedT(null, "app");
         reportStatusError(

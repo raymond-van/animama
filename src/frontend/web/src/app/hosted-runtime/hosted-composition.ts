@@ -530,6 +530,7 @@ export function createHostedComposition(
       capabilities.user_file_processing.enabled ||
       capabilities.provider_credentials ||
       capabilities.gemini_tts ||
+      capabilities.audiocpp_tts ||
       capabilities.model_configuration ||
       capabilities.local_filesystem_administration ||
       capabilities.native_features ||

@@ -276,6 +276,9 @@ def _workbook(workbook: Any) -> None:
         (".pptx", pptx_bytes(_deck), [(1, "Launch Plan")]),
         (".xlsx", xlsx_bytes(_workbook), [(1, "Budget")]),
     ],
+    # Generated Office bytes carry the time they were written, so they must stay out of the
+    # test IDs: xdist workers that import this module at different times would disagree.
+    ids=["md", "html", "docx", "pptx", "xlsx"],
 )
 def test_every_structured_format_gets_a_structured_overview(
     extension: str, payload: bytes, outline: list[tuple[int, str]]

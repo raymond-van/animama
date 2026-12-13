@@ -164,6 +164,10 @@
   },
   "shortcuts": {
     "configureFailed": "Failed to configure desktop shortcuts.",
+    "inputMonitoring": {
+      "description": "When macOS asks, allow Animama to receive keystrokes so that holding the Press to talk shortcut can unmute Voice Mode while another app is in front. If macOS doesn't ask, allow it in App Settings → Shortcuts. Animama reacts only to that shortcut.",
+      "title": "Press to talk needs Input Monitoring"
+    },
     "unavailable": "Desktop shortcut unavailable",
     "unmuteFailed": "Failed to unmute Voice Mode for Press to talk.",
     "updateFailed": "Failed to update desktop shortcut state."
@@ -172,6 +176,8 @@
     "pocketVoiceUnavailable": "Pocket voice unavailable",
     "unavailable": "Text-to-speech unavailable",
     "warnings": {
+      "audiocppMissingAnima": "audio.cpp speech requires an Anima context for this response.",
+      "audiocppUnsupported": "audio.cpp voices need the Web Audio API, which this browser lacks.",
       "browserGenerateFailed": "Failed to generate browser speech for this response.",
       "browserPlayFailed": "Failed to play browser speech for this response.",
       "browserUnsupported": "Speech synthesis is not supported in this browser.",

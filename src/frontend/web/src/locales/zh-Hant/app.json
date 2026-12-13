@@ -164,6 +164,10 @@
   },
   "shortcuts": {
     "configureFailed": "無法設定桌面快捷鍵。",
+    "inputMonitoring": {
+      "description": "macOS 詢問時，請允許 Animama 接收按鍵，這樣在其他應用程式位於前景時，按住按鍵說話快速鍵也能取消語音模式靜音。如果 macOS 沒有詢問，可以在「應用程式設定 → 快速鍵」中允許。Animama 只會回應這個快速鍵。",
+      "title": "按鍵說話需要「輸入監控」權限"
+    },
     "unavailable": "無法使用桌面快捷鍵",
     "unmuteFailed": "無法為按鍵說話取消語音模式靜音。",
     "updateFailed": "無法更新桌面快捷鍵狀態。"
@@ -172,6 +176,8 @@
     "pocketVoiceUnavailable": "無法使用 Pocket 語音",
     "unavailable": "無法使用文字轉語音",
     "warnings": {
+      "audiocppMissingAnima": "此回覆的 audio.cpp 語音需要 Anima 上下文。",
+      "audiocppUnsupported": "audio.cpp 語音需要 Web Audio API，但此瀏覽器不支援。",
       "browserGenerateFailed": "無法為此回覆產生瀏覽器語音。",
       "browserPlayFailed": "無法為此回覆播放瀏覽器語音。",
       "browserUnsupported": "此瀏覽器不支援語音合成。",

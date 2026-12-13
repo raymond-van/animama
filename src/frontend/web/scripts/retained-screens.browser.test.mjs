@@ -43,7 +43,16 @@ before(async () => {
       __CLIENT_PARAKEET_MODELS__: "null",
     },
     resolve: shared.config.resolve,
-    optimizeDeps: { entries: [path.join(root, fixture, "main.tsx")] },
+    // With `publicDir` off, Vite answers public-asset requests such as the
+    // shell's `/brand/*.png` with the root `index.html` and pre-transforms
+    // its entry. Scan that page too: on a cold cache its imports are otherwise
+    // found late, and Vite's reload then lands in the middle of a case.
+    optimizeDeps: {
+      entries: [
+        path.join(root, fixture, "main.tsx"),
+        path.join(root, "index.html"),
+      ],
+    },
     server: {
       host: "127.0.0.1",
       port: 0,

@@ -15,7 +15,7 @@ Nothing here is installed outside tests.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable, Coroutine
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -66,6 +66,7 @@ from animama.product_http.delivery import (
     verified_file_response,
 )
 from animama.product_http.ports import (
+    AudiocppSpeechPort,
     ChatTurnAdmission,
     ChatTurnLease,
     ChatTurnOutcome,
@@ -335,6 +336,8 @@ class FakeChatTurnServices:
     gemini_speech: FinalizedSpeechPort | None = None
     server_speech_text: RecordingServerSpeechText | None = None
     utility_registries: dict[str, ModelClientRegistry] | None = None
+    # These doubles offer no audio.cpp voice, as the hosted composition offers none.
+    audiocpp_speech: AudiocppSpeechPort | None = None
 
     def utility_model_clients(self, purpose: ChatUtilityPurpose) -> ModelClientRegistry | None:
         if self.utility_registries is None:
@@ -477,7 +480,9 @@ class DeferredCommitPorts(DoubleCollaborators):
     Read sessions refuse to flush or commit, so a route classified ``read`` that
     writes fails its test. Each opened session records its owner in ``owners``.
     With ``fail_next_commit`` set, the next deferred commit rolls back and raises
-    instead, as a composition's commit or lease recheck can.
+    instead, as a composition's commit or lease recheck can. A cancellation that
+    reaches the session's end, such as a chat delete stopping a turn's tasks, waits
+    for that commit or rollback to finish, as a composition must.
     """
 
     session_factory: async_sessionmaker[AsyncSession]
@@ -527,24 +532,45 @@ class DeferredCommitPorts(DoubleCollaborators):
                 self.commits_requested += 1
                 await session.flush()
 
+            async def complete() -> None:
+                await commit()
+                self.commits += 1
+
+            async def roll_back() -> None:
+                await session.rollback()
+                self.rollbacks += 1
+
             session.commit = deferred_commit  # type: ignore[method-assign]
             try:
                 yield session
             except BaseException:
-                await session.rollback()
-                self.rollbacks += 1
+                await _run_to_completion(roll_back())
                 raise
             if requested and self.fail_next_commit:
                 self.fail_next_commit = False
-                await session.rollback()
-                self.rollbacks += 1
+                await _run_to_completion(roll_back())
                 raise DeferredCommitFailed("the composition's deferred commit failed")
-            if requested:
-                await commit()
-                self.commits += 1
-            else:
-                await session.rollback()
-                self.rollbacks += 1
+            await _run_to_completion(complete() if requested else roll_back())
+
+
+async def _run_to_completion(operation: Coroutine[Any, Any, None]) -> None:
+    """Finish ``operation`` even if the caller is cancelled meanwhile, then re-raise the cancellation.
+
+    If ``operation`` fails, its exception propagates instead. Ending a transaction
+    releases its connection. With the tests' ``NullPool`` that release closes the
+    connection, and SQLAlchemy logs a cancelled close at ERROR, which tests that
+    expect a quiet stop would then see.
+    """
+
+    task = asyncio.create_task(operation)
+    cancelled: asyncio.CancelledError | None = None
+    while not task.done():
+        try:
+            await asyncio.shield(task)
+        except asyncio.CancelledError as error:
+            cancelled = error
+    if cancelled is not None:
+        raise cancelled
 
 
 @dataclass

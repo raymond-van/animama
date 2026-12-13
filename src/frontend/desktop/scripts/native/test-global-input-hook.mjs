@@ -8,16 +8,135 @@ import { fileURLToPath } from "node:url";
 // a skipped native test as acceptance. Ordinary wrapper tests remain portable.
 if (process.platform === "win32" && process.arch === "x64") {
   testPackagedWindowsAddon();
+} else if (process.platform === "linux" && process.arch === "x64") {
+  testLinuxMatcher("c++");
+  testLinuxPortal();
 } else if (
   process.platform !== "darwin" ||
   process.arch !== "arm64" ||
   Number.parseInt(release(), 10) < 24
 ) {
   throw new Error(
-    "Native input tests require macOS 15+ on Apple silicon or Windows x64.",
+    "Native input tests require macOS 15+ on Apple silicon, Windows x64 or Linux x64.",
   );
 } else {
   testMacHook();
+  // The Linux hook's key table and matcher are plain C++ and run anywhere.
+  testLinuxMatcher("xcrun", ["clang++"]);
+}
+
+/**
+ * Build and run the Linux hook's portable decisions: its key table, button
+ * mapping, session check and press/release matching. It includes no X11
+ * header and starts no hook, so it also runs on macOS.
+ */
+function testLinuxMatcher(compiler, prefix = []) {
+  const source = fileURLToPath(
+    new URL(
+      "../../native/global-input-hook/tests/hook_linux_test.cc",
+      import.meta.url,
+    ),
+  );
+  const directory = mkdtempSync(
+    path.join(tmpdir(), "animama-native-input-test-"),
+  );
+  const executable = path.join(directory, "hook-linux-test");
+  try {
+    for (const [command, args] of [
+      [
+        compiler,
+        [
+          ...prefix,
+          "-std=c++20",
+          "-Wall",
+          "-Wextra",
+          "-Werror",
+          "-o",
+          executable,
+          source,
+        ],
+      ],
+      [executable, []],
+    ]) {
+      const result = spawnSync(command, args, {
+        stdio: "inherit",
+        timeout: 60_000,
+      });
+      if (result.error) throw result.error;
+      if (result.status !== 0)
+        throw new Error(
+          `${command} failed (${result.signal ?? result.status}).`,
+        );
+    }
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+/**
+ * Build and run the Wayland backend against a fake desktop portal on a
+ * private session bus. It needs what the addon itself needs to build, the
+ * GLib development files, and a `dbus-daemon` to start that bus. No real
+ * portal, compositor or input is involved, so it also runs on an X11 host.
+ */
+function testLinuxPortal() {
+  const native = (file) =>
+    fileURLToPath(
+      new URL(`../../native/global-input-hook/${file}`, import.meta.url),
+    );
+  const flags = (kind) => {
+    const result = spawnSync("pkg-config", [kind, "gio-2.0"], {
+      encoding: "utf8",
+    });
+    if (result.error || result.status !== 0)
+      throw new Error(
+        "The portal test needs the GLib development files (pkg-config gio-2.0).",
+      );
+    return result.stdout.trim().split(/\s+/u).filter(Boolean);
+  };
+  const daemon = spawnSync("dbus-daemon", ["--version"], { stdio: "ignore" });
+  if (daemon.error || daemon.status !== 0)
+    throw new Error("The portal test needs dbus-daemon to start a test bus.");
+  const directory = mkdtempSync(
+    path.join(tmpdir(), "animama-native-input-test-"),
+  );
+  const executable = path.join(directory, "hook-linux-portal-test");
+  try {
+    for (const [command, args] of [
+      [
+        "c++",
+        [
+          "-std=c++20",
+          "-Wall",
+          "-Wextra",
+          "-Werror",
+          // The portal has ten seconds in the app; the silent-portal case
+          // should not take that long to prove.
+          "-DANIMAMA_PORTAL_TIMEOUT_MS=400",
+          ...flags("--cflags"),
+          "-o",
+          executable,
+          native("tests/hook_linux_portal_test.cc"),
+          native("src/hook_linux_portal.cc"),
+          ...flags("--libs"),
+          "-pthread",
+        ],
+      ],
+      [executable, []],
+    ]) {
+      const result = spawnSync(command, args, {
+        stdio: "inherit",
+        timeout: 120_000,
+      });
+      if (result.error) throw result.error;
+      if (result.status !== 0)
+        throw new Error(
+          `${command} failed (${result.signal ?? result.status}).`,
+        );
+    }
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 }
 
 /**

@@ -63,9 +63,9 @@ export function packSizeSummary(
   )
     return t("featurePacks.noCompatiblePack");
   return t("featurePacks.sizes", {
-    download: format.number(pack.downloadBytes),
-    installed: format.number(pack.installedBytes),
-    free: format.number(pack.minimumFreeBytes),
+    download: format.fileSize(pack.downloadBytes),
+    installed: format.fileSize(pack.installedBytes),
+    free: format.fileSize(pack.minimumFreeBytes),
   });
 }
 

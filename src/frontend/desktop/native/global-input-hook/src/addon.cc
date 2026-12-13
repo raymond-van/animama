@@ -7,6 +7,12 @@
 
 #include "platform_hook.h"
 
+#ifdef __linux__
+#include <memory>
+
+#include "hook_linux_portal.h"
+#endif
+
 namespace {
 
 std::mutex callback_mutex;
@@ -76,7 +82,24 @@ bool ReadConfig(napi_env env, napi_value value, HookConfig *config) {
   return false;
 }
 
+#ifdef __linux__
+// On a Wayland session the desktop decides the binding and says so through
+// this second kind of event. It reaches JavaScript through the same callback,
+// as two strings where an input event is one boolean.
+struct StateEvent {
+  std::string state;
+  std::string detail;
+};
+#endif
+
 void CallJavaScript(napi_env env, napi_value function, void *, void *data) {
+#ifdef __linux__
+  // Input events are the values 1 and 2; anything else is a state event,
+  // owned here whether or not JavaScript can still be called.
+  std::unique_ptr<StateEvent> state;
+  if (reinterpret_cast<uintptr_t>(data) > 2)
+    state.reset(static_cast<StateEvent *>(data));
+#endif
   if (!env || !function)
     return;
   napi_handle_scope scope;
@@ -85,6 +108,18 @@ void CallJavaScript(napi_env env, napi_value function, void *, void *data) {
   napi_value global;
   napi_value phase;
   napi_get_global(env, &global);
+#ifdef __linux__
+  if (state) {
+    napi_value strings[2];
+    if (napi_create_string_utf8(env, state->state.c_str(), NAPI_AUTO_LENGTH,
+                                &strings[0]) == napi_ok &&
+        napi_create_string_utf8(env, state->detail.c_str(), NAPI_AUTO_LENGTH,
+                                &strings[1]) == napi_ok)
+      napi_call_function(env, global, function, 2, strings, nullptr);
+    napi_close_handle_scope(env, scope);
+    return;
+  }
+#endif
   napi_get_boolean(env, reinterpret_cast<uintptr_t>(data) == 1, &phase);
   napi_call_function(env, global, function, 1, &phase, nullptr);
   napi_close_handle_scope(env, scope);
@@ -98,6 +133,18 @@ void Emit(bool down) {
       callback, reinterpret_cast<void *>(down ? uintptr_t{1} : uintptr_t{2}),
       napi_tsfn_nonblocking);
 }
+
+#ifdef __linux__
+void EmitState(const std::string &state, const std::string &detail) {
+  std::scoped_lock lock(callback_mutex);
+  if (!callback)
+    return;
+  auto *event = new StateEvent{state, detail};
+  if (napi_call_threadsafe_function(callback, event, napi_tsfn_nonblocking) !=
+      napi_ok)
+    delete event;
+}
+#endif
 
 void StopInternal() {
   PlatformStopHook();
@@ -142,6 +189,9 @@ napi_value Start(napi_env env, napi_callback_info info) {
     }
   }
 
+#ifdef __linux__
+  LinuxSetHookStateCallback(EmitState);
+#endif
   std::string error;
   if (!PlatformStartHook(config, Emit, &error)) {
     StopInternal();

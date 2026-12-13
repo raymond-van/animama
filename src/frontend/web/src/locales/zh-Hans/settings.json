@@ -19,6 +19,7 @@
       "desktopOs": "桌面版（{{os}}）",
       "web": "网页浏览器"
     },
+    "sourceBuild": "此版本通过拉取源代码并重新构建来更新。",
     "version": "版本"
   },
   "actions": {
@@ -313,7 +314,7 @@
     },
     "progress": "{{name}}进度",
     "reloadWarning": "请先保存未完成的编辑。启用或移除功能包会短暂重新加载应用并关闭伙伴窗口。",
-    "sizes": "下载 {{download}} 字节 · 安装后 {{installed}} 字节 · 需要 {{free}} 字节可用空间",
+    "sizes": "下载 {{download}} · 安装后 {{installed}} · 需要 {{free}} 可用空间",
     "states": {
       "downloading": "正在下载",
       "failed": "失败",
@@ -357,10 +358,18 @@
     "label": "登录时启动",
     "description": "登录电脑时自动打开 Animama。",
     "blocked": {
+      "linux": "开启此设置后 AppImage 已被移动，因此登录时不会打开 Animama。请先关闭此设置，再重新开启。",
       "macos": "在“系统设置 → 通用 → 登录项与扩展”中允许之前，Animama 不会在登录时打开。",
       "windows": "在“设置 → 应用 → 启动”中开启之前，Animama 不会在登录时打开。"
     },
     "updateFailed": "无法更改“登录时启动”。"
+  },
+  "menuEntry": {
+    "description": "将 Animama 添加到桌面的应用程序菜单。该条目会启动这个 AppImage 文件。",
+    "label": "在应用程序菜单中显示",
+    "repoint": "指向此文件",
+    "stale": "添加条目后 AppImage 已被移动，因此该条目不再有效。",
+    "updateFailed": "无法更改应用程序菜单条目。"
   },
   "modal": {
     "close": "关闭应用设置",
@@ -435,6 +444,11 @@
       "toggle_voice_mute": "切换静音"
     },
     "groupDescription": "按键说话也支持鼠标按键。",
+    "inputMonitoring": {
+      "allow": "允许",
+      "note": "按键说话需要 macOS 的“输入监控”权限，才能在其他应用位于前台时识别其快捷键。其他快捷键无需此权限即可使用。",
+      "openSettings": "打开“输入监控”设置"
+    },
     "issues": {
       "in_use": "已被“{{action}}”使用。",
       "modifier_required": "请选择至少包含一个修饰键的快捷键。",
@@ -447,6 +461,18 @@
     "pressKeys": "请按键",
     "pressKeysOrMouse": "请按键或鼠标",
     "pressToTalkDescription": "按住时临时取消语音模式静音。",
+    "pressToTalkStatus": {
+      "bound": "按键说话的按键由桌面环境管理。请在桌面环境的快捷键设置中设置或更改。",
+      "boundTo": "按键说话的按键由桌面环境管理，其描述为：{{trigger}}。如需更改，请使用桌面环境的快捷键设置。",
+      "pending": "正在等待桌面环境确认按键说话的按键。",
+      "unavailable": {
+        "unsupported_system": "此系统不支持全局按键说话。",
+        "wayland_mouse_binding": "在 Wayland 上，全局按键说话只能使用键盘按键。请选择按键，而不是鼠标按键。",
+        "wayland_needs_menu_entry": "桌面环境没有接受 Animama 的按键说话快捷键。Wayland 桌面环境通过应用程序菜单项识别应用：请在应用设置中打开“在应用程序菜单中显示”。如果已打开，请重新录制快捷键。",
+        "wayland_no_portal": "此桌面环境不支持全局按键说话。在 Wayland 上，需要提供全局快捷键门户的桌面环境，例如 KDE Plasma、GNOME 48 或更高版本，或 Hyprland。",
+        "wayland_not_bound": "桌面环境没有为按键说话绑定按键。请重新录制快捷键以再次请求。"
+      }
+    },
     "record": "录制“{{label}}”快捷键",
     "updateFailed": "无法更新快捷键。"
   },
@@ -469,9 +495,10 @@
       "update_pack_operation_active": "请等待功能包更改完成，然后重试。",
       "update_pack_references_blocked": "此更新无法保留你引用的扩展内置内容。请安装兼容的功能包或移除这些引用后再重试。"
     },
+    "opensInBrowser": "（在浏览器中打开）",
     "progress": "更新下载",
     "restartWarning": "请先保存未完成的编辑。重启会关闭伙伴窗口，并在安装前停止本地服务。",
-    "sizes": "下载 {{download}} 字节 · 需要 {{free}} 字节可用空间",
+    "sizes": "下载 {{download}} · 需要 {{free}} 可用空间",
     "status": {
       "available": "有可用更新。在你批准之前不会下载任何内容。",
       "checking": "正在检查更新…",
@@ -482,7 +509,8 @@
       "up_to_date": "已是最新版本。"
     },
     "title": "桌面版更新",
-    "versionTitle": "Animama {{version}}"
+    "versionTitle": "Animama {{version}}",
+    "whatsNew": "{{version}} 更新内容"
   },
   "voice": {
     "capabilitiesFailed": "无法检查语音功能。请重新打开设置以重试。",

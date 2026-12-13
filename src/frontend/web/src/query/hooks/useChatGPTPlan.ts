@@ -3,7 +3,10 @@ import { useProductApiClient } from "@animama/product-ui";
 import { useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { getChatgptPlanV1ChatgptPlanGet } from "@animama/runtime-contracts/sdk";
+import {
+  getChatgptPlanV1ChatgptPlanGet,
+  type Client,
+} from "@animama/runtime-contracts/sdk";
 import type { PyChatGptPlanStatus } from "@animama/runtime-contracts/api-types";
 import { useRuntimeCacheKey } from "@/app/runtime/RuntimeOwnerContext";
 import { useRuntimeCapabilities } from "@/query/hooks/useRuntimeCapabilities";
@@ -17,6 +20,18 @@ export { CHATGPT_MANAGE_USAGE_URL } from "@animama/product-ui/chat";
 /** Whether this runtime offers signing in with a ChatGPT plan (the local composition). */
 export function useChatGPTPlanAvailable(): boolean {
   return useRuntimeCapabilities().data?.chatgpt_plan === true;
+}
+
+/** Read the plan status once, as the status query and Copy diagnostics do. */
+export async function readChatGPTPlanStatus(
+  apiClient: Client,
+): Promise<PyChatGptPlanStatus> {
+  const { data } = await getChatgptPlanV1ChatgptPlanGet({
+    client: apiClient,
+    responseValidator: undefined,
+    throwOnError: true,
+  });
+  return data;
 }
 
 /**
@@ -38,14 +53,7 @@ export function useChatGPTPlan() {
     enabled: available && Boolean(ownerId),
     refetchInterval: (query) =>
       query.state.data?.sign_in_pending ? CHATGPT_PLAN_PENDING_POLL_MS : false,
-    queryFn: async () => {
-      const { data } = await getChatgptPlanV1ChatgptPlanGet({
-        client: apiClient,
-        responseValidator: undefined,
-        throwOnError: true,
-      });
-      return data;
-    },
+    queryFn: () => readChatGPTPlanStatus(apiClient),
   });
   // A finished sign-in has stored its models; until then it still reads as pending.
   const usable = status.data

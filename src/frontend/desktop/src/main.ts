@@ -4,6 +4,7 @@ import "./main-process/security/debugging-guard.js";
 import {
   app,
   BrowserWindow,
+  dialog,
   nativeImage,
   safeStorage,
   session,
@@ -25,7 +26,10 @@ import { installFullscreenIpc } from "./main-process/fullscreen/fullscreen-ipc.j
 import { installTitleBarIpc } from "./main-process/window/title-bar.js";
 import { installPipIpc } from "./main-process/pip/pip-ipc.js";
 import { installQuickChatIpc } from "./main-process/quick-chat/quick-chat-ipc.js";
-import { installShortcutsIpc } from "./main-process/shortcuts/shortcuts-ipc.js";
+import {
+  installShortcutsIpc,
+  retryPressToTalk,
+} from "./main-process/shortcuts/shortcuts-ipc.js";
 import { installSessionGuards } from "./main-process/security/guards.js";
 import {
   createRendererCapability,
@@ -58,7 +62,23 @@ import {
   reloadRecoveryWindow,
 } from "./main-process/runtime/recovery.js";
 import { RuntimeSupervisor } from "./main-process/runtime/supervisor.js";
-import { awaitDurableEncryptionKey } from "./main-process/runtime/vault.js";
+import { AudiocppSetup } from "./main-process/audiocpp/setup.js";
+import {
+  AUDIOCPP_TOKEN_CONNECTION,
+  AudiocppServer,
+} from "./main-process/audiocpp/server.js";
+import {
+  baseChildEnvironment,
+  spawnService,
+} from "./main-process/runtime/processes.js";
+import { assertLoopbackPortAvailable } from "./main-process/runtime/ports.js";
+import { execFile } from "node:child_process";
+import {
+  awaitDurableEncryptionKey,
+  linuxPasswordStore,
+  validateCredentialChanges,
+} from "./main-process/runtime/vault.js";
+import { refuseDisabledSandbox } from "./main-process/security/sandbox-guard.js";
 import {
   closeProductSession,
   destroyProductWindows,
@@ -70,9 +90,11 @@ import type {
   MenuCommand,
   RuntimeStatus,
 } from "../../shared/desktop-runtime.js";
+import { credentialTarget } from "../../shared/desktop-runtime.js";
 import { readBoundedJson } from "./main-process/feature-packs/catalog.js";
 import { DesktopUpdateController } from "./main-process/updates/controller.js";
 import {
+  hostUpdatePlatform,
   openSealedUpdates,
   type UpdatePlatform,
   type UpdatePolicy,
@@ -83,6 +105,7 @@ import {
   verifyUpdaterPublisher,
 } from "./main-process/updates/electron-adapter.js";
 import { LoginItem } from "./main-process/login-item/login-item.js";
+import { LinuxDesktopEntries } from "./main-process/login-item/linux-desktop-entry.js";
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
 const preloadPath = join(currentDir, "preload.cjs");
@@ -138,6 +161,14 @@ else {
   }
   if (process.platform === "linux")
     app.commandLine.appendSwitch("enable-features", "GlobalShortcutsPortal");
+  // Before `ready`, when Electron chooses where its encryption key lives.
+  const passwordStore = linuxPasswordStore(
+    process.platform,
+    process.env,
+    (name) => app.commandLine.hasSwitch(name),
+  );
+  if (passwordStore)
+    app.commandLine.appendSwitch("password-store", passwordStore);
 
   const callers = new RuntimeIpcCallers();
   // Shell text follows the locale the app last applied, else the OS languages.
@@ -168,12 +199,7 @@ else {
 
   /** Updates are optional, packaged-only infrastructure and never delay application readiness. */
   function initializeUpdates(): Promise<void> {
-    const platform =
-      process.platform === "darwin" && process.arch === "arm64"
-        ? "darwin"
-        : process.platform === "win32" && process.arch === "x64"
-          ? "win32"
-          : undefined;
+    const platform = hostUpdatePlatform(process.platform, process.arch);
     if (!app.isPackaged || !platform || !supervisor) return Promise.resolve();
     updateInitialization ??= (async () => {
       // A build that seals updates off (the final release) opens nothing, so
@@ -418,6 +444,13 @@ else {
     writeLog("info", `Runtime ${status.state}${detail ? `: ${detail}` : ""}`);
     if (status.state === "ready") {
       void initializeUpdates();
+      // Start with Animama: once per launch, after the runtime (and its vault) is ready.
+      if (!audiocppRestored) {
+        audiocppRestored = true;
+        void audiocppServer
+          .restoreAtLaunch()
+          .catch(() => writeLog("error", "audiocpp_server_restore_failed"));
+      }
       void showApplication(status.origin).catch((error) =>
         updateStatus({ state: "error", code: runtimeErrorCode(error) }),
       );
@@ -429,6 +462,110 @@ else {
   }
 
   const loginItem = new LoginItem(app);
+  // Make an audio.cpp config (D22): the picker runs here and the folder stays
+  // in main; the embedded runtime's command does the scanning and writing.
+  /** The system's folder picker, titled from the shell catalog. */
+  const pickFolder = async (
+    dialogKey: "audiocppModels" | "audiocppProgram",
+  ): Promise<string | null> => {
+    const options = {
+      title: shellLocale.strings.text(`dialogs.${dialogKey}.title`),
+      buttonLabel: shellLocale.strings.text(`dialogs.${dialogKey}.button`),
+      properties: ["openDirectory", "dontAddToRecent"] as Array<
+        "openDirectory" | "dontAddToRecent"
+      >,
+    };
+    const result = mainWindow
+      ? await dialog.showOpenDialog(mainWindow, options)
+      : await dialog.showOpenDialog(options);
+    return result.canceled ? null : (result.filePaths[0] ?? null);
+  };
+  const audiocppSetup = new AudiocppSetup({
+    run: (operation, folder, options) => {
+      if (!supervisor) throw new RuntimeError("embedded_runtime_unavailable");
+      return supervisor.runAudiocppSetup(operation, folder, options);
+    },
+  });
+  // Run the audio.cpp the owner installed (D23): only while Animama is open,
+  // on loopback, with its output in a log of its own.
+  const audiocppServer = new AudiocppServer({
+    platform: process.platform,
+    settingsFile: join(paths.base, "audiocpp-server.json"),
+    logFile: join(paths.logs, "audiocpp-server.log"),
+    homebrewPrefixes: ["/opt/homebrew", "/usr/local"],
+    pathEnv: process.env.PATH,
+    setup: audiocppSetup,
+    available: () => Boolean(supervisor),
+    pickProgramFolder: () => pickFolder("audiocppProgram"),
+    pickModelsFolder: () => pickFolder("audiocppModels"),
+    probeProgram: (program) =>
+      new Promise((resolve, reject) => {
+        execFile(
+          program,
+          ["--help"],
+          { env: baseChildEnvironment(), timeout: 10_000, maxBuffer: 1 << 20 },
+          (error, stdout, stderr) => {
+            const output = `${stdout}${stderr}`;
+            if (output.includes("audiocpp_server")) resolve(output);
+            // macOS ends a blocked, unsigned binary before it prints anything.
+            else if (error?.signal === "SIGKILL" && output === "")
+              reject(new RuntimeError("audiocpp_program_blocked"));
+            else reject(new RuntimeError("audiocpp_program_invalid"));
+          },
+        );
+      }),
+    spawn: (program, args, env, cwd) =>
+      spawnService(program, args, { ...baseChildEnvironment(), ...env }, cwd),
+    isPortFree: async (port) => {
+      try {
+        await assertLoopbackPortAvailable(port);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    fetch: (input, init) => fetch(input, init),
+    saveToken: async (origin, token) => {
+      if (!supervisor) throw new RuntimeError("embedded_runtime_unavailable");
+      const statuses = await supervisor.changeCredentials(
+        validateCredentialChanges([
+          { connection: AUDIOCPP_TOKEN_CONNECTION, value: token, origin },
+        ]),
+      );
+      // The vault reports a failed save in its status rather than throwing.
+      const stored = statuses.find(
+        (status) => credentialTarget(status) === AUDIOCPP_TOKEN_CONNECTION,
+      );
+      // A failed overwrite keeps an older token configured, with an error.
+      if (!stored?.configured || stored.error)
+        throw new RuntimeError("audiocpp_token_not_stored");
+    },
+    processCommand: (pid) =>
+      new Promise((resolve) => {
+        execFile(
+          "ps",
+          ["-o", "command=", "-p", String(pid)],
+          { timeout: 5_000 },
+          (error, stdout) => resolve(error ? null : stdout.trim() || null),
+        );
+      }),
+    onStatus: (status) => callers.broadcastAudiocppServer(status),
+  });
+  let audiocppRestored = false;
+  // A Linux AppImage keeps Launch at login and its menu entry as desktop
+  // entries naming the file the launcher reports in APPIMAGE.
+  const linuxEntries =
+    process.platform === "linux"
+      ? new LinuxDesktopEntries({
+          isPackaged: app.isPackaged,
+          appImage: process.env.APPIMAGE,
+          appDir: process.env.APPDIR,
+          execPath: process.execPath,
+          env: process.env,
+          home: app.getPath("home"),
+          iconSource: join(process.resourcesPath, "icon.png"),
+        })
+      : undefined;
   installRuntimeIpc(callers, {
     status: () => currentStatus,
     retry: async () => {
@@ -449,6 +586,14 @@ else {
         throw new RuntimeError("backups_unavailable");
     },
     quit: () => app.quit(),
+    acceptUnprotectedStorage: async () => {
+      if (!supervisor) throw new RuntimeError("embedded_runtime_unavailable");
+      await supervisor.acceptUnprotectedStorage();
+    },
+    credentialStorage: () => {
+      if (!supervisor) throw new RuntimeError("embedded_runtime_unavailable");
+      return supervisor.credentialStorage();
+    },
     credentials: () => {
       if (!supervisor) throw new RuntimeError("embedded_runtime_unavailable");
       return supervisor.credentials();
@@ -476,9 +621,31 @@ else {
       return updates.restart();
     },
     setLocale: (locale) => shellLocale.apply(locale),
-    loginItem: () => loginItem.status(),
-    setLoginItem: (enabled) => loginItem.setEnabled(enabled),
+    loginItem: () => linuxEntries?.loginItem() ?? loginItem.status(),
+    setLoginItem: (enabled) =>
+      linuxEntries
+        ? linuxEntries.setLoginItem(enabled)
+        : loginItem.setEnabled(enabled),
+    menuEntry: () => linuxEntries?.menuEntry() ?? { available: false },
+    setMenuEntry: (enabled) => {
+      if (!linuxEntries) throw new RuntimeError("feature_unavailable");
+      const status = linuxEntries.setMenuEntry(enabled);
+      // A Wayland desktop knows the app by this entry, so a Press to talk
+      // binding it refused is worth asking for again.
+      void retryPressToTalk();
+      return status;
+    },
     takeMenuCommand: () => menuCommands.take(),
+    audiocppServer: {
+      status: () => audiocppServer.status(),
+      chooseProgram: () => audiocppServer.chooseProgram(),
+      chooseModels: () => audiocppServer.chooseModels(),
+      scan: () => audiocppServer.scan(),
+      installVoices: (request) => audiocppServer.installVoices(request),
+      start: (request) => audiocppServer.start(request),
+      stop: () => audiocppServer.stop(),
+      setAutostart: (enabled) => audiocppServer.setAutostart(enabled),
+    },
   });
 
   /**
@@ -560,7 +727,11 @@ else {
     if (quitting) return;
     quitting = true;
     updates?.close();
-    void (supervisor?.stop() ?? Promise.resolve())
+    // The owner's audio.cpp server stops first; Start with Animama remembers it ran.
+    void audiocppServer
+      .stop({ forQuit: true })
+      .catch(() => writeLog("error", "audiocpp_server_stop_failed"))
+      .then(() => supervisor?.stop() ?? Promise.resolve())
       .then(() => {
         allowQuit = true;
         app.quit();
@@ -578,6 +749,31 @@ else {
   void app
     .whenReady()
     .then(async () => {
+      // Nothing opens or starts in a packaged Linux app whose sandbox is off.
+      if (
+        refuseDisabledSandbox({
+          isPackaged: app.isPackaged,
+          platform: process.platform,
+          hasSwitch: (name) => app.commandLine.hasSwitch(name),
+          text: shellLocale.strings.text,
+          show: (title, message) => {
+            writeLog("error", "chromium_sandbox_disabled_refused");
+            dialog.showMessageBoxSync({
+              type: "error",
+              title: app.name,
+              message: title,
+              detail: message,
+            });
+          },
+          exit: (code) => {
+            // Also stops a failed message from opening the recovery window.
+            allowQuit = true;
+            quitting = true;
+            app.exit(code);
+          },
+        })
+      )
+        return;
       showDevelopmentIcon();
       // Replaces Electron's English default menu before any window opens.
       applyApplicationMenu(shellLocale.strings);

@@ -19,7 +19,6 @@ from __future__ import annotations
 import asyncio
 import hmac
 import json
-import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
@@ -34,6 +33,7 @@ from animama.app.ports.chatgpt_plan_port import (
     ChatGPTPlanIdentityError,
     IdentityClaims,
     TokenGrant,
+    safe_error_code,
 )
 from animama.domain.chatgpt_plan import CHATGPT_PLAN_SCOPE
 
@@ -48,12 +48,7 @@ SCOPES = f"openid profile email offline_access resource.invoke {CHATGPT_PLAN_SCO
 # The token's header chooses among these; a symmetric or unsigned token is refused.
 _ID_TOKEN_ALGORITHMS = ("RS256", "ES256")
 _LEEWAY_SECONDS = 30
-_SAFE_CODE = re.compile(r"[A-Za-z0-9_.-]{1,80}")
 _DEFAULT_LIFETIME_SECONDS = 3600.0
-
-
-def _safe_code(value: object) -> str:
-    return value if isinstance(value, str) and _SAFE_CODE.fullmatch(value) else "unrecognised"
 
 
 def _on_sign_in_host(value: object) -> bool:
@@ -202,7 +197,7 @@ class OpenAIChatGPTPlanIdentity:
             oauth_error = payload.get("error")
             # Only OpenAI's own OAuth answer can end the session; a status code alone never does.
             raise ChatGPTPlanIdentityError(
-                _safe_code(oauth_error) if isinstance(oauth_error, str) else "temporarily_unavailable",
+                safe_error_code(oauth_error) if isinstance(oauth_error, str) else "temporarily_unavailable",
                 rejected=response.status_code in (400, 401, 403) and oauth_error in REJECTING_ERRORS,
             )
         access, refresh, id_token = (payload.get(name) for name in ("access_token", "refresh_token", "id_token"))

@@ -175,6 +175,9 @@ class PyRuntimeVoice(BaseModel):
     codec: str | None = None
     voices: list[str] = Field(default_factory=list)
     files: list[PyRuntimeFile] = Field(default_factory=list)
+    has_engine_reference: bool = False
+    """Whether the clone keeps a WAV reference the owner's audio.cpp server can clone from (#962 P12). The
+    reference stays in the library: the backend reads it when the server speaks the clone."""
 
 
 class PyRuntimeContentMember(BaseModel):

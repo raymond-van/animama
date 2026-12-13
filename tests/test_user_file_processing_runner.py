@@ -226,6 +226,9 @@ async def _eventually(check: Callable[[], Awaitable[bool]], *, timeout: float = 
         (".docx", simple_docx("The runner read this Word document."), STATUS_READY, JOB_STATUS_SUCCEEDED, None),
         (".docx", b"PK\x03\x04 office", STATUS_FAILED, JOB_STATUS_FAILED, "The .docx file is damaged or incomplete."),
     ],
+    # Generated Office bytes carry the time they were written, so they must stay out of the
+    # test IDs: xdist workers that import this module at different times would disagree.
+    ids=["txt", "json", "docx", "damaged-docx"],
 )
 async def test_runner_processes_uploads_through_the_parse_child(
     async_session_factory: async_sessionmaker[AsyncSession],
