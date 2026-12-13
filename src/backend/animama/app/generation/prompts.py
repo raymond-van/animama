@@ -648,6 +648,16 @@ def _finding_line(finding: Mapping[str, Any]) -> str:
     )
 
 
+def check_report_text(report: Mapping[str, Any]) -> str:
+    """A check report in the words a repair pass is given, for any author that repairs a draft.
+
+    The connector's ``check_draft`` returns this to a paired client's model
+    (spec R9.1), so both authors read one wording of a finding.
+    """
+
+    return _report_text(report)
+
+
 def _report_text(report: Mapping[str, Any]) -> str:
     """Validation problems, then findings with failures first, then the counts; bounded in lines and length."""
 
@@ -687,6 +697,7 @@ __all__ = [
     "MAX_TURN_LENGTH",
     "MAX_UNSHOWABLE_NAMES",
     "REFERENCE_GESTURES_TAG",
+    "check_report_text",
     "data_json",
     "expression_names_block",
     "instructions",

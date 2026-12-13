@@ -5,12 +5,14 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import hmac
+import re
+from collections.abc import Awaitable, Callable
 
 from starlette.formparsers import MultiPartException
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from animama.local.http.config import CAPABILITY_COOKIE, LocalHTTPConfig
+from animama.local.http.config import CAPABILITY_COOKIE, CONNECTOR_BODY_LIMIT, CONNECTOR_PREFIX, LocalHTTPConfig
 from animama.local.http.lifecycle import LocalHTTPLifecycle
 
 _SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
@@ -21,6 +23,27 @@ _UNIQUE_HEADERS = frozenset(
 # Browsers attach these to requests for loopback URLs; Electron main's Node
 # fetch never does. A private control request carrying one came from a page.
 _BROWSER_CONTEXT_HEADERS = ("origin", "sec-fetch-site", "sec-fetch-dest")
+_CONNECTOR_STATE = "animama_connector_connection"
+# The scheme and one token of URL-safe characters: nothing a header could smuggle a second value in.
+_BEARER = re.compile(r"Bearer ([A-Za-z0-9_-]{20,200})")
+
+ConnectorVerifier = Callable[[str], Awaitable[str | None]]
+"""Answers which paired connection a token belongs to, or ``None`` for a token that is unknown or revoked.
+
+The composition supplies it; it compares hashes, so no stored value opens the
+connector.
+"""
+
+
+def connector_connection(scope: Scope) -> str | None:
+    """The paired connection a request was admitted for, or ``None`` for every other request.
+
+    Only connector admission sets it, from the verifier's answer and never
+    from a header, so a route can tell an outside client's call from the
+    page's own request whatever path it was mounted on.
+    """
+    connection = scope.get("state", {}).get(_CONNECTOR_STATE)
+    return connection if isinstance(connection, str) else None
 
 
 class _BodyFailure(MultiPartException):
@@ -60,17 +83,35 @@ class LocalHTTPAdmission:
     owner header can select an installation identity.
     """
 
-    def __init__(self, app: ASGIApp, *, config: LocalHTTPConfig, lifecycle: LocalHTTPLifecycle) -> None:
+    def __init__(
+        self,
+        app: ASGIApp,
+        *,
+        config: LocalHTTPConfig,
+        lifecycle: LocalHTTPLifecycle,
+        connector_verifier: ConnectorVerifier | None = None,
+    ) -> None:
         self.app = app
         self.config = config
         self.lifecycle = lifecycle
+        self.connector_verifier = connector_verifier
 
-    async def _reject(self, scope: Scope, receive: Receive, send: Send, status: int, code: str) -> None:
+    async def _reject(
+        self,
+        scope: Scope,
+        receive: Receive,
+        send: Send,
+        status: int,
+        code: str,
+        headers: dict[str, str] | None = None,
+    ) -> None:
         if scope["type"] == "websocket":
             await send({"type": "websocket.close", "code": 1008, "reason": code})
         else:
             await JSONResponse(
-                {"error": code}, status_code=status, headers={"cache-control": "no-store", "connection": "close"}
+                {"error": code},
+                status_code=status,
+                headers={"cache-control": "no-store", "connection": "close", **(headers or {})},
             )(scope, receive, send)
 
     def _headers(self, scope: Scope) -> dict[str, str] | None:
@@ -145,6 +186,67 @@ class LocalHTTPAdmission:
                 return 403
         return None
 
+    async def _connector(self, scope: Scope, receive: Receive, send: Send, headers: dict[str, str]) -> None:
+        """Admit an outside authoring client by its paired token, on the connector's path and nowhere else.
+
+        This rule alone judges a path under the connector prefix, and judges
+        no other path. A request is admitted only as an HTTP ``POST`` to the
+        configured path, at the loopback address, carrying no header a page
+        attaches and exactly one bearer token that the verifier knows. The
+        renderer's cookie is not read here. Without a loopback origin, a
+        configured path or a verifier, nothing under the prefix exists.
+        """
+        authority = self.config.connector_authority
+        verify = self.connector_verifier
+        if (
+            authority is None
+            or verify is None
+            or scope["type"] != "http"
+            or scope["path"] != self.config.connector_path
+        ):
+            await self._reject(scope, receive, send, 404, "not_found")
+            return
+        if headers.get("host", "").strip().lower() != authority:
+            await self._reject(scope, receive, send, 421, "gateway_request_rejected")
+            return
+        # A page always names itself on a POST, and only a browser attaches these. No page is a connector's
+        # caller, even one holding a token. ``Sec-Fetch-Mode`` is not among them: Node's own ``fetch`` sends
+        # it, and an agent client built on Node is a caller.
+        if any(name in headers for name in _BROWSER_CONTEXT_HEADERS):
+            await self._reject(scope, receive, send, 403, "gateway_request_rejected")
+            return
+        if scope["method"] != "POST":
+            await self._reject(scope, receive, send, 405, "method_not_allowed", {"allow": "POST"})
+            return
+        presented = [value.decode("latin-1") for name, value in scope["headers"] if name.lower() == b"authorization"]
+        bearer = _BEARER.fullmatch(presented[0]) if len(presented) == 1 else None
+        if bearer is None:
+            await self._reject(scope, receive, send, 401, "connector_unauthorized")
+            return
+        length = headers.get("content-length")
+        if length is not None and (not length.isascii() or not length.isdecimal()):
+            await self._reject(scope, receive, send, 400, "gateway_request_rejected")
+            return
+        if length is not None and (len(length) > 20 or int(length) > CONNECTOR_BODY_LIMIT):
+            await self._reject(scope, receive, send, 413, "request_body_too_large")
+            return
+        failure = self.lifecycle.admit(scope)
+        if failure is not None:
+            await self._reject(scope, receive, send, 503, failure)
+            return
+        try:
+            # Storage is read only once the runtime is ready and the request is otherwise sound.
+            connection = await verify(bearer.group(1))
+            if connection is None:
+                # No sign-in details: a client is told only that this token opens nothing.
+                await self._reject(scope, receive, send, 401, "connector_unauthorized")
+                return
+            scope["state"][_CONNECTOR_STATE] = connection
+            await self._http(scope, receive, send, max_body_bytes=CONNECTOR_BODY_LIMIT)
+        finally:
+            scope["state"].pop(_CONNECTOR_STATE, None)
+            self.lifecycle.release(scope)
+
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] not in {"http", "websocket"}:
             await self.app(scope, receive, send)
@@ -152,6 +254,10 @@ class LocalHTTPAdmission:
         headers = self._headers(scope)
         if headers is None:
             await self._reject(scope, receive, send, 400, "gateway_request_rejected")
+            return
+        if _under(scope["path"], CONNECTOR_PREFIX):
+            # Before the page's Host rule: a connector is addressed at 127.0.0.1 whatever name the page uses.
+            await self._connector(scope, receive, send, headers)
             return
         sign_in_return = self._sign_in_return(scope, headers)
         if not sign_in_return and headers.get("host", "").strip().lower() != self.config.authority:
@@ -202,7 +308,8 @@ class LocalHTTPAdmission:
             if not control:
                 self.lifecycle.release(scope)
 
-    async def _http(self, scope: Scope, receive: Receive, send: Send) -> None:
+    async def _http(self, scope: Scope, receive: Receive, send: Send, *, max_body_bytes: int | None = None) -> None:
+        body_limit = self.config.max_body_bytes if max_body_bytes is None else max_body_bytes
         received = 0
         complete = False
         response_started = False
@@ -229,7 +336,7 @@ class LocalHTTPAdmission:
                 raise failure from error
             if message["type"] == "http.request":
                 received += len(message.get("body", b""))
-                if received > self.config.max_body_bytes:
+                if received > body_limit:
                     failure = _BodyFailure(413, "request_body_too_large")
                     raise failure
                 complete = not message.get("more_body", False)

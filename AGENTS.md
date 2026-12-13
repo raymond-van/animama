@@ -147,7 +147,10 @@ installation readiness (requesting bootstrap only for reported repair), and
 then supplies the principal through a neutral runtime-owner context. Do not
 restore local accounts, account seeding, browser bearer tokens, direct FastAPI
 browser configuration, or security-changing
-local/hosted mode flags. The native FastAPI launcher binds only to loopback. Both Compose selections
+local/hosted mode flags. The one credentialed path is the content assistant's
+connector, which admits an outside authoring client by a token paired on the
+Generate page and opens nothing else
+([ADR 0044](docs/adr/0044-paired-connector-admission.md)). The native FastAPI launcher binds only to loopback. Both Compose selections
 publish the application at `127.0.0.1`. The opt-in
 `dev-tools` profile adds only loopback pgAdmin and Dozzle; all other services
 stay private. Remote self-host access requires an operator-owned TLS

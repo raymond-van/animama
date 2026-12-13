@@ -598,6 +598,73 @@ draw them, for example with no preview canvas showing.
   | `generation_stream_interrupted`, `generation_request_failed` | The connection was lost during a run, or the request never reached the backend. Drafts already stored are kept. |
   | `generation_run_failed` | Any other failure. |
 
+## Authoring from your own agent client
+
+A person can author from an agent client of their own instead of, or beside,
+the assistant's model: Claude Code, the Claude desktop app, or another client
+that takes a local Model Context Protocol (MCP) server. This is how someone
+with a Claude subscription authors, since that subscription works only in
+their own Claude client. The client uses its own sign-in and its own model.
+Animama sees neither: it receives tool calls.
+
+**Connections**, in Model setup and in the page's header, pairs a client.
+Adding a connection shows its address and token once. Animama keeps only a
+hash of the token, so a lost one is replaced by a new connection. **Revoke**
+ends a connection at once; the entry or the extension is then removed in the
+client by hand. An installation has at most five connections. The connector
+exists where Animama is opened on its own computer (the desktop app, or a
+self-hosted stack opened at a loopback address); elsewhere Connections says
+so and adds none.
+
+- **Claude Code** (a terminal, an editor or the desktop app's Code tab):
+  one command, `claude mcp add --transport http animama <address> --header
+  "Authorization: Bearer <token>" --scope user`, then a new session.
+- **A conversation in the Claude desktop app:** the page hands over an
+  extension file and a connection code (the address and the token as one
+  string). The person installs the file on Claude's Extensions page in
+  Settings and pastes the code into its one setting. A conversation Claude
+  runs in its cloud does not see a local extension, and an organization can
+  block installing one from a file.
+- **Another client:** the address and the header `Authorization: Bearer
+  <token>`, wherever that client takes an HTTP MCP server.
+
+The client's model works with eight tools: it reads Animama's authoring
+guide and the Included examples, writes a draft, asks for the app's checks,
+revises, and looks at review frames. It cannot save, delete or restore
+anything, and it reaches only the drafts it wrote.
+
+Its drafts appear in a conversation of their own, listed with the page's
+conversations under the connection's name and titled with the first draft's
+name. The person previews, restores, discards, saves and opens them in a
+creator as any draft. The request field is off there: such a conversation is
+written from the client, and the assistant's own model never runs on it.
+With a connection, the page shows its workspace even when no model is chosen
+for the assistant.
+
+The open Generate page does the checking. While it is open it holds a long
+poll (`useConnectorWork`), through which it learns of connector drafts to
+check and of review frames a tool is waiting for. It checks those drafts in
+its worker and draws their frames on the preview's renderer, whichever
+conversation is on screen. With the page closed a draft is still stored, and
+it is checked when the page is next opened; the checks and frames tools tell
+the client's model to ask for the page to be opened. With Animama closed the
+client cannot connect at all.
+
+What the client's model is sent goes to that client's provider, under the
+person's own agreement with it: the tools' descriptions, Animama's authoring
+guidance, the Included examples, the connection's own drafts with their
+validation problems and check findings, and review frames, which show only
+the Included Avatars. A check report is passed on without the comparison
+with the chosen Avatar's expression names. Nothing of the person's own
+Avatar is sent, no Library item beyond those examples, and none of the
+assistant's own conversations, drafts or reference images.
+
+The token is readable where the client keeps it: Claude Code stores the
+header in its own configuration file, and the extension's code is kept in
+the operating system's secure storage. Whoever holds it can author drafts as
+that connection until it is revoked. The reasons and the admission rule are
+in [ADR 0044](../../adr/0044-paired-connector-admission.md).
+
 ## What is sent to the model provider
 
 Requests go only to the provider of the chosen model. A run sends:
@@ -665,6 +732,8 @@ Conversations, their text turns, and each draft with its project, the one
 version kept for restoring and its check report are stored in the
 installation's database
 ([data model](../../backend/architecture/data-model.md#content-assistant)).
+A connection is stored as its name, the hash of its token and when it was
+made and last used.
 Discarding a draft or a conversation deletes its rows. A reference image is
 stored as a chat image is, as one of the person's files, and is linked to
 the conversation it was sent in; the Library lists it with the other

@@ -31,6 +31,7 @@ from .content_catalog import (
 )
 from .content_mutation import ORMContentMutationReceipt
 from .generation import (
+    ORMGenerationConnection,
     ORMGenerationConversation,
     ORMGenerationDraft,
     ORMGenerationMessage,
@@ -84,6 +85,7 @@ __all__ = [
     "ORMContentMutationReceipt",
     "ORMContentPreview",
     "ORMContentPreviewFile",
+    "ORMGenerationConnection",
     "ORMGenerationConversation",
     "ORMGenerationDraft",
     "ORMGenerationMessage",

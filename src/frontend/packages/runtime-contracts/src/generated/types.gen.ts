@@ -5769,6 +5769,135 @@ export type PyGenerationCheckReport = {
 };
 
 /**
+ * PyGenerationConnection
+ *
+ * One paired outside client. Its token is in no listing: it is shown once, when the connection is made.
+ */
+export type PyGenerationConnection = {
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Last Used At
+     */
+    last_used_at?: string | null;
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * PyGenerationConnectionCreate
+ *
+ * A name for the client being paired, to tell connections apart.
+ */
+export type PyGenerationConnectionCreate = {
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * PyGenerationConnectionCreated
+ *
+ * A new connection with its token and address. The token is in this one answer and nowhere afterwards.
+ */
+export type PyGenerationConnectionCreated = {
+    /**
+     * Address
+     */
+    address: string;
+    connection: PyGenerationConnection;
+    /**
+     * Token
+     */
+    token: string;
+};
+
+/**
+ * PyGenerationConnectionList
+ *
+ * The caller's connections, the oldest first, and where a client reaches the connector.
+ *
+ * ``address`` is ``null`` where this installation offers no connector: one
+ * that is not opened on its own computer (decision D31).
+ */
+export type PyGenerationConnectionList = {
+    /**
+     * Address
+     */
+    address?: string | null;
+    /**
+     * Connections
+     */
+    connections: Array<PyGenerationConnection>;
+    /**
+     * Limit
+     */
+    limit: number;
+};
+
+/**
+ * PyGenerationConnectorScope
+ *
+ * A conversation a paired client started through the connector (spec R9), with its connection's name.
+ *
+ * The page reads this scope and never sends it: only the connector starts
+ * such a conversation.
+ */
+export type PyGenerationConnectorScope = {
+    /**
+     * Connection Id
+     */
+    connection_id: string;
+    /**
+     * Connection Name
+     */
+    connection_name: string;
+    /**
+     * Kind
+     */
+    kind: 'connector';
+};
+
+/**
+ * PyGenerationConnectorWork
+ *
+ * What paired clients need of the open Generate page right now.
+ *
+ * ``revision`` is what the page sends with its next poll. ``checks`` are
+ * connector drafts whose current version waits for the page's checks, the
+ * oldest first and a few at a time. ``frames`` are the review sheets tool
+ * calls wait for. ``conversations`` are the connector conversations that
+ * changed since the revision the page polled with.
+ */
+export type PyGenerationConnectorWork = {
+    /**
+     * Checks
+     */
+    checks: Array<PyGenerationDraft>;
+    /**
+     * Conversations
+     */
+    conversations: Array<string>;
+    /**
+     * Frames
+     */
+    frames: Array<PyGenerationFramesWanted>;
+    /**
+     * Revision
+     */
+    revision: number;
+};
+
+/**
  * PyGenerationConversation
  */
 export type PyGenerationConversation = {
@@ -5787,7 +5916,9 @@ export type PyGenerationConversation = {
         kind: 'page';
     } & PyGenerationPageScope) | ({
         kind: 'creator';
-    } & PyGenerationCreatorScope);
+    } & PyGenerationCreatorScope) | ({
+        kind: 'connector';
+    } & PyGenerationConnectorScope);
     /**
      * Style Preset
      */
@@ -6000,6 +6131,26 @@ export type PyGenerationDraft = {
      * Updated At
      */
     updated_at: string;
+    /**
+     * Version
+     */
+    version: number;
+};
+
+/**
+ * PyGenerationFramesWanted
+ *
+ * Review sheets a paired client is waiting for: draw this draft version and upload them.
+ */
+export type PyGenerationFramesWanted = {
+    /**
+     * Conversation Id
+     */
+    conversation_id: string;
+    /**
+     * Draft Id
+     */
+    draft_id: string;
     /**
      * Version
      */
@@ -14612,6 +14763,107 @@ export type GetGeminiVoiceSampleV1GeminiVoicesVoiceSampleGetResponses = {
 };
 
 export type GetGeminiVoiceSampleV1GeminiVoicesVoiceSampleGetResponse = GetGeminiVoiceSampleV1GeminiVoicesVoiceSampleGetResponses[keyof GetGeminiVoiceSampleV1GeminiVoicesVoiceSampleGetResponses];
+
+export type ListGenerationConnectionsV1GenerationConnectionsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/generation/connections';
+};
+
+export type ListGenerationConnectionsV1GenerationConnectionsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: PyGenerationConnectionList;
+};
+
+export type ListGenerationConnectionsV1GenerationConnectionsGetResponse = ListGenerationConnectionsV1GenerationConnectionsGetResponses[keyof ListGenerationConnectionsV1GenerationConnectionsGetResponses];
+
+export type CreateGenerationConnectionV1GenerationConnectionsPostData = {
+    body: PyGenerationConnectionCreate;
+    path?: never;
+    query?: never;
+    url: '/v1/generation/connections';
+};
+
+export type CreateGenerationConnectionV1GenerationConnectionsPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateGenerationConnectionV1GenerationConnectionsPostError = CreateGenerationConnectionV1GenerationConnectionsPostErrors[keyof CreateGenerationConnectionV1GenerationConnectionsPostErrors];
+
+export type CreateGenerationConnectionV1GenerationConnectionsPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: PyGenerationConnectionCreated;
+};
+
+export type CreateGenerationConnectionV1GenerationConnectionsPostResponse = CreateGenerationConnectionV1GenerationConnectionsPostResponses[keyof CreateGenerationConnectionV1GenerationConnectionsPostResponses];
+
+export type DeleteGenerationConnectionV1GenerationConnectionsConnectionIdDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Connection Id
+         */
+        connection_id: string;
+    };
+    query?: never;
+    url: '/v1/generation/connections/{connection_id}';
+};
+
+export type DeleteGenerationConnectionV1GenerationConnectionsConnectionIdDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteGenerationConnectionV1GenerationConnectionsConnectionIdDeleteError = DeleteGenerationConnectionV1GenerationConnectionsConnectionIdDeleteErrors[keyof DeleteGenerationConnectionV1GenerationConnectionsConnectionIdDeleteErrors];
+
+export type DeleteGenerationConnectionV1GenerationConnectionsConnectionIdDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteGenerationConnectionV1GenerationConnectionsConnectionIdDeleteResponse = DeleteGenerationConnectionV1GenerationConnectionsConnectionIdDeleteResponses[keyof DeleteGenerationConnectionV1GenerationConnectionsConnectionIdDeleteResponses];
+
+export type GetGenerationConnectorWorkV1GenerationConnectorWorkGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Revision
+         */
+        revision?: number;
+    };
+    url: '/v1/generation/connector/work';
+};
+
+export type GetGenerationConnectorWorkV1GenerationConnectorWorkGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetGenerationConnectorWorkV1GenerationConnectorWorkGetError = GetGenerationConnectorWorkV1GenerationConnectorWorkGetErrors[keyof GetGenerationConnectorWorkV1GenerationConnectorWorkGetErrors];
+
+export type GetGenerationConnectorWorkV1GenerationConnectorWorkGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: PyGenerationConnectorWork;
+};
+
+export type GetGenerationConnectorWorkV1GenerationConnectorWorkGetResponse = GetGenerationConnectorWorkV1GenerationConnectorWorkGetResponses[keyof GetGenerationConnectorWorkV1GenerationConnectorWorkGetResponses];
 
 export type ListGenerationConversationsV1GenerationConversationsGetData = {
     body?: never;

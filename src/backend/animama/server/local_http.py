@@ -11,6 +11,7 @@ from animama.local.http.config import DesktopAccess, LocalHTTPConfig
 from animama.local.http.telemetry import TelemetryConfig, TelemetryDestinations, TelemetryForwarder
 from animama.server.chatgpt_plan import CALLBACK_PATH
 from animama.server.config import Settings
+from animama.server.generation_connector import CONNECTOR_PATH
 from animama.server.model_assets import AssetStoreModelMounts
 
 
@@ -21,7 +22,10 @@ def local_http_config(settings: Settings) -> LocalHTTPConfig:
         raise ValueError("Desktop HTTP requires both renderer and control credentials")
     desktop = DesktopAccess(renderer, control) if renderer is not None and control is not None else None
     return LocalHTTPConfig(
-        public_origin=settings.animama_public_origin, desktop=desktop, sign_in_return_path=CALLBACK_PATH
+        public_origin=settings.animama_public_origin,
+        desktop=desktop,
+        sign_in_return_path=CALLBACK_PATH,
+        connector_path=CONNECTOR_PATH,
     )
 
 

@@ -155,15 +155,23 @@ def test_python_route_tests_do_not_restore_header_authentication_fixtures() -> N
     # requests; audio.cpp client and server tests assert that only the owner's
     # server receives its synthetic token. None of them calls local routes
     # with it.
+    #
+    # The connector's tests are the one deliberate exception (ADR 0044): the
+    # connector's own path is the only local route admitted by a credential, a
+    # token paired on the Generate page. Those tests present such a token to
+    # that path, and prove that it opens no other route and that no page
+    # holding one is admitted. No product route gains a header credential.
     credential_rejection_tests = {
         "test_audiocpp_client.py",
         "test_audiocpp_server.py",
         "test_chatgpt_plan_background.py",
         "test_chatgpt_plan_client.py",
         "test_chatgpt_plan_models.py",
+        "test_generation_connector_api.py",
         "test_generation_probe.py",
         "test_key_redirects.py",
         "test_live_credentials.py",
+        "test_local_http_connector.py",
         "test_local_http_lifecycle.py",
         "test_local_http_telemetry.py",
         "test_model_connection_credentials.py",

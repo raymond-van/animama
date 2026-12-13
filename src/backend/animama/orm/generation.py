@@ -1,4 +1,5 @@
-"""The content assistant's tables: conversations, their messages, drafts and reference images (spec #942)."""
+"""The content assistant's tables: conversations, their messages, drafts, reference images and paired
+connections (spec #942)."""
 
 from __future__ import annotations
 
@@ -25,7 +26,8 @@ class ORMGenerationConversation(SqlalchemyBase):
     id: Mapped[str] = mapped_column(String, primary_key=True)
     owner_user_id: Mapped[str] = mapped_column(String, nullable=False, index=True)
     title: Mapped[str] = mapped_column(Text, nullable=False, server_default=sa_text("''"))
-    # {"kind": "page"} or {"kind": "creator", "intent": ..., "catalog_item_id": ... | null}
+    # {"kind": "page"}, {"kind": "creator", "intent": ..., "catalog_item_id": ... | null} or
+    # {"kind": "connector", "connection_id": ..., "connection_name": ...}
     scope: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
     style_preset: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
@@ -148,7 +150,28 @@ class ORMGenerationReferenceImage(SqlalchemyBase):
     )
 
 
+class ORMGenerationConnection(SqlalchemyBase):
+    """One outside client the person paired with the connector (spec R9.3).
+
+    ``token_hash`` is the SHA-256 of the connection's token in hex. The token
+    itself is shown to the person once and never stored. Revoking deletes the
+    row; the conversations the connection started stay, as the person's own.
+    """
+
+    __tablename__ = "generation_connections"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    owner_user_id: Mapped[str] = mapped_column(String, nullable=False, index=True)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    token_hash: Mapped[str] = mapped_column(String, nullable=False, unique=True)
+    created_at: Mapped[datetime] = mapped_column(
+        TIMESTAMP(timezone=True), nullable=False, server_default=sa_text("CURRENT_TIMESTAMP")
+    )
+    last_used_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+
+
 __all__ = [
+    "ORMGenerationConnection",
     "ORMGenerationConversation",
     "ORMGenerationDraft",
     "ORMGenerationMessage",

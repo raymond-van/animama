@@ -22,7 +22,8 @@ specific docs linked from there.
   `server/schemas/` reexports these where HTTP routes need them.
 - `app/chat/` contains direct chat context compilation and turn execution.
 - `app/generation/` contains the content assistant: its stored conversations
-  and drafts, the authoring tools and prompts, and the run pipeline (local
+  and drafts, the authoring tools and prompts, the run pipeline, and the
+  connector through which a person's own agent client authors (local
   compositions only).
 - `app/model_clients/` defines provider-neutral model-client contracts,
   `MC*` stream-event types, sanitization, stream-event summaries, and the
@@ -113,7 +114,12 @@ the resolver installed by `create_local_app`. The local HTTP boundary validates
 Host, Origin, Fetch Metadata and mutation CSRF markers before admitting a
 request. Desktop additionally requires a per-launch renderer capability cookie.
 Completed bootstrap supplies the installation principal; request headers never
-select it. Private controls require their separate desktop token. Tests use
+select it. One path is admitted differently: the content assistant's
+connector, `POST /connector/mcp`, takes a token the owner paired on the
+Generate page, at the loopback address and never from a page
+([ADR 0044](../../docs/adr/0044-paired-connector-admission.md)). That token
+opens no other route; do not accept it, or any other header credential, on a
+product route. Private controls require their separate desktop token. Tests use
 explicit fixture bootstrap, ordinary browser metadata and FastAPI dependency
 overrides, with separate hostile-input boundary tests.
 

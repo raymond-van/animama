@@ -1,23 +1,35 @@
-"""SQLAlchemy storage for the content assistant's conversations, messages and drafts."""
+"""SQLAlchemy storage for the content assistant's conversations, messages, drafts and paired connections."""
 
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from typing import Any
+from datetime import datetime
+from typing import Any, cast as type_cast
 
-from sqlalchemy import case, cast, delete, func, select, text, update
+from sqlalchemy import ColumnElement, case, cast, delete, func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import JSONB, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from animama.adapters.mappers.generation_map import (
+    generation_connection_orm_to_domain,
     generation_conversation_orm_to_domain,
     generation_draft_orm_to_domain,
     generation_message_orm_to_domain,
 )
 from animama.app.ports.generation_port import GenerationCheckState, GenerationRepository
-from animama.domain.generation import GenerationConversation, GenerationDraft, GenerationMessage
+from animama.domain.generation import (
+    GENERATION_SCOPE_CONNECTOR,
+    GenerationConnection,
+    GenerationConversation,
+    GenerationDraft,
+    GenerationDraftOutline,
+    GenerationDraftStatus,
+    GenerationIntent,
+    GenerationMessage,
+)
 from animama.domain.user_file import STATUS_DELETED
 from animama.orm.generation import (
+    ORMGenerationConnection,
     ORMGenerationConversation,
     ORMGenerationDraft,
     ORMGenerationMessage,
@@ -331,6 +343,182 @@ class SQLAlchemyGenerationRepository(GenerationRepository):
         if row is None:
             return None
         return GenerationCheckState(checked_version=row.checked_version, report=row.report)
+
+    # --- Paired connections and what they author (spec R9) -------------------------------------
+
+    async def add_connection(
+        self, *, connection_id: str, owner_user_id: str, name: str, token_hash: str
+    ) -> GenerationConnection:
+        orm = ORMGenerationConnection(id=connection_id, owner_user_id=owner_user_id, name=name, token_hash=token_hash)
+        self._s.add(orm)
+        await self._s.flush()
+        await self._s.refresh(orm)
+        return generation_connection_orm_to_domain(orm)
+
+    async def list_connections(self, *, owner_user_id: str) -> list[GenerationConnection]:
+        statement = (
+            select(ORMGenerationConnection)
+            .where(ORMGenerationConnection.owner_user_id == owner_user_id)
+            .order_by(ORMGenerationConnection.created_at, ORMGenerationConnection.id)
+            .execution_options(populate_existing=True)
+        )
+        return [generation_connection_orm_to_domain(orm) for orm in (await self._s.execute(statement)).scalars()]
+
+    async def get_connection(self, *, owner_user_id: str, connection_id: str) -> GenerationConnection | None:
+        statement = (
+            select(ORMGenerationConnection)
+            .where(
+                ORMGenerationConnection.id == connection_id,
+                ORMGenerationConnection.owner_user_id == owner_user_id,
+            )
+            .execution_options(populate_existing=True)
+        )
+        orm = (await self._s.execute(statement)).scalar_one_or_none()
+        return generation_connection_orm_to_domain(orm) if orm is not None else None
+
+    async def delete_connection(self, *, owner_user_id: str, connection_id: str) -> bool:
+        deleted = await self._s.execute(
+            delete(ORMGenerationConnection)
+            .where(
+                ORMGenerationConnection.id == connection_id,
+                ORMGenerationConnection.owner_user_id == owner_user_id,
+            )
+            .returning(ORMGenerationConnection.id)
+        )
+        return deleted.scalar_one_or_none() is not None
+
+    async def connection_token_hashes(self) -> list[tuple[str, str]]:
+        # Not scoped to an owner: admission compares a presented token before the request has one.
+        rows = await self._s.execute(
+            select(ORMGenerationConnection.id, ORMGenerationConnection.token_hash).order_by(ORMGenerationConnection.id)
+        )
+        return [(str(row.id), str(row.token_hash)) for row in rows]
+
+    async def record_connection_use(self, *, connection_id: str, unless_used_since: datetime) -> None:
+        await self._s.execute(
+            update(ORMGenerationConnection)
+            .where(
+                ORMGenerationConnection.id == connection_id,
+                or_(
+                    ORMGenerationConnection.last_used_at.is_(None),
+                    ORMGenerationConnection.last_used_at < unless_used_since,
+                ),
+            )
+            .values(last_used_at=func.clock_timestamp())
+            .execution_options(synchronize_session=False)
+        )
+
+    async def touch_conversation(self, *, owner_user_id: str, conversation_id: str, title: str | None = None) -> bool:
+        # Holding the row keeps two first writes from both naming the conversation.
+        conversation = await self._conversation(
+            owner_user_id=owner_user_id, conversation_id=conversation_id, for_update=True
+        )
+        if conversation is None:
+            return False
+        changes: dict[str, Any] = {"updated_at": func.clock_timestamp()}
+        if title and not conversation.title:
+            changes["title"] = title
+        await self._s.execute(
+            update(ORMGenerationConversation)
+            .where(ORMGenerationConversation.id == conversation.id)
+            .values(**changes)
+            .execution_options(synchronize_session=False)
+        )
+        return True
+
+    async def count_conversation_drafts(self, *, owner_user_id: str, conversation_id: str) -> int:
+        counted = await self._s.execute(
+            select(func.count())
+            .select_from(ORMGenerationDraft)
+            .where(
+                ORMGenerationDraft.conversation_id == conversation_id,
+                ORMGenerationDraft.owner_user_id == owner_user_id,
+            )
+        )
+        return int(counted.scalar_one())
+
+    @staticmethod
+    def _in_connector_conversation(owner_user_id: str, connection_id: str | None) -> list[ColumnElement[bool]]:
+        """The conditions that keep a joined draft to the owner's connector conversations, or one connection's."""
+
+        conditions: list[ColumnElement[bool]] = [
+            ORMGenerationConversation.owner_user_id == owner_user_id,
+            ORMGenerationDraft.owner_user_id == owner_user_id,
+            ORMGenerationConversation.scope["kind"].as_string() == GENERATION_SCOPE_CONNECTOR,
+        ]
+        if connection_id is not None:
+            conditions.append(ORMGenerationConversation.scope["connection_id"].as_string() == connection_id)
+        return conditions
+
+    async def count_unsaved_connector_drafts(self, *, owner_user_id: str, connection_id: str) -> int:
+        counted = await self._s.execute(
+            select(func.count())
+            .select_from(ORMGenerationDraft)
+            .join(ORMGenerationConversation, ORMGenerationConversation.id == ORMGenerationDraft.conversation_id)
+            .where(
+                *self._in_connector_conversation(owner_user_id, connection_id),
+                ORMGenerationDraft.saved_item_id.is_(None),
+            )
+        )
+        return int(counted.scalar_one())
+
+    async def list_connector_draft_outlines(
+        self, *, owner_user_id: str, connection_id: str
+    ) -> list[GenerationDraftOutline]:
+        # Plain columns and one key of the project: a listing never loads a clip.
+        rows = await self._s.execute(
+            select(
+                ORMGenerationDraft.id,
+                ORMGenerationDraft.conversation_id,
+                ORMGenerationConversation.title,
+                ORMGenerationDraft.intent,
+                ORMGenerationDraft.status,
+                ORMGenerationDraft.version,
+                ORMGenerationDraft.project["name"].as_string().label("name"),
+                ORMGenerationDraft.saved_item_id,
+            )
+            .join(ORMGenerationConversation, ORMGenerationConversation.id == ORMGenerationDraft.conversation_id)
+            .where(*self._in_connector_conversation(owner_user_id, connection_id))
+            .order_by(
+                ORMGenerationConversation.updated_at.desc(),
+                ORMGenerationConversation.id,
+                ORMGenerationDraft.position,
+                ORMGenerationDraft.id,
+            )
+        )
+        return [
+            GenerationDraftOutline(
+                id=str(row.id),
+                conversation_id=str(row.conversation_id),
+                conversation_title=str(row.title),
+                # The table's CHECK constraints admit no other intent or status.
+                intent=type_cast(GenerationIntent, row.intent),
+                status=type_cast(GenerationDraftStatus, row.status),
+                version=int(row.version),
+                name=row.name if isinstance(row.name, str) else None,
+                saved=row.saved_item_id is not None,
+            )
+            for row in rows
+        ]
+
+    async def list_connector_drafts_awaiting_checks(self, *, owner_user_id: str, limit: int) -> list[GenerationDraft]:
+        statement = (
+            select(ORMGenerationDraft)
+            .join(ORMGenerationConversation, ORMGenerationConversation.id == ORMGenerationDraft.conversation_id)
+            .where(
+                *self._in_connector_conversation(owner_user_id, None),
+                ORMGenerationDraft.project.is_not(None),
+                ORMGenerationDraft.status == "checking",
+                or_(
+                    ORMGenerationDraft.checked_version.is_(None),
+                    ORMGenerationDraft.checked_version != ORMGenerationDraft.version,
+                ),
+            )
+            .order_by(ORMGenerationDraft.updated_at, ORMGenerationDraft.id)
+            .limit(limit)
+            .execution_options(populate_existing=True)
+        )
+        return [generation_draft_orm_to_domain(orm) for orm in (await self._s.execute(statement)).scalars()]
 
 
 __all__ = ["SQLAlchemyGenerationRepository"]

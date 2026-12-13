@@ -32,6 +32,7 @@ from animama.adapters.repositories.sqlalchemy.product_repositories import SQLAlc
 from animama.adapters.repositories.sqlalchemy.uow import SQLAlchemyUnitOfWork
 from animama.app.chat.attached_images import ATTACHED_IMAGE_UNAVAILABLE, AttachedImageError, validate_attached_images
 from animama.app.generation.check_report import MAX_REPORT_BYTES, final_status
+from animama.app.generation.connector_work import ConnectorWork
 from animama.app.generation.deterministic_author import DeterministicAuthor
 from animama.app.generation.draft_validation import MAX_CLIP_BYTES, Intent
 from animama.app.generation.effects import EffectKind, EffectLibrary, EffectSource
@@ -88,6 +89,7 @@ from animama.domain.generation import (
     GenerationDraft,
     GenerationError,
     GenerationNotFoundError,
+    is_connector_scope,
 )
 from animama.domain.request_principal import RequestPrincipal
 from animama.domain.user_file import STATUS_DELETED
@@ -113,6 +115,8 @@ STOP_TIMEOUT_SECONDS: Final = 5.0
 """Bound on stopping a run whose stream ended: cancelling its model request and leaving its draft settled."""
 RUN_IN_PROGRESS: Final = "generation_run_in_progress"
 MODEL_UNUSABLE: Final = "generation_model_unusable"
+CONNECTOR_CONVERSATION: Final = "generation_connector_conversation"
+"""An in-app run was asked for on a conversation a paired client's connection authors."""
 
 _STATE_ATTR: Final = "generation_runtime"
 _STATUS_BY_CODE: Final[Mapping[str, int]] = {
@@ -126,6 +130,8 @@ _STATUS_BY_CODE: Final[Mapping[str, int]] = {
     "generation_style_preset_unknown": 422,
     "generation_frame_not_an_image": 422,
     "generation_frame_too_large": 413,
+    "generation_connection_limit": 409,
+    "generation_connection_name_invalid": 422,
 }
 # Room for the multipart boundaries and part headers around the sheets.
 _FRAMES_BODY_LIMIT: Final = MAX_REVIEW_SHEETS * MAX_REVIEW_SHEET_BYTES + 64 * 1024
@@ -214,6 +220,8 @@ class GenerationRuntime:
     runs: GenerationRuns = field(default_factory=GenerationRuns)
     frames: ReviewFrameStore = field(default_factory=ReviewFrameStore)
     check_reports: CheckReportSignal = field(default_factory=CheckReportSignal)
+    connector: ConnectorWork = field(default_factory=ConnectorWork)
+    """What paired clients wait on from the open Generate page, and whether a page is there (decision D26)."""
 
 
 def generation_runtime(app: FastAPI) -> GenerationRuntime:
@@ -587,7 +595,7 @@ async def read_authoring_library(
     return AuthoringLibrary(selector_ids=selector_ids, examples=examples, effects=effect_library)
 
 
-async def _authoring_library(
+async def authoring_library(
     app: FastAPI,
     session: AsyncSession,
     principal: RequestPrincipal,
@@ -867,6 +875,11 @@ async def start_generation_run(
     hold.release = release
     try:
         snapshot = await generation_service(app, session).get_conversation(owner, conversation_id)
+        if is_connector_scope(snapshot.conversation.scope):
+            # A paired client reads its drafts back. Nothing an in-app run reads from the Library may enter
+            # them, so such a conversation takes no in-app run (threat T13).
+            release()
+            raise refusal(CONNECTOR_CONVERSATION, 409)
         model_provider = await SQLAlchemyModelProviderRepository(session).get(body.model_provider_id)
         reason = model_unusable_reason(model_provider)
         if model_provider is None or reason is not None:
@@ -890,7 +903,7 @@ async def start_generation_run(
         # has open.
         own_item = plan.draft.saved_item_id if plan.draft is not None else None
         own_item = own_item or snapshot.conversation.scope.get("catalog_item_id")
-        library = await _authoring_library(
+        library = await authoring_library(
             app, session, principal, saved_item_id=own_item, intent=plan.intent, effects=plan.effects
         )
     except GenerationError as error:
@@ -1214,6 +1227,7 @@ REVIEW_FRAMES_REQUEST_BODY: Final[dict[str, Any]] = {
 
 
 __all__ = [
+    "CONNECTOR_CONVERSATION",
     "HEARTBEAT_SECONDS",
     "MODEL_UNUSABLE",
     "REVIEW_FRAMES_REQUEST_BODY",
@@ -1225,6 +1239,7 @@ __all__ = [
     "GenerationRuntime",
     "RunHold",
     "accept_review_frames",
+    "authoring_library",
     "discard_conversation",
     "draft_resource",
     "event_frame",

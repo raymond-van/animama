@@ -150,6 +150,17 @@ result for the open item, which the creator has already put into its document. N
 skill's clip file before it is saved, or the saved progress of creating an
 Anima, which code and documents also call drafts.
 
+## Connection (paired client)
+
+One outside agent client that a person lets author through the content
+assistant's connector: their own Claude Code or Claude desktop app, or
+another client that takes a local Model Context Protocol server. The person
+makes it on the Generate page, names it and can revoke it. It carries a
+token, shown once, and reaches only the authoring tools and the **drafts** it
+wrote; saving stays the person's action. Not a **Model connection**, which
+is how Animama itself reaches a model provider, and not an account or a
+sign-in. See [ADR 0044](docs/adr/0044-paired-connector-admission.md).
+
 ## Non-portable content
 
 Included content that plays, previews and can be equipped but never leaves the

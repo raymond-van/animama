@@ -451,6 +451,12 @@ cannot verify the outer authentication policy. Every admitted request acts as
 the same installation owner. External identity headers never establish a
 principal or create additional local users.
 
+The one credential the installation itself issues is a connector token, for
+an authoring client the owner pairs on the Generate page. It is admitted only
+at the loopback address, on the connector's own path, so an installation
+reached through an operator's boundary has no connector
+([ADR 0044](../../adr/0044-paired-connector-admission.md)).
+
 For baseline compatibility and resets, see [Database](#database). An ordinary
 restart retains the installation principal; a full purge creates a new one.
 

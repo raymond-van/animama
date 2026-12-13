@@ -3,6 +3,8 @@ import type { Plugin, ProxyOptions } from "vite";
 const API_ROUTE = /^\/v1(?:\/|$)/;
 const TELEMETRY_ROUTE = /^\/api\/telemetry\/(?:traces|metrics|logs)$/;
 const SIGN_IN_RETURN_ROUTE = "/auth/callback";
+/** The one path a paired outside authoring client calls (ADR 0044). */
+const CONNECTOR_ROUTE = "/connector/mcp";
 
 /** Read server-owned origins once; a request can never choose a proxy target. */
 export function localDevelopmentOrigins(
@@ -47,6 +49,8 @@ export function localAPIProxy(apiTarget: string): Record<string, ProxyOptions> {
     "^/api/telemetry/(?:traces|metrics|logs)(?:\\?|$)": { ...http, ws: false },
     // The browser's return from OpenAI's ChatGPT sign-in; FastAPI admits it by its own rule.
     "^/auth/callback(?:\\?|$)": { ...http, ws: false },
+    // A paired authoring client's calls; FastAPI admits them by their token alone.
+    "^/connector/mcp$": { ...http, ws: false },
   };
 }
 
@@ -77,8 +81,16 @@ export function localDevelopmentRouteFence(): Plugin {
           /^\/auth(?:\/|$)/.test(path) && rawPath !== SIGN_IN_RETURN_ROUTE;
         const unknownAPI =
           /^\/api(?:\/|$)/.test(path) && !TELEMETRY_ROUTE.test(rawPath);
+        const unknownConnector =
+          /^\/connector(?:\/|$)/.test(path) && rawPath !== CONNECTOR_ROUTE;
         const encodedAPI = API_ROUTE.test(path) && !API_ROUTE.test(rawPath);
-        if (privatePath || unknownAuth || unknownAPI || encodedAPI) {
+        if (
+          privatePath ||
+          unknownAuth ||
+          unknownAPI ||
+          unknownConnector ||
+          encodedAPI
+        ) {
           response.writeHead(404, { "cache-control": "no-store" });
           response.end();
           return;

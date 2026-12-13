@@ -40,14 +40,28 @@ from animama.server.generation import (
     refusal,
     start_generation_run,
 )
+from animama.server.generation_connector import (
+    MAX_CONNECTIONS,
+    connection_service,
+    connector_address,
+    connector_work,
+    create_connection,
+    revoke_connection,
+)
 from animama.server.schemas.generation import (
     PyGenerationCheckReport,
+    PyGenerationConnection,
+    PyGenerationConnectionCreate,
+    PyGenerationConnectionCreated,
+    PyGenerationConnectionList,
+    PyGenerationConnectorWork,
     PyGenerationConversation,
     PyGenerationConversationCreate,
     PyGenerationConversationList,
     PyGenerationConversationSnapshot,
     PyGenerationConversationUsage,
     PyGenerationDraft,
+    PyGenerationFramesWanted,
     PyGenerationMarkSaved,
     PyGenerationMessage,
     PyGenerationRunRequest,
@@ -244,6 +258,87 @@ async def delete_generation_draft(draft_id: str, request: Request, principal: Ow
     with _refusals():
         await generation_service(request.app, session).delete_draft(principal.id, draft_id)
     return Response(status_code=204)
+
+
+# --- Paired connections and what they need of the page (spec R9) ---------------------------------
+
+
+@router.get("/v1/generation/connections", response_model=PyGenerationConnectionList)
+async def list_generation_connections(
+    request: Request, principal: Owner, session: Session
+) -> PyGenerationConnectionList:
+    """Return the caller's paired clients, the oldest first, and the address a client reaches the connector at.
+
+    ``address`` is ``null`` where this installation offers no connector. No
+    token is ever listed.
+    """
+
+    connections = await connection_service(session).list_connections(principal.id)
+    return PyGenerationConnectionList(
+        address=connector_address(request.app),
+        limit=MAX_CONNECTIONS,
+        connections=[PyGenerationConnection.from_domain(connection) for connection in connections],
+    )
+
+
+@router.post("/v1/generation/connections", response_model=PyGenerationConnectionCreated, status_code=201)
+async def create_generation_connection(
+    body: PyGenerationConnectionCreate, request: Request, principal: Owner, session: Session
+) -> Response:
+    """Pair a new client and return its token, once.
+
+    Refused with 409 ``generation_connector_unavailable`` where no connector
+    is offered, 409 ``generation_connection_limit`` at the limit, and 422
+    ``generation_connection_name_invalid`` for a name that is not one short
+    line. The answer is never stored by a cache.
+    """
+
+    with _refusals():
+        connection, token, address = await create_connection(request.app, session, principal, body.name)
+    created = PyGenerationConnectionCreated(
+        connection=PyGenerationConnection.from_domain(connection), token=token, address=address
+    )
+    return Response(
+        content=created.model_dump_json(),
+        status_code=201,
+        media_type="application/json",
+        headers={"cache-control": "no-store"},
+    )
+
+
+@router.delete("/v1/generation/connections/{connection_id}", status_code=204)
+async def delete_generation_connection(
+    connection_id: str, request: Request, principal: Owner, session: Session
+) -> Response:
+    """Revoke a paired client: its token opens nothing from the next request on. The drafts it made stay."""
+
+    with _refusals():
+        await revoke_connection(request.app, session, principal, connection_id)
+    return Response(status_code=204)
+
+
+@router.get("/v1/generation/connector/work", response_model=PyGenerationConnectorWork)
+async def get_generation_connector_work(
+    request: Request, principal: Owner, revision: Annotated[int, Query(ge=-1)] = -1
+) -> PyGenerationConnectorWork:
+    """The open Generate page's long poll: what paired clients need of it.
+
+    Answers at once when something changed since ``revision``; otherwise it
+    is held for a few seconds, and answers as soon as a client stores a
+    draft or asks for review frames. While it is held, the page counts as
+    open to the connector's tools.
+    """
+
+    current, checks, frames, conversations = await connector_work(request, principal, revision)
+    return PyGenerationConnectorWork(
+        revision=current,
+        checks=[PyGenerationDraft.from_domain(draft) for draft in checks],
+        frames=[
+            PyGenerationFramesWanted(draft_id=draft_id, version=version, conversation_id=conversation_id)
+            for draft_id, version, conversation_id in frames
+        ],
+        conversations=conversations,
+    )
 
 
 __all__ = ["router"]

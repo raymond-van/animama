@@ -38,6 +38,17 @@ composition places that responsibility in FastAPI. This requires preserving the
 transport, static-serving and desktop-control protections there. Consolidation
 alone is not evidence of a startup-performance improvement.
 
+## Amendment (2026-12-13): a paired connector
+
+[ADR 0044](0044-paired-connector-admission.md) adds a third kind of admitted
+request beside the page's and the desktop's private controls. An outside
+authoring client that the person paired on the Generate page is admitted on
+the connector's own path by its token alone, at the loopback address, and
+never as a page. The token opens no other path, the renderer cookie is not
+read there, and every other request is judged as before. The installation
+stays accountless: an admitted connector request is the same installation
+owner, limited to the content assistant's authoring tools.
+
 ## Evidence and historical limits
 
 Observed implementation: [installation principal validation](../../src/backend/animama/local/installation_principal.py),

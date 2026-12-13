@@ -21,11 +21,13 @@ from animama.app.generation.check_report import (
     FindingCategory,
     FindingSeverity,
 )
+from animama.app.generation.connections import MAX_CONNECTION_NAME_LENGTH
 from animama.app.generation.draft_validation import is_storable_text
 from animama.app.generation.references import MAX_EXAMPLE_GESTURES, MAX_REFERENCE_IMAGES, ImageKind
 from animama.app.generation.tools import MAX_QUESTION_LENGTH, MAX_QUESTIONS
 from animama.app.generation.usage import ConversationUsage, CostEstimate, RunUsage, StoredRunUsage
 from animama.domain.generation import (
+    GenerationConnection,
     GenerationDraft,
     GenerationDraftStatus,
     GenerationIntent,
@@ -90,13 +92,32 @@ class PyGenerationCreatorScope(BaseModel):
     catalog_item_id: _Id | None = None
 
 
-PyGenerationScope = Annotated[PyGenerationPageScope | PyGenerationCreatorScope, Field(discriminator="kind")]
+class PyGenerationConnectorScope(BaseModel):
+    """A conversation a paired client started through the connector (spec R9), with its connection's name.
+
+    The page reads this scope and never sends it: only the connector starts
+    such a conversation.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["connector"]
+    connection_id: str
+    connection_name: str
+
+
+PyGenerationStartedScope = Annotated[PyGenerationPageScope | PyGenerationCreatorScope, Field(discriminator="kind")]
+"""Where the page may start a conversation."""
+PyGenerationScope = Annotated[
+    PyGenerationPageScope | PyGenerationCreatorScope | PyGenerationConnectorScope, Field(discriminator="kind")
+]
+"""Where a stored conversation was started."""
 
 
 class PyGenerationConversationCreate(_Request):
     """Where the new conversation is started."""
 
-    scope: PyGenerationScope
+    scope: PyGenerationStartedScope
 
 
 class PyGenerationStylePreset(_Request):
@@ -435,6 +456,77 @@ class PyGenerationMarkSaved(_Request):
     item_id: _Id
 
 
+# --- Paired connections (spec R9.3) -------------------------------------------------------------
+
+
+class PyGenerationConnection(BaseModel):
+    """One paired outside client. Its token is in no listing: it is shown once, when the connection is made."""
+
+    id: str
+    name: str
+    created_at: datetime
+    last_used_at: datetime | None = None
+
+    @classmethod
+    def from_domain(cls, connection: GenerationConnection) -> PyGenerationConnection:
+        return cls(
+            id=connection.id,
+            name=connection.name,
+            created_at=connection.created_at,
+            last_used_at=connection.last_used_at,
+        )
+
+
+class PyGenerationConnectionList(BaseModel):
+    """The caller's connections, the oldest first, and where a client reaches the connector.
+
+    ``address`` is ``null`` where this installation offers no connector: one
+    that is not opened on its own computer (decision D31).
+    """
+
+    address: str | None = None
+    limit: int
+    connections: list[PyGenerationConnection]
+
+
+class PyGenerationConnectionCreate(_Request):
+    """A name for the client being paired, to tell connections apart."""
+
+    name: Annotated[str, StringConstraints(min_length=1, max_length=4 * MAX_CONNECTION_NAME_LENGTH), _Storable]
+
+
+class PyGenerationConnectionCreated(BaseModel):
+    """A new connection with its token and address. The token is in this one answer and nowhere afterwards."""
+
+    connection: PyGenerationConnection
+    token: str
+    address: str
+
+
+class PyGenerationFramesWanted(BaseModel):
+    """Review sheets a paired client is waiting for: draw this draft version and upload them."""
+
+    draft_id: str
+    version: int
+    conversation_id: str
+
+
+class PyGenerationConnectorWork(BaseModel):
+    """What paired clients need of the open Generate page right now.
+
+    ``revision`` is what the page sends with its next poll. ``checks`` are
+    connector drafts whose current version waits for the page's checks, the
+    oldest first and a few at a time. ``frames`` are the review sheets tool
+    calls wait for. ``conversations`` are the connector conversations that
+    changed since the revision the page polled with.
+    """
+
+    revision: int
+    checks: list[PyGenerationDraft]
+    frames: list[PyGenerationFramesWanted]
+    conversations: list[str]
+
+
 __all__ = [
     "MAX_RUN_MESSAGE_LENGTH",
     "PyGenerationAnswer",
@@ -443,6 +535,12 @@ __all__ = [
     "PyGenerationCheckFinding",
     "PyGenerationCheckIssue",
     "PyGenerationCheckReport",
+    "PyGenerationConnection",
+    "PyGenerationConnectionCreate",
+    "PyGenerationConnectionCreated",
+    "PyGenerationConnectionList",
+    "PyGenerationConnectorScope",
+    "PyGenerationConnectorWork",
     "PyGenerationConversation",
     "PyGenerationConversationCreate",
     "PyGenerationConversationList",
@@ -451,6 +549,7 @@ __all__ = [
     "PyGenerationCostEstimate",
     "PyGenerationCreatorScope",
     "PyGenerationDraft",
+    "PyGenerationFramesWanted",
     "PyGenerationMarkSaved",
     "PyGenerationMessage",
     "PyGenerationPageScope",
@@ -459,6 +558,7 @@ __all__ = [
     "PyGenerationRunRequest",
     "PyGenerationRunUsage",
     "PyGenerationScope",
+    "PyGenerationStartedScope",
     "PyGenerationStylePreset",
     "PyGenerationTokenUse",
 ]

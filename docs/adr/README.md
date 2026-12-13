@@ -17,7 +17,7 @@ production readiness or publication rights.
 | ID   | Decision                                                                                                                                           | Status                                                        |
 | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
 | 0001 | [Independent local product and packaged sharing](0001-independent-local-product-and-packaged-sharing.md)                                           | accepted                                                      |
-| 0002 | [Accountless installation ownership and local HTTP admission](0002-accountless-installation-and-http-admission.md)                                 | accepted                                                      |
+| 0002 | [Accountless installation ownership and local HTTP admission](0002-accountless-installation-and-http-admission.md)                                 | accepted; admission amended by 0044                           |
 | 0003 | [Request-local direct chat and streamed delivery](0003-request-local-streamed-chat.md)                                                             | accepted                                                      |
 | 0004 | [Filesystem content, catalog persistence and recoverable mutations](0004-filesystem-content-and-recoverable-mutations.md)                          | accepted                                                      |
 | 0005 | [Client-rendered shared UI and local/native composition](0005-client-rendered-ui-and-local-native-composition.md)                                  | accepted                                                      |
@@ -59,6 +59,7 @@ production readiness or publication rights.
 | 0041 | [The backend builds the content assistant's runs and the page checks its drafts](0041-backend-built-content-assistant-runs.md)                     | proposed                                                      |
 | 0042 | [The Linux desktop app is a self-contained AppImage](0042-linux-desktop-appimage.md)                                                               | accepted                                                      |
 | 0043 | [Animama connects to an audio.cpp server the owner runs, and never bundles one](0043-owner-run-audiocpp-server.md)                                  | proposed                                                      |
+| 0044 | [A paired token admits an outside authoring client on the connector's own path](0044-paired-connector-admission.md)                                 | proposed                                                      |
 
 ## When and how to record a decision
 

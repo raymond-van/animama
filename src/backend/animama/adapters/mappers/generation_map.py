@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import cast
 
 from animama.domain.generation import (
+    GenerationConnection,
     GenerationConversation,
     GenerationDraft,
     GenerationDraftStatus,
@@ -12,7 +13,24 @@ from animama.domain.generation import (
     GenerationMessage,
     GenerationMessageRole,
 )
-from animama.orm.generation import ORMGenerationConversation, ORMGenerationDraft, ORMGenerationMessage
+from animama.orm.generation import (
+    ORMGenerationConnection,
+    ORMGenerationConversation,
+    ORMGenerationDraft,
+    ORMGenerationMessage,
+)
+
+
+def generation_connection_orm_to_domain(orm: ORMGenerationConnection) -> GenerationConnection:
+    """A connection without its token's hash: nothing outside storage needs it."""
+
+    return GenerationConnection(
+        id=orm.id,
+        owner_user_id=orm.owner_user_id,
+        name=orm.name,
+        created_at=orm.created_at,
+        last_used_at=orm.last_used_at,
+    )
 
 
 def generation_conversation_orm_to_domain(orm: ORMGenerationConversation) -> GenerationConversation:

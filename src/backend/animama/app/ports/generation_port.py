@@ -1,12 +1,19 @@
-"""Owner-scoped storage for the content assistant's conversations, messages and drafts."""
+"""Owner-scoped storage for the content assistant's conversations, messages, drafts and paired connections."""
 
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any, Protocol
 
-from animama.domain.generation import GenerationConversation, GenerationDraft, GenerationMessage
+from animama.domain.generation import (
+    GenerationConnection,
+    GenerationConversation,
+    GenerationDraft,
+    GenerationDraftOutline,
+    GenerationMessage,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -134,6 +141,64 @@ class GenerationRepository(Protocol):
         """Return what the draft's stored check report covers, with the report when it is for ``version``.
 
         Always reads the database, never state an earlier read left in memory.
+        """
+        ...
+
+    # --- Paired connections and what they author (spec R9) -------------------------------------
+
+    async def add_connection(
+        self, *, connection_id: str, owner_user_id: str, name: str, token_hash: str
+    ) -> GenerationConnection:
+        """Store a new connection with the hash of its token."""
+        ...
+
+    async def list_connections(self, *, owner_user_id: str) -> list[GenerationConnection]:
+        """Return the owner's connections, the oldest first."""
+        ...
+
+    async def get_connection(self, *, owner_user_id: str, connection_id: str) -> GenerationConnection | None: ...
+
+    async def delete_connection(self, *, owner_user_id: str, connection_id: str) -> bool:
+        """Delete a connection; ``False`` when there was none. Its conversations and drafts stay."""
+        ...
+
+    async def connection_token_hashes(self) -> list[tuple[str, str]]:
+        """Return every connection's id with its token hash, for admission to compare a presented token against.
+
+        The one read that is not scoped to an owner: it runs before a request
+        has one. The caller compares hashes and gives out neither.
+        """
+        ...
+
+    async def record_connection_use(self, *, connection_id: str, unless_used_since: datetime) -> None:
+        """Set the connection's last use to now, unless it was already used after ``unless_used_since``."""
+        ...
+
+    async def touch_conversation(self, *, owner_user_id: str, conversation_id: str, title: str | None = None) -> bool:
+        """Mark a conversation as just written to; ``False`` without it.
+
+        A non-empty ``title`` names the conversation when it has no title
+        yet, and is ignored once it has one.
+        """
+        ...
+
+    async def count_conversation_drafts(self, *, owner_user_id: str, conversation_id: str) -> int: ...
+
+    async def count_unsaved_connector_drafts(self, *, owner_user_id: str, connection_id: str) -> int:
+        """How many drafts in the connection's conversations were not saved as a Library item."""
+        ...
+
+    async def list_connector_draft_outlines(
+        self, *, owner_user_id: str, connection_id: str
+    ) -> list[GenerationDraftOutline]:
+        """The drafts in the connection's conversations without their projects, the newest conversation first."""
+        ...
+
+    async def list_connector_drafts_awaiting_checks(self, *, owner_user_id: str, limit: int) -> list[GenerationDraft]:
+        """Drafts in the owner's connector conversations whose current version the page has not checked.
+
+        The oldest change first, at most ``limit``: a draft with a project,
+        waiting in ``checking`` at a version no report covers.
         """
         ...
 

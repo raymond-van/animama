@@ -191,7 +191,7 @@ local server package, so any composition can return the same contract; the local
 router is a thin adapter. `runtime_kind` is presentation metadata (`desktop`,
 `self_hosted_web` or `hosted`), not an authentication mode or a feature gate;
 the local composition never reports `hosted`. Capability schema version 2 is
-exported in `local-http` contract version 29.0.0. `chat`, `model_selection` and
+exported in `local-http` contract version 30.0.0. `chat`, `model_selection` and
 `model_role_selection` admit chat and choices from the composition's catalog,
 independently of provider administration. The local adapter reports them true.
 `provider_credentials` and `local_filesystem_administration` describe owner key
@@ -1356,9 +1356,12 @@ reasons for the split are in
 
 - `GET /v1/generation/conversations`: `{conversations}`, the most recently
   written to first. Each is `{id, title, scope, style_preset, created_at,
-  updated_at}`; `scope` is `{kind: "page"}` or `{kind: "creator", intent,
-  catalog_item_id}`, and `title` is the person's first message on one line,
-  cut to 80 characters (empty until they send one). A creator's conversation
+  updated_at}`; `scope` is `{kind: "page"}`, `{kind: "creator", intent,
+  catalog_item_id}` or, for a conversation a paired client started through
+  the [connector](#the-connector), `{kind: "connector", connection_id,
+  connection_name}`. `title` is the person's first message on one line, cut
+  to 80 characters (empty until they send one); a connector conversation is
+  titled with its first draft's name. A creator's conversation
   that outlived what it belongs to is removed first, with its messages and
   drafts: one whose `catalog_item_id` is no longer the id of a Gesture or
   Reaction (by its `intent`) among the caller's catalog rows, and one with no
@@ -1370,7 +1373,8 @@ reasons for the split are in
   Library cannot be read, and a `page` conversation is never removed this
   way.
 - `POST /v1/generation/conversations` (`201`): `{scope}` starts an empty
-  conversation.
+  conversation on the page or in a creator. A `connector` scope is refused
+  (`422`): only the connector starts such a conversation.
 - `GET /v1/generation/conversations/{conversation_id}`: `{conversation,
   messages, drafts, usage}`. A message is `{id, role, text, data,
   created_at}`; `data` holds what the turn carried besides text (`intent`,
@@ -1409,10 +1413,74 @@ reasons for the split are in
   own save route. Returns the draft.
 - `DELETE /v1/generation/drafts/{draft_id}` (`204`): discard the draft. A run
   working on it ends.
+- `GET /v1/generation/connections`, `POST /v1/generation/connections`,
+  `DELETE /v1/generation/connections/{connection_id}` and
+  `GET /v1/generation/connector/work`: pairing, and the page's poll for
+  what paired clients need. See [the connector](#the-connector).
 
 One run is in flight for a conversation at a time. While it is, a second run,
 deleting the conversation and restoring one of its drafts return
-`409 generation_run_in_progress`.
+`409 generation_run_in_progress`. A connector conversation takes no run:
+`409 generation_connector_conversation`.
+
+### The connector
+
+A person's own agent client authors through one path, `POST /connector/mcp`,
+which is not one of the page's routes and is not in the OpenAPI document.
+The [local HTTP boundary](../../frontend/architecture/auth-server.md) admits
+a request there by a paired token alone
+([ADR 0044](../../adr/0044-paired-connector-admission.md)). The page pairs
+clients and serves their drafts through four routes of its own:
+
+- `GET /v1/generation/connections`: `{address, limit, connections}`.
+  `address` is where a client reaches the connector,
+  `http://127.0.0.1:<port>/connector/mcp`, or `null` where the installation's
+  origin is not loopback `http` and no connector exists. A connection is
+  `{id, name, created_at, last_used_at}`, the oldest first. No token is
+  listed.
+- `POST /v1/generation/connections` (`201`, `Cache-Control: no-store`):
+  `{name}` pairs a client and returns `{connection, token, address}`. The
+  token is in this answer only; the backend keeps its SHA-256 hash.
+  `409 generation_connector_unavailable` where there is no connector,
+  `409 generation_connection_limit` at five connections, and
+  `422 generation_connection_name_invalid` for a name that is not one line of
+  at most 60 characters.
+- `DELETE /v1/generation/connections/{connection_id}` (`204`): revoke. The
+  token opens nothing from the next request on. The conversations and drafts
+  the connection made stay.
+- `GET /v1/generation/connector/work?revision=N`: the open Generate page's
+  long poll. It answers at once when something changed since `revision`
+  (`-1` on a first poll), and is otherwise held for up to ten seconds, in
+  one-second steps that end it when the page goes away or the runtime
+  quiesces. `{revision, checks, frames, conversations}`: the revision to
+  poll with next; at most three connector [drafts](#drafts) whose current
+  version waits for the page's checks, the oldest change first;
+  `{draft_id, version, conversation_id}` for each set of review sheets a
+  tool call is waiting for; and the connector conversations that changed
+  since `revision`. While a poll is held, and for five seconds after one
+  ends, the page counts as open to the connector's tools. The page reports
+  through the existing check-report and review-frames routes.
+
+The connector's path takes one JSON-RPC message of the Model Context
+Protocol and returns one JSON object: `200` with a result or a JSON-RPC
+error, `202` with no body for a notification, `400` for a body that is not
+one request, and in the stateless form `404` for a method it does not
+answer. It answers `initialize`, `ping`, `tools/list` and `tools/call` for
+revisions 2025-03-26 to 2025-11-25, and `server/discover`, `tools/list` and
+`tools/call` for revision 2026-07-28. A connection is held to 120 requests a
+minute (`429 connector_rate_limited`).
+
+Its eight tools are `get_authoring_guide`, `read_example`, `create_draft`,
+`revise_draft`, `read_draft`, `list_drafts`, `check_draft` and
+`get_review_frames`. A draft is validated as a run's `submit_draft` and
+`edit_draft` validate one, may hold no timeline events, and is stored
+waiting for the page's checks in a connector conversation, which holds at
+most ten drafts; a connection holds at most 50 the person has not saved. A
+connection reads and changes only the drafts it wrote. `check_draft` and
+`get_review_frames` wait up to 20 seconds for the page and say at once when
+none is open. A check report is returned without its `expression_names`.
+No tool saves, deletes or restores a draft, and no connector call makes a
+model request.
 
 ### Drafts
 

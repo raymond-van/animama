@@ -446,6 +446,19 @@ ROUTES: tuple[RouteSpec, ...] = (
         "write",
     ),
     _excluded("content_generation", "DELETE", "/v1/generation/drafts/{draft_id}", "delete_generation_draft", "write"),
+    # Paired connections of outside authoring clients, and the page's poll for what they need (R9)
+    _excluded("content_generation", "GET", "/v1/generation/connections", "list_generation_connections", "read"),
+    _excluded("content_generation", "POST", "/v1/generation/connections", "create_generation_connection", "write"),
+    _excluded(
+        "content_generation",
+        "DELETE",
+        "/v1/generation/connections/{connection_id}",
+        "delete_generation_connection",
+        "write",
+    ),
+    _excluded("content_generation", "GET", "/v1/generation/connector/work", "get_generation_connector_work", "read"),
+    # The connector's own route: admitted by a paired token alone, never by the page's rule (ADR 0044)
+    _excluded("content_generation", "POST", "/connector/mcp", "call_generation_connector", "write"),
     # Desktop controls (mounted only with desktop credentials)
     _excluded(
         "native_features",

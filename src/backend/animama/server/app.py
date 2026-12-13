@@ -30,6 +30,7 @@ from animama.server.episode_processing import (
     start_automatic_episode_processing,
     stop_automatic_episode_processing,
 )
+from animama.server.generation_connector import connector_token_verifier
 from animama.server.local_http import local_assets, local_http_config, local_telemetry
 from animama.server.local_installation_bootstrap import create_local_installation_bootstrap_service
 from animama.server.local_runtime import initialize_local_runtime
@@ -41,6 +42,7 @@ from animama.server.routers.audiocpp import router as audiocpp_router
 from animama.server.routers.chatgpt_plan import router as chatgpt_plan_router
 from animama.server.routers.desktop_control import require_desktop_control, router as desktop_control_router
 from animama.server.routers.generation import router as generation_router
+from animama.server.routers.generation_connector import router as generation_connector_router
 from animama.server.routers.memory_automation import router as memory_automation_router
 from animama.server.routers.model_configuration import router as model_configuration_router
 from animama.server.routers.web_search import router as web_search_router
@@ -132,6 +134,9 @@ def create_local_app(
     # The content assistant spends the owner's own plan or key on requests this backend
     # builds, so only this composition mounts its routes (spec #942).
     application.include_router(generation_router)
+    # A person's own agent client authors through the connector's one route, which the local
+    # HTTP boundary opens only to a token paired on the Generate page (spec #942, R9).
+    application.include_router(generation_connector_router)
     if http_config.desktop is not None:
         # Desktop keys change while this process runs; the runtime store is
         # their only copy (see runtime_credentials).
@@ -252,6 +257,7 @@ def create_local_app(
         http_config,
         assets=local_assets(local_settings, application),
         telemetry=local_telemetry(http_config),
+        connector_verifier=connector_token_verifier(application),
     )
     # Outermost, so everything a request runs sees the keys it was admitted with.
     application.add_middleware(PinnedCredentialsMiddleware)

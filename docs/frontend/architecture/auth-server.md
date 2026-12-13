@@ -5,8 +5,8 @@ application origin. There is no frontend Node server in a desktop or built
 self-host installation. Electron still uses Node for its main process.
 
 Compose development publishes Vite with hot reload. Its closed proxy forwards
-application API, health, telemetry, log-WebSocket and ChatGPT sign-in return
-(`/auth/callback`) traffic to private FastAPI without changing Host, Origin or
+application API, health, telemetry, log-WebSocket, ChatGPT sign-in return
+(`/auth/callback`) and connector (`/connector/mcp`) traffic to private FastAPI without changing Host, Origin or
 Fetch Metadata into trusted identity. Other `/auth` paths are fenced. Vite
 serves development assets and HMR; FastAPI authorizes application requests.
 
@@ -38,6 +38,24 @@ with no body or `Origin`, navigation Fetch Metadata and `Host`
 admission into server-owned request state. The installation principal resolver
 uses that state only after completed bootstrap. Client headers cannot choose
 an owner. Admission is local to the FastAPI process.
+
+One path is not the page's. The content assistant's connector,
+`POST /connector/mcp`, is for an outside authoring client the person paired
+on the Generate page ([ADR 0044](../../adr/0044-paired-connector-admission.md)).
+A request under `/connector` is judged by the connector's rule alone: the
+installation's origin is loopback `http`; the request is an HTTP `POST` to
+exactly that path with `Host` `127.0.0.1:<port>`; it carries no `Origin`,
+`Sec-Fetch-Site` or `Sec-Fetch-Dest` header, which a browser attaches, so no
+page is admitted even with a token (`Sec-Fetch-Mode` is allowed, because
+Node's own `fetch` sends it); it carries
+one `Authorization: Bearer <token>` whose hash is a paired connection's; and
+its body is at most 4 MiB. Refusals are 421 for another `Host`, 403 for a
+page's headers, 405 for another method, 401 without a valid token (with no
+sign-in details), 413 over the size and 503 while the runtime starts or
+quiesces. Anything else under `/connector`, and the path itself where the
+origin is not loopback, answers 404. The token opens no other path and the
+renderer cookie is not read on this one. An admitted request is the
+installation owner, on the connector's route only.
 
 Supervised desktop also requires the launch capability cookie on product
 requests. Private desktop operations require a separate control credential;

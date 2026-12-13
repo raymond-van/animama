@@ -406,6 +406,11 @@ GENERATION_ROUTES = [
     ("POST", "/v1/generation/drafts/{draft_id}:restore", "restore_generation_draft", "write"),
     ("POST", "/v1/generation/drafts/{draft_id}:mark-saved", "mark_generation_draft_saved", "write"),
     ("DELETE", "/v1/generation/drafts/{draft_id}", "delete_generation_draft", "write"),
+    # Paired connections of outside authoring clients, and the page's poll for what they need (R9).
+    ("GET", "/v1/generation/connections", "list_generation_connections", "read"),
+    ("POST", "/v1/generation/connections", "create_generation_connection", "write"),
+    ("DELETE", "/v1/generation/connections/{connection_id}", "delete_generation_connection", "write"),
+    ("GET", "/v1/generation/connector/work", "get_generation_connector_work", "read"),
 ]
 
 
@@ -528,6 +533,8 @@ def test_no_generation_route_takes_instructions_tools_or_model_output(studio: _S
         },
         ("PUT", "/v1/generation/drafts/{draft_id}/review-frames"): {"frames"},
         ("POST", "/v1/generation/drafts/{draft_id}:mark-saved"): {"item_id"},
+        # A name for a paired client. Its token is made by the backend, never taken from the caller.
+        ("POST", "/v1/generation/connections"): {"name"},
     }
     forbidden = {"instructions", "system", "prompt", "tools", "tool_choice", "messages", "project", "clip", "sequence"}
     assert not forbidden & set().union(*bodies.values())

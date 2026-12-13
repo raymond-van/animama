@@ -3279,6 +3279,72 @@ export const zPyGenerationCheckReport = z.object({
 });
 
 /**
+ * PyGenerationConnection
+ *
+ * One paired outside client. Its token is in no listing: it is shown once, when the connection is made.
+ */
+export const zPyGenerationConnection = z.object({
+    created_at: z.iso.datetime(),
+    id: z.string(),
+    last_used_at: z.optional(z.union([
+        z.iso.datetime(),
+        z.null()
+    ])),
+    name: z.string()
+});
+
+/**
+ * PyGenerationConnectionCreate
+ *
+ * A name for the client being paired, to tell connections apart.
+ */
+export const zPyGenerationConnectionCreate = z.object({
+    name: z.string().min(1).max(240)
+});
+
+/**
+ * PyGenerationConnectionCreated
+ *
+ * A new connection with its token and address. The token is in this one answer and nowhere afterwards.
+ */
+export const zPyGenerationConnectionCreated = z.object({
+    address: z.string(),
+    connection: zPyGenerationConnection,
+    token: z.string()
+});
+
+/**
+ * PyGenerationConnectionList
+ *
+ * The caller's connections, the oldest first, and where a client reaches the connector.
+ *
+ * ``address`` is ``null`` where this installation offers no connector: one
+ * that is not opened on its own computer (decision D31).
+ */
+export const zPyGenerationConnectionList = z.object({
+    address: z.optional(z.union([
+        z.string(),
+        z.null()
+    ])),
+    connections: z.array(zPyGenerationConnection),
+    limit: z.int()
+});
+
+/**
+ * PyGenerationConnectorScope
+ *
+ * A conversation a paired client started through the connector (spec R9), with its connection's name.
+ *
+ * The page reads this scope and never sends it: only the connector starts
+ * such a conversation.
+ */
+export const zPyGenerationConnectorScope = z.object({
+    connection_id: z.string(),
+    connection_name: z.string(),
+    kind: z.literal('connector')
+});
+
+/**
  * PyGenerationCostEstimate
  *
  * An estimated cost from the model's listed prices when the run happened; not a bill.
@@ -3356,6 +3422,35 @@ export const zPyGenerationDraft = z.object({
 });
 
 /**
+ * PyGenerationFramesWanted
+ *
+ * Review sheets a paired client is waiting for: draw this draft version and upload them.
+ */
+export const zPyGenerationFramesWanted = z.object({
+    conversation_id: z.string(),
+    draft_id: z.string(),
+    version: z.int()
+});
+
+/**
+ * PyGenerationConnectorWork
+ *
+ * What paired clients need of the open Generate page right now.
+ *
+ * ``revision`` is what the page sends with its next poll. ``checks`` are
+ * connector drafts whose current version waits for the page's checks, the
+ * oldest first and a few at a time. ``frames`` are the review sheets tool
+ * calls wait for. ``conversations`` are the connector conversations that
+ * changed since the revision the page polled with.
+ */
+export const zPyGenerationConnectorWork = z.object({
+    checks: z.array(zPyGenerationDraft),
+    conversations: z.array(z.string()),
+    frames: z.array(zPyGenerationFramesWanted),
+    revision: z.int()
+});
+
+/**
  * PyGenerationMarkSaved
  *
  * The Library item the person saved the draft as.
@@ -3405,7 +3500,10 @@ export const zPyGenerationConversation = z.object({
         }).and(zPyGenerationPageScope),
         z.object({
             kind: z.literal('creator')
-        }).and(zPyGenerationCreatorScope)
+        }).and(zPyGenerationCreatorScope),
+        z.object({
+            kind: z.literal('connector')
+        }).and(zPyGenerationConnectorScope)
     ]),
     style_preset: z.optional(z.union([
         z.string(),
@@ -9249,6 +9347,54 @@ export const zGetGeminiVoiceSampleV1GeminiVoicesVoiceSampleGetData = z.object({
  * The voice's sample as a 24 kHz mono WAV.
  */
 export const zGetGeminiVoiceSampleV1GeminiVoicesVoiceSampleGetResponse = z.string();
+
+export const zListGenerationConnectionsV1GenerationConnectionsGetData = z.object({
+    body: z.optional(z.never()),
+    path: z.optional(z.never()),
+    query: z.optional(z.never())
+});
+
+/**
+ * Successful Response
+ */
+export const zListGenerationConnectionsV1GenerationConnectionsGetResponse = zPyGenerationConnectionList;
+
+export const zCreateGenerationConnectionV1GenerationConnectionsPostData = z.object({
+    body: zPyGenerationConnectionCreate,
+    path: z.optional(z.never()),
+    query: z.optional(z.never())
+});
+
+/**
+ * Successful Response
+ */
+export const zCreateGenerationConnectionV1GenerationConnectionsPostResponse = zPyGenerationConnectionCreated;
+
+export const zDeleteGenerationConnectionV1GenerationConnectionsConnectionIdDeleteData = z.object({
+    body: z.optional(z.never()),
+    path: z.object({
+        connection_id: z.string()
+    }),
+    query: z.optional(z.never())
+});
+
+/**
+ * Successful Response
+ */
+export const zDeleteGenerationConnectionV1GenerationConnectionsConnectionIdDeleteResponse = z.void();
+
+export const zGetGenerationConnectorWorkV1GenerationConnectorWorkGetData = z.object({
+    body: z.optional(z.never()),
+    path: z.optional(z.never()),
+    query: z.optional(z.object({
+        revision: z.optional(z.int().gte(-1)).default(-1)
+    }))
+});
+
+/**
+ * Successful Response
+ */
+export const zGetGenerationConnectorWorkV1GenerationConnectorWorkGetResponse = zPyGenerationConnectorWork;
 
 export const zListGenerationConversationsV1GenerationConversationsGetData = z.object({
     body: z.optional(z.never()),

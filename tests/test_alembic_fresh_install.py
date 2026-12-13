@@ -650,3 +650,65 @@ def test_previous_head_gains_the_reference_image_table(db_url: str, monkeypatch:
             # The conversations and the image files outlive the links.
             assert connection.scalar(text("SELECT count(*) FROM generation_conversations")) == 1
             assert connection.scalar(text("SELECT count(*) FROM user_file")) == 1
+
+
+def test_previous_head_gains_the_connections_table(db_url: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A profile at the previous head keeps its conversations; a connection is stored once per token hash."""
+
+    previous_head = "reference_images_20261127"
+    with migration_schema(db_url, monkeypatch) as (config, engine):
+        with engine.connect() as connection:
+            schema = connection.scalar(text("SELECT current_schema()"))
+
+        def migrated_tables() -> set[str]:
+            return set(inspect(engine).get_table_names(schema=schema))
+
+        command.upgrade(config, previous_head)
+        assert "generation_connections" not in migrated_tables()
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "INSERT INTO generation_conversations (id, owner_user_id, scope) "
+                    "VALUES ('kept', 'owner', '{\"kind\": \"page\"}')"
+                )
+            )
+
+        command.upgrade(config, "head")
+
+        assert "generation_connections" in migrated_tables()
+        pair = text(
+            "INSERT INTO generation_connections (id, owner_user_id, name, token_hash) "
+            "VALUES (:id, 'owner', :name, :hash)"
+        )
+        with engine.begin() as connection:
+            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == alembic_head()
+            assert connection.scalar(text("SELECT count(*) FROM generation_conversations")) == 1
+            connection.execute(pair, {"id": "first", "name": "Claude Code", "hash": "a" * 64})
+            row = connection.execute(
+                text("SELECT created_at, last_used_at FROM generation_connections WHERE id = 'first'")
+            ).one()
+            assert row.created_at is not None and row.last_used_at is None
+            # One token hash names one connection, and a connection has a name and a hash.
+            for values in (
+                {"id": "second", "name": "Another", "hash": "a" * 64},
+                {"id": "third", "name": None, "hash": "b" * 64},
+                {"id": "fourth", "name": "Nameless hash", "hash": None},
+                {"id": "first", "name": "Same id", "hash": "c" * 64},
+            ):
+                with pytest.raises(IntegrityError), connection.begin_nested():
+                    connection.execute(pair, values)
+            # A connector conversation outlives its connection: nothing ties the two tables together.
+            connection.execute(
+                text(
+                    "INSERT INTO generation_conversations (id, owner_user_id, scope) VALUES ('authored', 'owner', "
+                    '\'{"kind": "connector", "connection_id": "first", "connection_name": "Claude Code"}\')'
+                )
+            )
+            connection.execute(text("DELETE FROM generation_connections WHERE id = 'first'"))
+            assert connection.scalar(text("SELECT count(*) FROM generation_conversations")) == 2
+
+        command.downgrade(config, previous_head)
+        assert "generation_connections" not in migrated_tables()
+        with engine.connect() as connection:
+            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == previous_head
+            assert connection.scalar(text("SELECT count(*) FROM generation_conversations")) == 2

@@ -61,7 +61,8 @@ schema changes are revisions on top of it: `reasoning_effort_20261112` adds
 `anima_chat_profiles.reasoning_effort`, `sidebar_pins_20261126` adds
 `chats.pinned_at` and `anima.pinned_at`, `content_generation_20261126` adds
 the [content assistant's](#content-assistant) conversations, messages and
-drafts, and `reference_images_20261127` adds its reference image links.
+drafts, `reference_images_20261127` adds its reference image links, and
+`generation_connections_20261213` adds the clients paired with its connector.
 Database bootstrap (desktop startup, or `./reset.sh` for a Compose stack) runs
 `alembic upgrade head`, bringing an existing database forward. The baseline SQL
 and merged revisions are never edited
@@ -861,6 +862,22 @@ uses as references. The image itself is a `user_file` row with
 | `file_id` | Foreign key to `user_file`, cascading delete; indexed |
 | `owner_user_id` | The owner, which the chat-side deletion rule reads |
 | `created_at` | |
+
+`generation_connections` holds the outside clients the person paired with
+the connector ([ADR 0044](../../adr/0044-paired-connector-admission.md)).
+
+| Column | Notes |
+| --- | --- |
+| `id` | Primary key |
+| `owner_user_id` | The owner; indexed |
+| `name` | The person's name for the client |
+| `token_hash` | SHA-256 of the connection's token, in hex; unique. The token itself is never stored |
+| `created_at`, `last_used_at` | The last use is written at most once a minute |
+
+Revoking a connection deletes its row. No foreign key ties a conversation to
+it: a conversation the connection started has the scope `{kind:
+"connector", connection_id, connection_name}` and stays, with its drafts,
+after the connection is gone.
 
 A run links the images its request names when it stores the person's turn,
 and only the owner's own image files are linked. Discarding the conversation

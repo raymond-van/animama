@@ -87,6 +87,11 @@ Where each part of that loop can run is fixed by what the app already has:
    turns with an Anima and is not part of the assistant's instructions; the
    provider's own safeguards apply (the specification's P11).
 
+A person's own agent client can author drafts too, through a connector that
+shares this storage and validation and makes no model request of the
+backend's ([ADR 0044](0044-paired-connector-admission.md)). The page checks
+those drafts and draws their frames as it does a run's.
+
 The feature exists only where the runtime reports `content_generation`, which
 the hosted composition never does
 ([ADR 0017](0017-common-web-application-and-hosted-artifact.md),

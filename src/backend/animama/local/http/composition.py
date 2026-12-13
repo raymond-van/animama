@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any
 from fastapi import FastAPI, Request
 from starlette.responses import JSONResponse, Response
 
-from animama.local.http.admission import LocalHTTPAdmission
+from animama.local.http.admission import ConnectorVerifier, LocalHTTPAdmission
 from animama.local.http.config import LocalHTTPConfig
 from animama.local.http.lifecycle import AdmittedLocalPrincipalResolver, LocalHTTPLifecycle
 
@@ -25,12 +25,15 @@ def install_local_http(
     lifecycle: LocalHTTPLifecycle | None = None,
     assets: LocalAssets | None = None,
     telemetry: TelemetryForwarder | None = None,
+    connector_verifier: ConnectorVerifier | None = None,
 ) -> LocalHTTPLifecycle:
     """Install once before startup, after product routers and before bootstrap.
 
     The caller owns product composition and calls mark_ready only after its
     installation bootstrap has completed. No environment switch or fallback
-    identity is introduced by this installer.
+    identity is introduced by this installer. ``connector_verifier`` answers
+    for the paired tokens of outside authoring clients; without it, or
+    without a connector path in ``config``, no connector request is admitted.
     """
     if getattr(application.state, "local_http_lifecycle", None) is not None:
         raise RuntimeError("Local HTTP components are already installed")
@@ -94,5 +97,7 @@ def install_local_http(
 
         application.add_api_route("/{asset_path:path}", serve_asset, methods=["GET", "HEAD"], include_in_schema=False)
 
-    application.add_middleware(LocalHTTPAdmission, config=config, lifecycle=lifecycle)
+    application.add_middleware(
+        LocalHTTPAdmission, config=config, lifecycle=lifecycle, connector_verifier=connector_verifier
+    )
     return lifecycle

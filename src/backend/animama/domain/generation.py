@@ -29,6 +29,8 @@ GENERATION_DRAFT_STATUSES: Final[tuple[str, ...]] = get_args(GenerationDraftStat
 
 GENERATION_SCOPE_PAGE: Final = "page"
 GENERATION_SCOPE_CREATOR: Final = "creator"
+GENERATION_SCOPE_CONNECTOR: Final = "connector"
+"""A conversation an outside client started through the connector (spec R9); the page never starts one."""
 
 
 class GenerationError(Exception):
@@ -63,8 +65,10 @@ class GenerationConversation:
     """One owner's conversation with the assistant.
 
     ``scope`` says where it was started: ``{"kind": "page"}`` for the Generate
-    page, or ``{"kind": "creator", "intent": ..., "catalog_item_id": ... | None}``
-    for a creator and the item open in it.
+    page, ``{"kind": "creator", "intent": ..., "catalog_item_id": ... | None}``
+    for a creator and the item open in it, or ``{"kind": "connector",
+    "connection_id": ..., "connection_name": ...}`` for a paired client's
+    connection (``connector_generation_scope``).
     """
 
     id: str
@@ -126,11 +130,60 @@ class GenerationConversationSnapshot:
     drafts: tuple[GenerationDraft, ...]
 
 
+@dataclass(frozen=True, slots=True)
+class GenerationConnection:
+    """One paired outside client (spec R9.3): a name the person gave it and when it was made and last used.
+
+    Its token is not here. Only the token's hash is stored, and nothing
+    reads the hash back out of storage except to compare it.
+    """
+
+    id: str
+    owner_user_id: str
+    name: str
+    created_at: datetime
+    last_used_at: datetime | None
+
+
+@dataclass(frozen=True, slots=True)
+class GenerationDraftOutline:
+    """A draft of a connection without its project: what a listing shows."""
+
+    id: str
+    conversation_id: str
+    conversation_title: str
+    intent: GenerationIntent
+    status: GenerationDraftStatus
+    version: int
+    name: str | None
+    saved: bool
+
+
+def connector_generation_scope(connection_id: str, connection_name: str) -> dict[str, Any]:
+    """The scope of a conversation a paired client's connection started.
+
+    The name is kept with the conversation so its drafts stay labelled after
+    the connection is revoked.
+    """
+
+    return {"kind": GENERATION_SCOPE_CONNECTOR, "connection_id": connection_id, "connection_name": connection_name}
+
+
+def is_connector_scope(scope: Mapping[str, Any], connection_id: str | None = None) -> bool:
+    """Whether ``scope`` is a connector conversation's, and ``connection_id``'s own when one is named."""
+
+    if scope.get("kind") != GENERATION_SCOPE_CONNECTOR:
+        return False
+    return connection_id is None or scope.get("connection_id") == connection_id
+
+
 def normalized_generation_scope(scope: Mapping[str, Any]) -> dict[str, Any]:
-    """Return ``scope`` as one of the two stored shapes, or raise ``ValueError``.
+    """Return ``scope`` as one of the two shapes the page may start, or raise ``ValueError``.
 
     A scope names where a conversation was started and nothing else, so any
-    other key is refused rather than stored.
+    other key is refused rather than stored. A connector's scope is never
+    taken from a caller: only the connector itself builds one
+    (``connector_generation_scope``).
     """
 
     if not isinstance(scope, Mapping):
@@ -150,11 +203,14 @@ __all__ = [
     "GENERATION_DRAFT_STATUSES",
     "GENERATION_INTENTS",
     "GENERATION_MESSAGE_ROLES",
+    "GENERATION_SCOPE_CONNECTOR",
     "GENERATION_SCOPE_CREATOR",
     "GENERATION_SCOPE_PAGE",
+    "GenerationConnection",
     "GenerationConversation",
     "GenerationConversationSnapshot",
     "GenerationDraft",
+    "GenerationDraftOutline",
     "GenerationDraftStatus",
     "GenerationError",
     "GenerationIntent",
@@ -163,5 +219,7 @@ __all__ = [
     "GenerationNotFoundError",
     "GenerationNothingToRestoreError",
     "GenerationStaleVersionError",
+    "connector_generation_scope",
+    "is_connector_scope",
     "normalized_generation_scope",
 ]
