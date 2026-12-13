@@ -11,8 +11,8 @@ Authorized scope: Phases 0 to 7. The owner approved this plan on 2026-11-26
 Phases 4 to 7 on 2026-11-27, with the merge of the first pull request. D18 to
 D20 were added after G0 to meet R3.7. Gates G1 to G9 still apply where the
 phases name them. On 2026-12-13 the owner authorized Phase 8's spike and
-candidate design only; the rest of Phase 8 waits for G6, and Phase 9 is not
-authorized.
+candidate design, then approved the design as proposed (G6) and with it
+Phase 8's build. Phase 9 is not authorized.
 Planning baseline: `origin/main` at `4ba6db1c5`, which the line numbers below
 refer to. Implementation base: `origin/main` at `be048d5b3`, merged as
 `c2f9fa3b5`; the two commits between them change only lifecycle and licensing
@@ -262,8 +262,13 @@ provider, and, in Phase 8, an outside client and the backend.
 | T6 | The page's check report or frames are forged or oversized. | The report is schema-checked and bounded. Frames are decoded by the bounded image opener chat images use, capped in count and size, and kept only for the request. A report changes only the warnings a draft shows; loading and Save never depend on it. | Oversized reports and frames are refused; a frame is in no table or file after the run. |
 | T7 | A run spends without limit. | Passes per draft version, tool rounds per pass, drafts per request (ten), concurrent streams of a batch (two), a batch's model responses (408) and time (60 minutes), examples (three, 64 KiB together), images per request (four) and frames per review are fixed limits in the service. One run at a time per conversation. On a route without a stored-response cursor, examples and images are sent again on each tool round of an authoring pass: at worst 88 requests of a batch carry them. | Each limit ends the run with the draft kept; a second run on a conversation is refused. |
 | T8 | The hosted composition exposes the feature. | A `content_generation` capability is false in the hosted contract, the routes are withheld by it, and the hosted page refuses a runtime that reports it. | Inventory, capability and hosted-composition tests. |
-| T9 | An outside process drives the assistant's tools without the person's consent (Phase 8). | A connector is admitted only with a token created by pairing from the Generate page, on its own path, with the authoring tools only. Revoking removes it. The rule gets its own review at G6. | Unpaired and revoked clients are refused; the connector reaches no other route. |
+| T9 | An outside process drives the authoring tools without the person's consent (Phase 8). | The connector's admission rule (D22): a paired token, on the connector's path only, never from a page. Pairing is the person's action, and on the desktop app only the app's own window can pair. The token is shown once, stored hashed and revocable. | Phase 8's negative tests: unpaired and revoked clients are refused; the token opens no other route. |
 | T10 | Text the person did not write steers the model: blendshape names from an Avatar file, names, descriptions and labels of Library effects and Gestures, and words inside a reference image. | Names are capped in number and length, lose control characters and reach the model as a list of data. Library text reaches the model only as tagged, escaped data. Words inside an image cannot be escaped and are declared not to be instructions. The tools can only author a draft, so the worst result is a poor draft. | An over-long name and one with control characters are dropped; the cap holds; a name worded as an instruction changes no tool behavior. |
+| T11 | A paired client reaches beyond authoring (Phase 8). | A fixed tool list; the token opens no other route; a connection reads and changes only its own drafts; no tool saves, deletes, or takes a path, a URL or a command; no connector call starts a model request (T3). | The tool list is pinned; another connection's draft and an in-app draft read as missing; no model client is built. |
+| T12 | Something leaves the machine through the connector that should not (Phase 8). | D27 and D28: the frame renderer takes only the Included Avatars, a report leaves out the comparison with the person's Avatar, and no tool reads the Library beyond the named examples. | Tool results hold no Library text and no Avatar name; the renderer's existing test. |
+| T13 | Text the connector returns steers the person's agent, which may be able to run commands (Phase 8). | The connector returns only Animama's shipped text, the connection's own drafts and reports that Animama's code builds. Connector conversations take no in-app run, so Library text cannot enter them. | An in-app run on a connector conversation is refused. |
+| T14 | The connector's token leaks: from the client's configuration, where it is readable, or to a program that takes the port while Animama is closed and receives the client's next call (Phase 8). | Accepted and stated in the instructions. The harm is the authoring tools on the connection's own drafts, and **Revoke** ends it. The extension keeps its code in the operating system's secure storage. | The token is in no log, listing or later answer. |
+| T15 | A client fills the disk or keeps the page busy (Phase 8). | The limits of D30. | Each limit refuses, and the drafts stay. |
 
 ## Progress
 
@@ -366,10 +371,12 @@ provider, and, in Phase 8, an outside client and the backend.
   check and the web unit suite (7,626). The package-set comparison passed
   on the merge commit `8e253d6ee` against `51dd342f1`. Not run: journeys
   and the full pre-push suite (G3).
-- [ ] Phase 8: the connector (C4). The spike and the candidate design were
-  recorded on 2026-12-13 on branch `feat/in-app-generation-phase-8`, cut
-  from `8155045fa`. They wait for the owner's design review (G6): D21 to
-  D32 are proposals, and nothing is built.
+- [x] Phase 8, spike and design (2026-12-13): recorded as `19ffde786` on
+  branch `feat/in-app-generation-phase-8`, cut from `8155045fa`.
+- [x] G6: the owner approved the connector's design as proposed, D21 to
+  D32, and authorized the build (2026-12-13). The live trials still need
+  the number of requests he sets for each.
+- [ ] Phase 8: the connector's build (step 3).
 - [ ] Phase 9: acceptance and closing records.
 
 ## Surprises & Discoveries
@@ -760,6 +767,13 @@ The full record is in Phase 8. What was not expected:
   frames (D27), what goes to the client (D28), the two set-ups (D29), the
   limits (D30), loopback installations only (D31) and the ADR (D32). The
   spike confirmed the outline's own points and replaced none.
+- 2026-12-13, owner: **G6 passed. The connector's design is approved as
+  proposed**, D21 to D32 and all ten items put to him, and Phase 8's build
+  is authorized. Where an item offered a choice the proposal stands: the
+  endpoint is written by hand in the backend (D21), and this phase delivers
+  both set-ups, the address with a header and the desktop extension (D29).
+  The live trials of item 8 are agreed, each within a number of requests he
+  sets before it runs.
 
 ## Phased implementation
 
@@ -2443,10 +2457,9 @@ Requirements: R9.1 to R9.3; check C4. Threats T3 and T9.
 This phase is planned in outline. Its design is fixed only after a spike and
 the owner's review (G6), because it changes ADR 0002's admission.
 
-Status on 2026-12-13: step 1 is done and step 2 is written, and both are
-recorded below. Every decision of the candidate design (D21 to D32) is a
-proposal that waits for the owner at G6. No connector code, admission rule,
-pairing interface or ADR change exists, and step 3 starts only after G6.
+Status on 2026-12-13: steps 1 and 2 are done and recorded below, and the
+owner approved the design as proposed at G6, D21 to D32. Step 3, the build,
+is authorized and follows the build order below.
 
 1. Spike (C4), against the clients' current documentation and a real
    install: how Claude Desktop and Claude Code reach a local connector today;
@@ -2614,7 +2627,7 @@ this connector in the current Claude app; the page's checks and sheets
 while its window is hidden or minimised; Windows; whether the Claude app's
 stdio client opens with `server/discover`.
 
-#### Candidate design (proposals, awaiting G6)
+#### Design (approved at G6 on 2026-12-13)
 
 A person pairs a client from the Generate page and is given an address and
 a token. Their client's model then authors with eight tools: it reads
@@ -2636,10 +2649,10 @@ Generate page ── long poll: drafts to check, frames wanted ───┘
   checks in its worker, frames on its preview renderer, the draft list
 ```
 
-Each decision below is a proposal. The outline's own points are confirmed
-by the spike: a token from pairing that is stored hashed and can be
-revoked, a path of its own, the page checking by polling, and no model
-request. D21 to D32 add what the outline left open.
+The owner approved each decision below as proposed. The outline's own
+points are confirmed by the spike: a token from pairing that is stored
+hashed and can be revoked, a path of its own, the page checking by polling,
+and no model request. D21 to D32 add what the outline left open.
 
 - **D21. One endpoint in the backend, speaking MCP over HTTP.**
   `POST /connector/mcp`, in a router only the local composition mounts,
@@ -2870,24 +2883,15 @@ the person's Claude credentials, their prompts or the client's conversation
 Nothing a client does saves an item, and an unsaved draft stays until the
 person discards it or its conversation (R3.5, R9.3).
 
-**Threat model changes.** The table at the top of this plan is updated when
-G6 passes. Proposed rows:
-
-| # | Threat | Mitigation | Tests |
-| --- | --- | --- | --- |
-| T9, revised | An outside process drives the authoring tools without the person's consent. | The admission rule (D22). Pairing is the person's action, and on the desktop app only the app's own window can pair. The token is shown once, stored hashed and revocable. | The negative tests above. |
-| T11 | A paired client reaches beyond authoring. | A fixed tool list; the token opens no other route; a connection reads and changes only its own drafts; no tool saves, deletes, or takes a path, a URL or a command; no connector call starts a model request (T3). | The tool list is pinned; another connection's draft and an in-app draft read as missing; no model client is built. |
-| T12 | Something leaves the machine through the connector that should not. | D27 and D28: the frame renderer takes only the Included Avatars, a report leaves out the comparison with the person's Avatar, and no tool reads the Library beyond the named examples. | Tool results hold no Library text and no Avatar name; the renderer's existing test. |
-| T13 | Text the connector returns steers the person's agent, which may be able to run commands. | The connector returns only Animama's shipped text, the connection's own drafts and reports that Animama's code builds. Connector conversations take no in-app run, so Library text cannot enter them. | An in-app run on a connector conversation is refused. |
-| T14 | The token leaks: from the client's configuration, where it is readable, or to a program that takes the port while Animama is closed and receives the client's next call. | Accepted and stated in the instructions. The harm is the authoring tools on the connection's own drafts, and **Revoke** ends it. The extension keeps its code in the operating system's secure storage. | The token is in no log, listing or later answer. |
-| T15 | A client fills the disk or keeps the page busy. | The limits of D30. | Each limit refuses, and the drafts stay. |
+**Threat model changes.** T9 is revised and T11 to T15 are added in the
+table at the top of this plan.
 
 T1 covers a client's draft as it covers a model's: validated on the server
 at each write, and again by the page before it plays. T6 covers the page's
 reports and frames for those drafts. T8 holds: the hosted composition has
 none of this.
 
-**Build order after G6** (step 3 of this phase, tests first):
+**Build order** (step 3 of this phase, tests first):
 
 1. Two proofs. The page checks a draft and draws its sheets while its
    window is hidden or minimised: in a headed browser on a disposable built
@@ -2919,7 +2923,9 @@ Completion: the spec's criterion for a paired client holds, and the
 negative tests pass. Recovery: **Revoke** for one connection; reverting the
 phase leaves an unused table and removes the path.
 
-#### What G6 asks the owner to decide
+#### What G6 asked the owner to decide
+
+The owner approved all ten as proposed on 2026-12-13.
 
 1. **The admission change (D22, D31) and its record (D32).** A path
    admitted by token for outside clients, on loopback installations only,
@@ -3154,7 +3160,7 @@ Not verified: a live run on a Claude key model, which still waits for G2.
   and a Reaction made for an Avatar with ARKit or MMD shapes (R3.7).
 - **G5.** The owner's decision on video references after C3.
 - **G6.** Owner review of the connector's design after C4, before any
-  connector code.
+  connector code. Passed on 2026-12-13: approved as proposed.
 - **G7.** Owner approval of new shipped material: the faces guidance, the
   Reaction guidance, and each curated inspiration with its licence entry.
 - **G8.** A packaged desktop build with a fresh profile: the Generate page
