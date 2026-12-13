@@ -1,0 +1,324 @@
+{
+  "instructions": "Animama's authoring tools write Gestures and Reactions for Animama's 3D Avatars as drafts, which appear on Animama's Generate page for the person to preview and save. Call `get_authoring_guide` first: it gives the clip format and the rules, in parts. Then write with `create_draft`, ask for the app's checks with `check_draft`, repair with `revise_draft`, and look at the draft with `get_review_frames`. Saving is the person's own action in Animama; no tool saves or deletes.",
+  "tools": [
+    {
+      "name": "get_authoring_guide",
+      "title": "Read Animama's authoring guide",
+      "description": "Read Animama's guide to writing a Gesture or a Reaction: how to work with these tools, the `animaPoseClip/2.0` clip format and its joints, how bodies and hands move, faces, and what each check means. Call this before writing anything, starting with the `overview` part, which names the others.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "gesture",
+              "reaction"
+            ],
+            "description": "Whether the content is a Gesture (body motion with a face) or a Reaction (a face only)."
+          },
+          "part": {
+            "type": "string",
+            "enum": [
+              "overview",
+              "format",
+              "movement",
+              "faces",
+              "checks"
+            ],
+            "description": "The part to read; `overview` when left out. A Reaction has no `movement` or `checks` part."
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Read Animama's authoring guide",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "read_example",
+      "title": "Read an example clip",
+      "description": "Read the clip of one of Animama's Included Gestures or Reactions as a worked example. Gestures: wave-hello, mild-laugh, have-an-idea. Reactions: joy-1, curiosity-1, fear-2-b.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "gesture",
+              "reaction"
+            ],
+            "description": "Whether the content is a Gesture (body motion with a face) or a Reaction (a face only)."
+          },
+          "name": {
+            "type": "string",
+            "enum": [
+              "wave-hello",
+              "mild-laugh",
+              "have-an-idea",
+              "joy-1",
+              "curiosity-1",
+              "fear-2-b"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Read an example clip",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "create_draft",
+      "title": "Create a draft in Animama",
+      "description": "Store a new Gesture or Reaction draft in Animama: the whole clip with its details. Read the authoring guide first. The draft is validated; one that does not validate is not stored, and its problems are returned by path. A stored draft appears on Animama's Generate page, where the person previews and saves it. A Gesture needs `name`, `ai_description` and `selector_id`; a Reaction needs `name`, `emotion` and `intensity`. Call `check_draft` next.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "gesture",
+              "reaction"
+            ],
+            "description": "Whether the content is a Gesture (body motion with a face) or a Reaction (a face only)."
+          },
+          "clip": {
+            "type": "object",
+            "description": "The whole animaPoseClip/2.0 clip."
+          },
+          "name": {
+            "type": "string",
+            "description": "The display name, for example \"Shy Wave\", in Latin script."
+          },
+          "ai_description": {
+            "type": "string",
+            "description": "A Gesture only. When chat should play it (\"Use when …\"), then what it shows in a few words: about 120 characters in all."
+          },
+          "selector_id": {
+            "type": "string",
+            "description": "A Gesture only. The snake_case id chat selects it by, for example shy_wave."
+          },
+          "emotion": {
+            "type": "string",
+            "description": "A Reaction only. The tracked emotion it shows; the guide lists them."
+          },
+          "intensity": {
+            "type": "integer",
+            "description": "A Reaction only. How strong the emotion is, from 1 (mildest) to 4 (strongest)."
+          },
+          "conversation_id": {
+            "type": "string",
+            "description": "The conversation of an earlier draft of the same request, so the drafts are listed together. Leave it out to start a new conversation."
+          },
+          "note": {
+            "type": "string",
+            "description": "What you made or changed, in one or two sentences."
+          }
+        },
+        "required": [
+          "kind",
+          "clip",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Create a draft in Animama",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "revise_draft",
+      "title": "Revise a draft in Animama",
+      "description": "Change one of your drafts, then validate it: `operations` change its clip in order, or `clip` replaces the whole clip, and a detail given here replaces that detail. A result that does not validate changes nothing and returns the problems. The person can restore the version from before a revision. Call `check_draft` next.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "draft_id": {
+            "type": "string",
+            "description": "A draft's id, as create_draft or list_drafts gave it."
+          },
+          "operations": {
+            "type": "array",
+            "minItems": 1,
+            "description": "Changes to the clip, applied in order. To insert into the middle of an array, set the whole array. A parent object must exist before a value is set inside it.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "op": {
+                  "type": "string",
+                  "enum": [
+                    "set",
+                    "remove"
+                  ]
+                },
+                "path": {
+                  "type": "string",
+                  "description": "A JSON Pointer (RFC 6901) into the clip, for example /joints/rightUpperArm/elevation/1/v. Array indexes count from 0, and a last token of - appends to an array."
+                },
+                "value": {
+                  "description": "The JSON value to store; required for \"set\"."
+                }
+              },
+              "required": [
+                "op",
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "clip": {
+            "type": "object",
+            "description": "The whole clip, to use instead of `operations` only when most of it must change."
+          },
+          "name": {
+            "type": "string",
+            "description": "The display name, for example \"Shy Wave\", in Latin script."
+          },
+          "ai_description": {
+            "type": "string",
+            "description": "A Gesture only. When chat should play it (\"Use when …\"), then what it shows in a few words: about 120 characters in all."
+          },
+          "selector_id": {
+            "type": "string",
+            "description": "A Gesture only. The snake_case id chat selects it by, for example shy_wave."
+          },
+          "emotion": {
+            "type": "string",
+            "description": "A Reaction only. The tracked emotion it shows; the guide lists them."
+          },
+          "intensity": {
+            "type": "integer",
+            "description": "A Reaction only. How strong the emotion is, from 1 (mildest) to 4 (strongest)."
+          },
+          "note": {
+            "type": "string",
+            "description": "What you made or changed, in one or two sentences."
+          }
+        },
+        "required": [
+          "draft_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Revise a draft in Animama",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "read_draft",
+      "title": "Read a draft",
+      "description": "Read one of your drafts as Animama stores it: its clip, details, version and status.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "draft_id": {
+            "type": "string",
+            "description": "A draft's id, as create_draft or list_drafts gave it."
+          }
+        },
+        "required": [
+          "draft_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Read a draft",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_drafts",
+      "title": "List your drafts",
+      "description": "List the drafts you made through this connection, by conversation, with each one's id, name, version and status, and whether the person saved it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "List your drafts",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "check_draft",
+      "title": "Get Animama's checks of a draft",
+      "description": "Get the app's check report for a draft's current version: validation problems, and the motion checks on Animama's two Included Avatars, with failures first. It waits a short while for the checks, which Animama's open Generate page runs; without that page it says so, and the person has to open it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "draft_id": {
+            "type": "string",
+            "description": "A draft's id, as create_draft or list_drafts gave it."
+          }
+        },
+        "required": [
+          "draft_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Get Animama's checks of a draft",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_review_frames",
+      "title": "Look at a draft",
+      "description": "Get review sheets of a draft's current version as images: its beats in time order, drawn on Animama's two Included Avatars. Use it once the draft loads, to see what the checks cannot: a pose that does not read, a hand inside the body, a face that does not fit. Animama's open Generate page draws them.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "draft_id": {
+            "type": "string",
+            "description": "A draft's id, as create_draft or list_drafts gave it."
+          }
+        },
+        "required": [
+          "draft_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Look at a draft",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    }
+  ]
+}

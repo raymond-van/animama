@@ -17,6 +17,7 @@ import {
 } from "./vite-plugins/local-parakeet-models";
 import { resolveAppVersion } from "./vite-plugins/app-version";
 import { browserRuntimeAssetsPlugin } from "./vite-plugins/browser-runtime-assets";
+import { connectorExtensionPlugin } from "./vite-plugins/connector-extension";
 import { webpStickerAssetsPlugin } from "./vite-plugins/webp-sticker-assets";
 import {
   localAPIProxy,
@@ -193,6 +194,8 @@ export default defineConfig(({ mode, command, isPreview }) => {
     plugins: [
       localDevelopmentRouteFence(),
       browserRuntimeAssetsPlugin(),
+      // The authoring extension the Generate page hands to a paired Claude app.
+      connectorExtensionPlugin({ appVersion }),
       includedContentCompatibilityPlugin({
         includedRoot: includedContentRoot,
         aliases: includedContentAliases,

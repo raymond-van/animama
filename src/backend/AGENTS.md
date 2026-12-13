@@ -277,6 +277,13 @@ files. After editing one of those inputs, run
 Wheel/editable builds reject drift; shared resource reads use package resources
 and work without a source checkout. See `../../docs/backend/operations/development.md`.
 
+The authoring extension for the Claude desktop app carries a copy of the
+connector's instructions and tool list
+(`src/frontend/web/connector-extension/tools.json`). After changing either in
+`app/generation/connector.py`, run
+`uv run --no-sync python src/backend/packaging/connector_extension.py`;
+`tests/test_generation_connector_extension.py` fails on drift.
+
 Workers:
 
 ```bash

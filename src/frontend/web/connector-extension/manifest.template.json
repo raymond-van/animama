@@ -1,0 +1,69 @@
+{
+  "manifest_version": "0.3",
+  "name": "animama-authoring",
+  "display_name": "Animama authoring",
+  "version": "0.0.0",
+  "description": "Lets an assistant write Gestures and Reactions for Animama's Avatars as drafts, through Animama running on this computer.",
+  "long_description": "Animama is an AI Avatar companion app. This extension gives an assistant Animama's authoring tools: it reads Animama's authoring guide, writes a Gesture or a Reaction as a draft, asks for Animama's checks and review images, and revises. It reaches only Animama on this computer, with the connection code you paste from Animama's Generate page, and it cannot save or delete anything: you preview and save a draft in Animama. Animama has to be running with its Generate page open. Revoke the connection in Animama to end it.",
+  "author": {
+    "name": "Animama"
+  },
+  "license": "AGPL-3.0-only",
+  "server": {
+    "type": "node",
+    "entry_point": "server/bridge.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server/bridge.js"],
+      "env": {
+        "ANIMAMA_CONNECTION_CODE": "${user_config.connection_code}"
+      }
+    }
+  },
+  "user_config": {
+    "connection_code": {
+      "type": "string",
+      "title": "Connection code",
+      "description": "The code Animama shows once when you add a connection on its Generate page, under Connections.",
+      "sensitive": true,
+      "required": true
+    }
+  },
+  "tools": [
+    {
+      "name": "get_authoring_guide",
+      "description": "Read Animama's guide to writing a Gesture or a Reaction."
+    },
+    {
+      "name": "read_example",
+      "description": "Read one of Animama's Included Gestures or Reactions as an example."
+    },
+    {
+      "name": "create_draft",
+      "description": "Store a new Gesture or Reaction draft in Animama."
+    },
+    {
+      "name": "revise_draft",
+      "description": "Change a draft made through this connection."
+    },
+    {
+      "name": "read_draft",
+      "description": "Read a draft made through this connection."
+    },
+    {
+      "name": "list_drafts",
+      "description": "List the drafts made through this connection."
+    },
+    {
+      "name": "check_draft",
+      "description": "Get Animama's check report for a draft."
+    },
+    {
+      "name": "get_review_frames",
+      "description": "Get review images of a draft, drawn on Animama's Included Avatars."
+    }
+  ],
+  "compatibility": {
+    "platforms": ["darwin", "win32", "linux"]
+  }
+}
