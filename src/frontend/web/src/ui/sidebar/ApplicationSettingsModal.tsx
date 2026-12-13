@@ -32,6 +32,7 @@ import {
   SUPPORTED_LOCALES,
 } from "@animama/runtime-contracts/locale";
 import { SafetySettingsSection } from "@/ui/settings/SafetySettingsSection";
+import { AudiocppServerSettings } from "@/ui/settings/audiocpp/AudiocppServerSettings";
 import { WebSearchSettings } from "@/ui/settings/web-search/WebSearchSettings";
 
 import {
@@ -61,6 +62,7 @@ import {
   type DesktopShortcutMap,
 } from "@/lib/settings/desktop-shortcuts";
 import { useDesktopLoginItem } from "@/hooks/useDesktopLoginItem";
+import { useDesktopMenuEntry } from "@/hooks/useDesktopMenuEntry";
 import { useDesktopShortcutPermission } from "@/hooks/useDesktopShortcutPermission";
 import { useDesktopUpdates } from "@/hooks/useDesktopUpdates";
 import type { AppSettingsRequest } from "@/stores/app-settings-request-store";
@@ -91,6 +93,7 @@ import {
   colorTokenLabel,
 } from "@/ui/settings/AppearanceSettings";
 import { LanguageSetting } from "@/ui/settings/LanguageSetting";
+import { PressToTalkStatusNote } from "@/ui/settings/PressToTalkStatusNote";
 import { SpeechLanguageNotice } from "@/ui/settings/SpeechLanguageNotice";
 import { useRuntimePlatform } from "@/platform/RuntimePlatformProvider";
 import {
@@ -118,6 +121,7 @@ import {
 import {
   getTtsProviderOptions,
   resolvePreferredTtsProvider,
+  ttsProviderOffers,
   toTtsProvider,
   type TtsProvider,
 } from "@/lib/speech/tts-provider";
@@ -140,6 +144,7 @@ import {
 import { DesktopFeaturePacksPanel } from "@/ui/settings/DesktopFeaturePacksPanel";
 import { DesktopUpdatesPanel } from "@/ui/settings/DesktopUpdatesPanel";
 import { LaunchAtLoginSetting } from "@/ui/settings/LaunchAtLoginSetting";
+import { ApplicationMenuEntrySetting } from "@/ui/settings/ApplicationMenuEntrySetting";
 import { VoiceCloneSettings } from "@/ui/settings/VoiceDownloads";
 import { ChoiceTabsList } from "@/ui/settings/choice-tabs/ChoiceTabsList";
 import { Tabs, TabsContent } from "@/ui/components/tabs";
@@ -856,7 +861,7 @@ export function ApplicationSettingsModal({
         const resolvedTts = resolvePreferredTtsProvider({
           savedProvider: initialSavedTtsProvider,
           platform,
-          offers: { gemini: capabilities.gemini_tts != null },
+          offers: ttsProviderOffers(capabilities),
         });
 
         if (cancelled) return;
@@ -944,10 +949,11 @@ export function ApplicationSettingsModal({
     getSttProviderOptions(parakeetAvailable, platform, offlineRoute.engine),
     offlineRoute.engine,
   );
-  const geminiTtsOffered = runtimeCapabilities.data?.gemini_tts != null;
-  const ttsProviderOptions = getTtsProviderOptions(platform, {
-    gemini: geminiTtsOffered,
-  });
+  // audio.cpp is listed before its server is set, since that is where it is set.
+  const ttsProviderOptions = getTtsProviderOptions(
+    platform,
+    ttsProviderOffers(runtimeCapabilities.data),
+  );
 
   const selectedSttOption = getSttSettingsSelection(
     selectedSttProvider,
@@ -1312,6 +1318,7 @@ export function ApplicationSettingsModal({
   // unpackaged or unsupported desktop), so its entry is hidden then too.
   const desktopUpdates = useDesktopUpdates();
   const loginItem = useDesktopLoginItem(open);
+  const menuEntry = useDesktopMenuEntry(open);
   const credentialsAvailable = useDesktopCredentialsAvailable();
   const desktopShortcutsAvailable =
     platform.isDesktop && Boolean(platform.desktopBridge.shortcuts);
@@ -1451,9 +1458,19 @@ export function ApplicationSettingsModal({
       ...inGroup("startup"),
       label: t("launchAtLogin.label"),
       keywords: ["startup", "login", "autostart", "open automatically", "boot"],
-      // Packaged macOS and Windows apps only.
+      // Packaged macOS and Windows apps, and a Linux AppImage.
       hidden: !loginItem.status.available,
       render: () => <LaunchAtLoginSetting loginItem={loginItem} />,
+    },
+    {
+      id: "application-menu-entry",
+      section: "General",
+      ...inGroup("startup"),
+      label: t("menuEntry.label"),
+      keywords: ["application menu", "launcher", "desktop entry", "shortcut"],
+      // A Linux AppImage only.
+      hidden: !menuEntry.status.available,
+      render: () => <ApplicationMenuEntrySetting menuEntry={menuEntry} />,
     },
     {
       id: "feature-packs",
@@ -1703,6 +1720,8 @@ export function ApplicationSettingsModal({
         "pocket",
         "elevenlabs",
         "gemini",
+        "audio.cpp",
+        "audiocpp",
         "voice",
       ],
       render: () => (
@@ -1765,6 +1784,9 @@ export function ApplicationSettingsModal({
                     description={t("voice.tts.elevenLabs.key.description")}
                     className={cn(FLAT_SETTINGS_PANEL_CLASS_NAME, "py-3")}
                   />
+                ) : null}
+                {option.id === "audiocpp" ? (
+                  <AudiocppServerSettings disabled={isBusy || !ttsEnabled} />
                 ) : null}
                 {option.id === "gemini" ? (
                   <>
@@ -1853,8 +1875,8 @@ export function ApplicationSettingsModal({
             onCancelRecording={() => setRecordingShortcutAction(null)}
             onKeyDown={(event) => handleShortcutKeyDown(row.action, event)}
           >
-            {row.action === "press_to_talk" &&
-            shortcutPermission.requiresPermission ? (
+            {row.action !==
+            "press_to_talk" ? null : shortcutPermission.requiresPermission ? (
               <InputMonitoringNote
                 disabled={isBusy}
                 onAllow={() => void shortcutPermission.request()}
@@ -1864,7 +1886,9 @@ export function ApplicationSettingsModal({
                     : undefined
                 }
               />
-            ) : null}
+            ) : (
+              <PressToTalkStatusNote status={shortcutPermission.pressToTalk} />
+            )}
           </ShortcutRecorder>
         ),
       };

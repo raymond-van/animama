@@ -564,6 +564,37 @@
     "savedAvatar": "目前儲存的虛擬形象"
   },
   "voices": {
+    "audiocpp": {
+      "chooseModel": "選擇模型",
+      "chooseVoice": "選擇語音",
+      "clone": "複製語音：{{name}}",
+      "cloneHelp": "請使用 5 到 15 秒清晰的語音。錄音只保存在這台電腦上。",
+      "cloneMissing": "已裝備的語音不是 audio.cpp 複製語音。請選擇複製語音或其他語音。",
+      "cloneName": "複製語音名稱",
+      "cloneNeedsTranscript": "複製語音：{{name}}（需要轉錄文字）",
+      "cloneSave": "儲存複製語音",
+      "cloneSaved": "複製語音已儲存。請將其選為語音。",
+      "cloneSaveFailed": "無法儲存複製語音。",
+      "cloneSaving": "正在儲存…",
+      "languageNotice": "{{model}} 未列出{{language}}，因此可能說得不好。",
+      "model": "模型",
+      "modelGone": "伺服器上已沒有 {{model}}。請選擇其他模型。",
+      "modelVoice": "模型內建的語音",
+      "newClone": "新增 audio.cpp 複製語音",
+      "noModels": "伺服器上還沒有文字轉語音模型。",
+      "saved": "已儲存 audio.cpp 語音。",
+      "saveFailed": "無法儲存 audio.cpp 語音。",
+      "sectionLabel": "audio.cpp 語音",
+      "transcriptOptional": "錄音內容（選填；有些模型有它時複製效果更好）",
+      "transcriptRequired": "錄音內容（此模型需要）",
+      "voice": "語音"
+    },
+    "cloneCodec": {
+      "confirm": "繼續",
+      "description": "此 Anima 使用的複製語音「{{name}}」無法用於 {{provider}}。它將從此 Anima 中移除，但仍保留在你的資源庫中。",
+      "failed": "無法變更語音。",
+      "title": "切換到 {{provider}}？"
+    },
     "cloning": {
       "change": "更換樣本",
       "checking": "正在檢查語音複製…",

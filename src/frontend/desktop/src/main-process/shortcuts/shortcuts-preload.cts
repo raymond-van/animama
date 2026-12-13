@@ -58,6 +58,26 @@ type DesktopShortcutEvent = {
   phase: "down" | "up";
 };
 
+const PRESS_TO_TALK_STATES = [
+  "inactive",
+  "listening",
+  "pending",
+  "unavailable",
+] as const;
+const PRESS_TO_TALK_REASONS = [
+  "unsupported_system",
+  "wayland_no_portal",
+  "wayland_mouse_binding",
+  "wayland_not_bound",
+  "wayland_needs_menu_entry",
+] as const;
+
+type PressToTalkStatus = {
+  state: (typeof PRESS_TO_TALK_STATES)[number];
+  reason: (typeof PRESS_TO_TALK_REASONS)[number] | null;
+  trigger: string | null;
+};
+
 type DesktopShortcutsStatus = {
   platform: string;
   supported: boolean;
@@ -65,6 +85,7 @@ type DesktopShortcutsStatus = {
   requiresPermission: boolean;
   reason: string | null;
   error: string | null;
+  pressToTalk: PressToTalkStatus;
 };
 
 type ShortcutEventCallback = (event: DesktopShortcutEvent) => void;
@@ -77,10 +98,24 @@ const DEFAULT_STATUS: DesktopShortcutsStatus = {
   requiresPermission: false,
   reason: "Desktop shortcuts are unavailable.",
   error: null,
+  pressToTalk: { state: "inactive", reason: null, trigger: null },
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function normalizePressToTalk(value: unknown): PressToTalkStatus {
+  if (!isRecord(value)) return DEFAULT_STATUS.pressToTalk;
+  return {
+    state:
+      PRESS_TO_TALK_STATES.find((state) => state === value.state) ?? "inactive",
+    reason:
+      PRESS_TO_TALK_REASONS.find((reason) => reason === value.reason) ?? null,
+    // The desktop's own text for the key it bound: shown as text, and bounded.
+    trigger:
+      typeof value.trigger === "string" ? value.trigger.slice(0, 120) : null,
+  };
 }
 
 function normalizeStatus(value: unknown): DesktopShortcutsStatus {
@@ -95,6 +130,7 @@ function normalizeStatus(value: unknown): DesktopShortcutsStatus {
     requiresPermission: value.requiresPermission === true,
     reason: typeof value.reason === "string" ? value.reason : null,
     error: typeof value.error === "string" ? value.error : null,
+    pressToTalk: normalizePressToTalk(value.pressToTalk),
   };
 }
 

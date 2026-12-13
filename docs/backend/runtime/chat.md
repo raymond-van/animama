@@ -130,7 +130,8 @@ request options.
 When TTS is enabled, `dispatch_options.tts` can carry explicit provider intent.
 ElevenLabs always speaks in realtime with `eleven_v4_turbo`;
 `provider="gemini"` selects backend-pushed finalized audio, with a Gemini TTS
-`model_id`. The optional `finalized_chunking` field accepts `"sentence"` or
+`model_id`; `provider="audiocpp"` selects finalized audio from the owner's
+audio.cpp server, with the model and voice from the Anima's settings. The optional `finalized_chunking` field accepts `"sentence"` or
 `"paragraph"` and applies only to finalized audio; omitted or unsupported
 combinations behave as `"sentence"`.
 

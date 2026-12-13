@@ -176,6 +176,8 @@
     "pocketVoiceUnavailable": "Pocket 语音不可用",
     "unavailable": "文字转语音不可用",
     "warnings": {
+      "audiocppMissingAnima": "此回复的 audio.cpp 语音需要 Anima 上下文。",
+      "audiocppUnsupported": "audio.cpp 语音需要 Web Audio API，但此浏览器不支持。",
       "browserGenerateFailed": "无法为此回复生成浏览器语音。",
       "browserPlayFailed": "无法为此回复播放浏览器语音。",
       "browserUnsupported": "此浏览器不支持语音合成。",

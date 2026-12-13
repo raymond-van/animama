@@ -10,9 +10,10 @@ talking-hands beats. It shares timing with [Voice](voice.md) and the
 
 1. **Speech runtimes report what they play.**
    `lib/speech/speech-pcm-tap.ts` is a provider-neutral tap:
-   - ElevenLabs, Gemini and Pocket hand it every PCM chunk they pass to
-     playback, in order, with silence for any gap they schedule;
-   - a Gemini chunk that starts a speech part carries the part's text;
+   - ElevenLabs, Gemini, audio.cpp and Pocket hand it every PCM chunk they
+     pass to playback, in order, with silence for any gap they schedule;
+   - a Gemini or audio.cpp chunk that starts a speech part carries the part's
+     text;
    - players report where playback resumed after an underrun;
    - browser speech, whose audio cannot be captured, reports when each
      utterance starts and ends and, where the voice says, each word.
@@ -22,7 +23,8 @@ talking-hands beats. It shares timing with [Voice](voice.md) and the
 3. **The run manager** (`lib/lipsync/lipsync-runs.ts`) starts a worker run with
    each run's first audio and forwards its text, audio, provider timing and the
    end of its audio. A change of provider mid-run (ElevenLabs falling back to
-   Pocket) restarts planning.
+   Pocket, or Pocket through the owner's server, which taps as `audiocpp`,
+   continuing in the browser) restarts planning.
 4. **The lip-sync worker** (`workers/lipsync-worker.ts`) plans each run off the
    main thread:
    - `lib/lipsync/run-planner.ts` for runs with audio;
@@ -40,10 +42,11 @@ talking-hands beats. It shares timing with [Voice](voice.md) and the
 | ---------- | -------------------------------------------------------- | --------------------------------------------------------- | -------------------------- |
 | ElevenLabs | Each chunk sent to the socket, as it is sent             | Each received frame (`handleAudioChunk`)                  | Character timing           |
 | Gemini     | Each speech part's text, from its first `tts.audio` frame | Each scheduled chunk, with silence for late chunks        | None                       |
-| Pocket     | Each chunk, spelled out as Pocket speaks it              | Each buffer the player plays (`player.playAudio`)         | None                       |
+| audio.cpp  | Each speech part's text, from its first `tts.audio` frame | Each scheduled chunk, at the model's own rate             | None                       |
+| Pocket     | Each chunk, spelled out as Pocket speaks it (through the owner's server, each part's spelled-out text, as audio.cpp) | Each buffer the player plays (`player.playAudio`)         | None                       |
 | Browser    | Each utterance's text                                    | None: an estimate from the text                           | Utterance and word starts  |
 
-- **Gemini parts.** The backend speaks a Gemini reply in batches, one request
+- **Gemini and audio.cpp parts.** The backend speaks a Gemini or audio.cpp reply in batches, one request
   each. The first `tts.audio` frame of each batch carries `part_text` (see
   [voice and speech](../../backend/integrations/voice-and-speech.md)). The
   planner fits each part's words to that part's own audio, so a sigh or laugh

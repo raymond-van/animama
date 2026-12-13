@@ -186,11 +186,7 @@ export async function createHostedWorkflowHttp({ workletSource } = {}) {
       }
       if (path === "/v1/hosted/quotas")
         return json(response, { turns: { used: 1, limit: 10 } });
-      if (path === "/v1/users/me/profile") {
-        if (method === "PATCH")
-          Object.assign(state.profile, await body(request));
-        return json(response, state.profile);
-      }
+      if (path === "/v1/users/me/profile") return json(response, state.profile);
       if (
         path === "/v1/users/me/settings" ||
         path === "/v1/animas/fixture-anima/settings"
@@ -210,7 +206,6 @@ export async function createHostedWorkflowHttp({ workletSource } = {}) {
             held?.complete();
           }
         }
-        if (method === "DELETE") state[key] = { preferences: {} };
         if (method === "PATCH") Object.assign(state[key], await body(request));
         return json(response, state[key]);
       }

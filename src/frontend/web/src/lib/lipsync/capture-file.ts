@@ -19,7 +19,7 @@ export type LipSyncCapture = {
   pcm: Int16Array;
   /** The text sent to the voice, tags included. */
   text: string;
-  /** Speech parts (Gemini) by the sample their audio starts at. */
+  /** Speech parts (Gemini, audio.cpp) by the sample their audio starts at. */
   parts: Array<{ sample: number; text: string }>;
   /** Provider character timing on the capture's clock. */
   timing: TimedChar[];
@@ -36,6 +36,7 @@ export type LipSyncCaptureFile = Omit<LipSyncCapture, "pcm" | "timing"> & {
 const PROVIDERS: readonly SpeechPcmProvider[] = [
   "elevenlabs",
   "gemini",
+  "audiocpp",
   "pocket",
 ];
 

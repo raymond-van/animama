@@ -22,6 +22,7 @@ import {
 import {
   assertFrontendDependenciesCurrent,
   desktopRoot,
+  frontendRoot,
   parseTarget,
   pnpmCommand,
   removeFinderMetadata,
@@ -1649,10 +1650,18 @@ describe("desktop runtime packaging", () => {
     // `pnpm desktop:mac:build` starts the stage.
     vi.stubEnv("pnpm_config_verify_deps_before_run", "false");
     const root = fixture();
+    const { packageManager } = JSON.parse(
+      readFileSync(path.join(frontendRoot, "package.json"), "utf8"),
+    );
     const manifest = (dependencies) =>
       writeFileSync(
         path.join(root, "package.json"),
-        JSON.stringify({ name: "probe", private: true, dependencies }),
+        JSON.stringify({
+          name: "probe",
+          private: true,
+          packageManager,
+          dependencies,
+        }),
       );
     writeFileSync(
       path.join(root, "pnpm-workspace.yaml"),

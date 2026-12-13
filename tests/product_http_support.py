@@ -66,6 +66,7 @@ from animama.product_http.delivery import (
     verified_file_response,
 )
 from animama.product_http.ports import (
+    AudiocppSpeechPort,
     ChatTurnAdmission,
     ChatTurnLease,
     ChatTurnOutcome,
@@ -335,6 +336,8 @@ class FakeChatTurnServices:
     gemini_speech: FinalizedSpeechPort | None = None
     server_speech_text: RecordingServerSpeechText | None = None
     utility_registries: dict[str, ModelClientRegistry] | None = None
+    # These doubles offer no audio.cpp voice, as the hosted composition offers none.
+    audiocpp_speech: AudiocppSpeechPort | None = None
 
     def utility_model_clients(self, purpose: ChatUtilityPurpose) -> ModelClientRegistry | None:
         if self.utility_registries is None:

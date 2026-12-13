@@ -39,6 +39,7 @@ export type ApiErrorText = { message: string; detail: string | null };
 
 /** Catalog areas holding wording for backend codes. */
 export type ErrorArea =
+  | "audiocpp"
   | "creation"
   | "generation"
   | "loadout"

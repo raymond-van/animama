@@ -698,6 +698,9 @@ async function streamSpeechTurn(page, runId, frames) {
     completions: window.fixture.ttsCompletions(),
     finalizedAudio: window.fixture.finalizedAudio(),
     finalizedCompletions: window.fixture.finalizedCompletions(),
+    serverFallbacks: window.fixture.serverFallbacks(),
+    parts: window.fixture.ttsParts(),
+    runStarts: window.fixture.ttsRunStarts(),
   }));
 }
 
@@ -951,6 +954,170 @@ test("a Gemini speech error ends the run's speech without Pocket TTS", async (t)
     [[runId, "gemini_tts_missing_credential"]],
   );
   assert.deepEqual(speech.finalizedAudio, []);
+});
+
+test("audio.cpp audio the server pushes reaches the finalized playback adapter", async (t) => {
+  const { page, runId } = await speechTurn(t, { provider: "audiocpp" });
+  const speech = await streamSpeechTurn(page, runId, [
+    {
+      text: "Hi there.",
+      response_part: "speech",
+      is_delta: true,
+      part_index: 0,
+    },
+    {
+      type: "tts.audio",
+      provider: "audiocpp",
+      model_id: "qwen3",
+      output_format: "pcm_44100",
+      audio_base64: "AAA=",
+    },
+    {
+      type: "tts.done",
+      provider: "audiocpp",
+      model_id: "qwen3",
+      output_format: "pcm_44100",
+    },
+    { chat_id: "chat-fixture" },
+  ]);
+  assert.deepEqual(speech.finalizedAudio, [{ runId, provider: "audiocpp" }]);
+  assert.deepEqual(speech.finalizedCompletions, [runId]);
+  assert.deepEqual(speech.failures, []);
+});
+
+test("an audio.cpp speech error ends the run's speech with its code, without Pocket TTS", async (t) => {
+  const { page, runId } = await speechTurn(t, { provider: "audiocpp" });
+  const speech = await streamSpeechTurn(page, runId, [
+    {
+      text: "Hi there.",
+      response_part: "speech",
+      is_delta: true,
+      part_index: 0,
+    },
+    {
+      type: "tts.error",
+      provider: "audiocpp",
+      model_id: "qwen3",
+      output_format: "pcm_24000",
+      code: "audiocpp_server_unreachable",
+      error: "audio.cpp text-to-speech failed.",
+    },
+    { chat_id: "chat-fixture" },
+  ]);
+  assert.deepEqual(speech.fallbacks, []);
+  assert.deepEqual(
+    speech.failures.map(({ runId, error }) => [runId, error.code]),
+    [[runId, "audiocpp_server_unreachable"]],
+  );
+  assert.deepEqual(speech.finalizedAudio, []);
+  assert.match(await page.textContent("main"), /Hi there\./);
+});
+
+const pocketAudio = {
+  type: "tts.audio",
+  provider: "pocket_tts",
+  model_id: "pocket",
+  output_format: "pcm_24000",
+  audio_base64: "AAA=",
+};
+
+/** Speech text for part `part_index` of the reply. */
+function speechPart(text, part_index) {
+  return { text, response_part: "speech", is_delta: true, part_index };
+}
+
+test("Pocket audio the owner's server pushes reaches the finalized playback adapter", async (t) => {
+  const { page, runId } = await speechTurn(t, {
+    provider: "pocket_tts",
+    server: true,
+  });
+  const speech = await streamSpeechTurn(page, runId, [
+    speechPart("Hi there.", 0),
+    pocketAudio,
+    speechPart(" How are you?", 1),
+    pocketAudio,
+    {
+      type: "tts.done",
+      provider: "pocket_tts",
+      model_id: "pocket",
+      output_format: "pcm_24000",
+    },
+    { chat_id: "chat-fixture" },
+  ]);
+  assert.deepEqual(speech.finalizedAudio, [
+    { runId, provider: "pocket_tts" },
+    { runId, provider: "pocket_tts" },
+  ]);
+  // The run starts with the playback choice made with its request.
+  assert.deepEqual(speech.runStarts, [
+    { runId, runPlayback: { server: true } },
+  ]);
+  // Each piece of speech text names its part, for a fallback mid-reply.
+  assert.deepEqual(speech.parts, [0, 1]);
+  assert.deepEqual(speech.finalizedCompletions, [runId]);
+  assert.deepEqual(speech.serverFallbacks, []);
+});
+
+test("a Pocket server failure continues the reply in the browser from the part that failed", async (t) => {
+  const { page, runId } = await speechTurn(t, {
+    provider: "pocket_tts",
+    server: true,
+  });
+  const speech = await streamSpeechTurn(page, runId, [
+    speechPart("Hi there.", 0),
+    pocketAudio,
+    speechPart(" How are you?", 1),
+    {
+      type: "tts.error",
+      provider: "pocket_tts",
+      model_id: "pocket",
+      output_format: "pcm_24000",
+      code: "audiocpp_stream_failed",
+      error: "audio.cpp text-to-speech failed.",
+      part_index: 1,
+    },
+    // Later server frames for the run are ignored; its text keeps flowing.
+    pocketAudio,
+    speechPart(" Tea?", 2),
+    { chat_id: "chat-fixture" },
+  ]);
+  assert.deepEqual(speech.serverFallbacks, [
+    { runId, code: "audiocpp_stream_failed", partIndex: 1 },
+  ]);
+  assert.deepEqual(speech.failures, []);
+  assert.deepEqual(speech.finalizedAudio, [{ runId, provider: "pocket_tts" }]);
+  assert.deepEqual(
+    speech.tokens.map(({ token }) => token),
+    ["Hi there.", " How are you?", " Tea?"],
+  );
+  assert.deepEqual(speech.completions, [runId]);
+});
+
+test("a Pocket server failure the browser cannot take ends the run's speech with its code", async (t) => {
+  const { page, runId } = await speechTurn(t, {
+    provider: "pocket_tts",
+    server: true,
+    fallback: false,
+  });
+  const speech = await streamSpeechTurn(page, runId, [
+    speechPart("Hi there.", 0),
+    {
+      type: "tts.error",
+      provider: "pocket_tts",
+      model_id: "pocket",
+      output_format: "pcm_24000",
+      code: "pocket_voice_not_on_server",
+      error: "audio.cpp text-to-speech failed.",
+      part_index: 0,
+    },
+    { chat_id: "chat-fixture" },
+  ]);
+  assert.equal(speech.serverFallbacks.length, 1);
+  assert.deepEqual(
+    speech.failures.map(({ runId, error }) => [runId, error.code]),
+    [[runId, "pocket_voice_not_on_server"]],
+  );
+  assert.match(await page.textContent("main"), /Hi there\./);
 });
 
 test("a Gemini speech decline never moves the reply to Pocket TTS and keeps its text", async (t) => {

@@ -1,4 +1,133 @@
 {
+  "audiocpp": {
+    "clones": {
+      "fileTooLarge": "音声の参照データが大きすぎます。もっと短い録音を使ってください。",
+      "silent": "録音に音が入っていません。",
+      "transcriptTooLong": "文字起こしが長すぎます。8 KB 未満にしてください。",
+      "unreadable": "このブラウザーでは録音を読み込めませんでした。WAV、MP3、Ogg のいずれかのファイルを使ってください。"
+    },
+    "config": {
+      "skipped": {
+        "unknown": "対象外（認識できないファイル）: {{files}}",
+        "ambiguous": "対象外（複数のモデルに当てはまるファイル）: {{files}}",
+        "language": "対象外（名前に言語がない Pocket モデル）: {{files}}",
+        "link": "対象外（ファイルではなくリンク）: {{files}}"
+      },
+      "truncated": "このフォルダにはファイルが多すぎるため、一部だけを検索しました。",
+      "backend": "バックエンド",
+      "backendHelp": "お使いの audio.cpp のビルドに合わせてください。",
+      "backends": {
+        "cpu": "CPU",
+        "vulkan": "Vulkan",
+        "cuda": "CUDA"
+      },
+      "replaceTitle": "animama-tts.json を置き換えますか？",
+      "replaceConfirm": "置き換える",
+      "voices": {
+        "copy": "PocketTTS 音声をコピー",
+        "missing_other": "サーバーにまだない音声が {{count}} 個あります。",
+        "different": "Animama のものと異なるため、そのままにしました: {{voices}}",
+        "refused": "通常のファイルではないため、そのままにしました: {{voices}}",
+        "failed": "コピーできませんでした: {{voices}}",
+        "replaced": "置き換えました: {{voices}}",
+        "sourcesFailed": "Animama 自身の PocketTTS 音声を読み取れなかったため、何もコピーしませんでした。",
+        "replace": "異なるファイルを置き換える…",
+        "replaceTitle": "異なる音声ファイルを置き換えますか？",
+        "replaceDescription": "embeddings/ の次のファイルは Animama のものと異なります: {{voices}}。Animama のファイルに置き換えます。"
+      },
+      "errors": {
+        "folder_invalid": "そのフォルダを開けませんでした。",
+        "no_models": "このフォルダには Animama が認識できるモデルがありません。",
+        "config_refused": "このフォルダの animama-tts.json は通常のファイルではないため、そのままにしました。",
+        "config_write_failed": "このフォルダに animama-tts.json を書き込めませんでした。",
+        "no_free_port": "サーバー用の空いているポートが見つかりませんでした。",
+        "no_pocket_model": "このフォルダには Pocket モデルがありません。",
+        "embeddings_refused": "Pocket モデルの横の embeddings フォルダは通常のフォルダではないため、そのままにしました。",
+        "embeddings_write_failed": "embeddings フォルダに書き込めませんでした。"
+      }
+    },
+    "runner": {
+      "title": "audio.cpp を実行",
+      "program": "audio.cpp",
+      "programMissing": "見つかりません。Homebrew（brew install audio-cpp）でインストールするか、audiocpp_server があるフォルダを選んでください。",
+      "homebrew": "{{folder}}（Homebrew）",
+      "models": "モデルフォルダ",
+      "modelsMissing": "未選択です。audio.cpp のモデルマネージャーでモデルを入手し、そのフォルダを選んでください。",
+      "choose": "選択…",
+      "start": "サーバーを起動",
+      "stop": "サーバーを停止",
+      "starting": "起動中… 最初の返信はモデルの読み込みを待ちます。",
+      "running": "Animama を開いている間、ポート {{port}} で実行中です。",
+      "stopped": "実行していません。",
+      "autostart": "Animama と一緒に起動",
+      "selfRun": "自分で実行するサーバーを使う",
+      "replaceDescription": "このフォルダの animama-tts.json は別のモデルを指定しているか、Animama が起動しない設定を有効にしています。ここに表示されたモデル用の設定ファイルに置き換えます。",
+      "failed": {
+        "audiocpp_program_missing": "audiocpp_server が見つかりません。audio.cpp をインストールするか、そのフォルダを選んでください。",
+        "audiocpp_program_invalid": "そのフォルダには Animama が実行できる audiocpp_server がありません。",
+        "audiocpp_program_blocked": "macOS が audiocpp_server をブロックしました。システム設定 → プライバシーとセキュリティで許可してから、もう一度起動してください。",
+        "audiocpp_models_missing": "先にモデルフォルダを選んでください。",
+        "port_in_use": "別のプログラムがサーバーのポートを使っています。もう一度起動すると別のポートを使います。",
+        "server_exited": "サーバーが停止しました。ログ（audiocpp-server.log）は Animama のログフォルダにあります。",
+        "health_timeout": "サーバーが 1 分以内に応答しませんでした。",
+        "generic": "サーバーを起動できませんでした。",
+        "config_unsafe": "このフォルダの animama-tts.json は audio.cpp のウェブ画面、モデル管理、またはクロスサイトアクセスを有効にしているため、Animama は起動しませんでした。ここからサーバーを起動すると設定ファイルを置き換えられます。",
+        "audiocpp_token_not_stored": "サーバーはトークンを必要としていますが、Animama は保存できませんでした。もう一度起動してください。"
+      }
+    },
+    "models": {
+      "choosePerAnima": "各 Anima の「音声」セクションで、モデルと音声を選んでください。",
+      "empty": "このサーバーには読み上げモデルがありません。サーバーの設定にモデルを追加してください。",
+      "followsTone": "返信の口調に合わせる",
+      "languages": "言語: {{languages}}",
+      "licence": {
+        "conditional": "{{name}}: 条件付きで商用利用可",
+        "no": "{{name}}: 商用利用不可",
+        "unclear": "{{name}}: 商用利用の可否は不明",
+        "yes": "{{name}}: 商用利用可"
+      },
+      "memory": "M5 Mac でメモリ約 {{gb}} GB",
+      "speaksWhenDone": "各文の準備ができてから話す",
+      "streams": "ストリーミング",
+      "title": "このサーバーのモデル"
+    },
+    "pocket": {
+      "choose": "モデルを選択",
+      "model": "PocketTTS のモデル",
+      "saved": "PocketTTS のモデルを保存しました。"
+    },
+    "server": {
+      "address": "サーバーのアドレス",
+      "addressHelp": "このコンピューター上の audio.cpp サーバーです。localhost かループバックアドレス、Docker からは host.docker.internal を指定します。",
+      "connected": "接続しました。",
+      "connectedVersion": "audio.cpp {{version}} に接続しました。",
+      "description": "Animama はこのコンピューターの audio.cpp で話すことができます。audio.cpp やそのモデルをダウンロードすることはありません。",
+      "forget": "サーバー設定を削除",
+      "forgotten": "audio.cpp サーバーの設定を削除しました。",
+      "guide": "実行方法",
+      "loadFailed": "audio.cpp の設定を読み込めませんでした。",
+      "notAnswering": "サーバーが応答していません。",
+      "opensInBrowser": "（ブラウザーで開きます）",
+      "saved": "audio.cpp サーバーを保存しました。"
+    },
+    "token": {
+      "configured": "このアドレス用のトークンが保存されています。",
+      "encrypted": "トークンを必須にしてビルドしたサーバーでのみ使います。このコンピューターで暗号化され、このアドレスにのみ送信されます。",
+      "label": "トークン",
+      "noOrigin": "保存されたトークンにアドレスが記録されていないため、送信されません。もう一度入力してください。",
+      "noOriginEnv": "トークンは設定されていますが {{origin}} がないため、送信されません。",
+      "notRemoved": "トークンを削除できませんでした。",
+      "notRemovedReason": "トークンを削除できませんでした: {{reason}}",
+      "notSet": "トークンは保存されていません。",
+      "notSetEnv": "トークンは設定されていません。使うには、バックエンドに {{key}} と {{origin}} を設定してください。",
+      "notStored": "アドレスは保存されましたが、トークンは保存できませんでした。",
+      "notStoredReason": "アドレスは保存されましたが、トークンは保存できませんでした: {{reason}}",
+      "otherAddress": "保存されたトークンは別のアドレス用のため、ここには送信されません。もう一度入力してください。",
+      "otherAddressEnv": "{{origin}} は別のアドレスを指定しているため、トークンはここには送信されません。",
+      "remove": "トークンを削除",
+      "replacePlaceholder": "保存済み。置き換えるには新しいトークンを入力してください"
+    }
+  },
   "cloning": {
     "changeFailed": "音声クローンモデルの変更が完了しませんでした。しばらくしてから再試行してください。",
     "checking": "音声クローンを確認しています…",
@@ -192,6 +321,9 @@
       "browserLanguages": "<link>ほとんどの言語に対応しています。</link>"
     },
     "tts": {
+      "audiocpp": {
+        "description": "このコンピューターで実行している audio.cpp サーバーの音声です。"
+      },
       "audioWorkletUnsupported": "このブラウザーは AudioWorklet に対応していません。",
       "browser": {
         "description": "Web Speech API によるブラウザーの音声合成です。",

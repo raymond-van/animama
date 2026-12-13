@@ -176,6 +176,8 @@
     "pocketVoiceUnavailable": "無法使用 Pocket 語音",
     "unavailable": "無法使用文字轉語音",
     "warnings": {
+      "audiocppMissingAnima": "此回覆的 audio.cpp 語音需要 Anima 上下文。",
+      "audiocppUnsupported": "audio.cpp 語音需要 Web Audio API，但此瀏覽器不支援。",
       "browserGenerateFailed": "無法為此回覆產生瀏覽器語音。",
       "browserPlayFailed": "無法為此回覆播放瀏覽器語音。",
       "browserUnsupported": "此瀏覽器不支援語音合成。",

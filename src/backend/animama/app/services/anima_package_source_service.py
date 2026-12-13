@@ -32,7 +32,7 @@ from animama.domain.content_documents import AppearanceDocumentV1, GestureDocume
 from animama.domain.emotions import TRACKED_EMOTIONS
 
 from .content_portability import is_non_portable
-from .content_voice import POCKET_CLONE_CODEC
+from .content_voice import AUDIOCPP_CLONE_CODEC, POCKET_CLONE_CODEC
 from .portable_anima_service import resolve_portable_anima
 from .typed_content_service import TypedContentService
 
@@ -181,6 +181,13 @@ class AnimaPackageSourceService:
                 and not document.dependencies
             ):
                 pocket_voice = item.id
+            elif (
+                kind is ContentKind.VOICE
+                and isinstance(document, VoiceDocumentV1)
+                and document.codec == AUDIOCPP_CLONE_CODEC
+            ):
+                # An audio.cpp clone is a local recording and never travels in a package (spec #962 P12).
+                continue
             elif (
                 kind is ContentKind.APPEARANCE
                 and isinstance(document, AppearanceDocumentV1)

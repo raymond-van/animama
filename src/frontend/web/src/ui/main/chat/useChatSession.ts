@@ -13,11 +13,13 @@ import { useRuntimePlatform } from "@/platform/RuntimePlatformProvider";
 import { useMountedAnimaRuntimeContent } from "@/ui/app/AnimaRouteProviders";
 import { useAvatarRuntimeStore } from "@/stores/avatar-runtime-store";
 import { useAvatarLipSyncBridgeStore } from "@/stores/avatar-lipsync-bridge-store";
-import { useTtsPlayback } from "@/hooks/useTtsPlayback";
+import { useTtsPlayback, type TtsRunPlayback } from "@/hooks/useTtsPlayback";
 import { createLogger } from "@/lib/logger";
 import {
+  isFinalizedServerProvider,
   resolvePreferredTtsProvider,
   toTtsProvider,
+  ttsProviderOffers,
 } from "@/lib/speech/tts-provider";
 import {
   DEFAULT_ELEVENLABS_TTS_MODEL_ID,
@@ -28,6 +30,12 @@ import {
 import { chatRequestOptions } from "@/lib/chat/chat-request-options";
 import { chatTtsDispatchOptions } from "@/lib/chat/chat-tts-dispatch";
 import type { PocketAnimaVoiceSelectionContext } from "@/lib/speech/pocket/anima-voice-selection";
+import {
+  resolvePocketServerVoice,
+  usePocketServerVoicesStore,
+} from "@/lib/speech/pocket/pocket-server-voice";
+import { resolvePocketVoicePreference } from "@/lib/speech/pocket/voice-preferences";
+import { DEFAULT_POCKET_VOICE } from "@/lib/speech/pocket/voice-catalog";
 export {
   chatSessionCanChat,
   type ChatMessage,
@@ -42,6 +50,7 @@ const VISEME_SYNC_PROVIDERS = new Set([
   "pocket_tts",
   "elevenlabs",
   "gemini",
+  "audiocpp",
   "browser",
 ]);
 
@@ -321,13 +330,13 @@ export function useChatSession(args: UseChatSessionArgs) {
     ],
   );
   const ttsEnabled = effectivePreferences.speech?.tts_enabled === true;
-  // Gemini speaks only where the composition offers it.
-  const geminiTtsOffered = runtimeCapabilities.data?.gemini_tts != null;
+  // Gemini and audio.cpp speak only where the composition offers them.
+  const ttsOffers = ttsProviderOffers(runtimeCapabilities.data);
   const ttsProvider = ttsEnabled
     ? resolvePreferredTtsProvider({
         savedProvider: toTtsProvider(effectivePreferences.speech?.tts_provider),
         platform,
-        offers: { gemini: geminiTtsOffered },
+        offers: ttsOffers,
       }).provider
     : null;
   const elevenLabsModelId =
@@ -341,6 +350,38 @@ export function useChatSession(args: UseChatSessionArgs) {
       ? (toGeminiTtsModelId(effectivePreferences.speech?.tts_gemini_model_id) ??
         DEFAULT_GEMINI_TTS_MODEL_ID)
       : null;
+  // Pocket speaks through the owner's audio.cpp server when it has a ready
+  // Pocket model and can use the Anima's voice; the chat request and playback
+  // both follow this choice.
+  const missingPocketServerVoices = usePocketServerVoicesStore(
+    (state) => state.missing,
+  );
+  const pocketServerVoice =
+    ttsProvider === "pocket_tts"
+      ? resolvePocketServerVoice({
+          serverReady: ttsOffers.pocketServer === true,
+          mountedVoice: mountedRuntimeContent.pocketVoice,
+          legacyCatalogUrl: anima?.pocket_voice_catalog_url,
+          savedVoice:
+            resolvePocketVoicePreference(effectivePreferences.speech) ??
+            DEFAULT_POCKET_VOICE,
+          missing: missingPocketServerVoices,
+        })
+      : null;
+  // Until the capabilities, the Anima and its equipped voice load, whether
+  // the server speaks Pocket is unknown, so the browser engine waits. A mounted
+  // voice with no catalog and no server reference is still being prepared (or
+  // cannot be spoken at all).
+  const mountedPocketVoice = mountedRuntimeContent.pocketVoice;
+  const pocketServerPending =
+    ttsProvider === "pocket_tts" &&
+    (runtimeCapabilities.data == null ||
+      (ttsOffers.pocketServer === true &&
+        (mountedRuntimeContent.isPending ||
+          anima == null ||
+          (mountedPocketVoice != null &&
+            mountedPocketVoice.catalogUrl == null &&
+            mountedPocketVoice.serverClone == null))));
   const {
     startRun: startTtsRun,
     markStreamStarted: markTtsStreamStarted,
@@ -352,6 +393,7 @@ export function useChatSession(args: UseChatSessionArgs) {
     completeFinalizedAudio,
     markFinalizedAudioFailed,
     fallBackToPocketTts,
+    fallBackFromPocketServer,
     cancelAll: cancelTts,
     isAudioActive: isTtsAudioActive,
   } = useTtsPlayback({
@@ -363,7 +405,11 @@ export function useChatSession(args: UseChatSessionArgs) {
     onSpeechText: handleTtsSpeechText,
     onSpeechTiming: appendProviderSpeechTiming,
     getPocketVoiceSelectionContext,
-    geminiTtsOffered,
+    geminiTtsOffered: ttsOffers.gemini === true,
+    audiocppTtsOffered: ttsOffers.audiocpp === true,
+    pocketServerOffered: ttsOffers.pocketServer === true,
+    pocketServerVoice,
+    pocketServerPending,
     getSpeechVoiceSelectionContext: (runId) => {
       const context = getPocketVoiceSelectionContext(runId);
       if (!context) return null;
@@ -396,7 +442,9 @@ export function useChatSession(args: UseChatSessionArgs) {
     requestAvatarGesture,
     clearAvatarVisemeBridgeRun,
     clearAvatarVisemeBridgeAll,
-    startTtsRun,
+    // The run plays as the request its speech policy built asks (runPlayback).
+    startTtsRun: (runId, runPlayback) =>
+      startTtsRun(runId, runPlayback as TtsRunPlayback | undefined),
     markTtsStreamStarted,
     appendTtsToken,
     completeTtsRun,
@@ -406,6 +454,7 @@ export function useChatSession(args: UseChatSessionArgs) {
     completeFinalizedAudio,
     markFinalizedAudioFailed,
     fallBackToPocketTts,
+    fallBackFromPocketServer,
     cancelTts,
     isTtsAudioActive,
   };
@@ -413,13 +462,17 @@ export function useChatSession(args: UseChatSessionArgs) {
     enabled: ttsEnabled,
     provider: ttsProvider,
     elevenLabsModelId,
-    // Only Gemini pushes finalized audio; ElevenLabs speaks in realtime.
-    finalizedServerAudio: ttsProvider === "gemini",
+    // Gemini, audio.cpp and Pocket through the owner's server push finalized
+    // audio; ElevenLabs speaks in realtime.
+    finalizedServerAudio:
+      isFinalizedServerProvider(ttsProvider) || pocketServerVoice !== null,
     dispatchOptions: chatTtsDispatchOptions({
       provider: ttsProvider,
       elevenLabsModelId,
       geminiModelId,
+      pocketServerVoice: pocketServerVoice?.voice ?? null,
     }),
+    runPlayback: { pocketServerVoice } satisfies TtsRunPlayback,
   };
   return useProductChatSession({
     ...args,

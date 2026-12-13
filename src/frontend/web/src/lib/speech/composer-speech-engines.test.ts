@@ -81,6 +81,30 @@ describe("composer speech engine details", () => {
     ).toEqual(["STT: Parakeet CPU"]);
   });
 
+  it("names audio.cpp as the reply voice", () => {
+    expect(
+      composerSpeechEngines({
+        preferences: {
+          speech: {
+            stt_provider: "parakeet",
+            tts_enabled: true,
+            tts_provider: "audiocpp",
+          },
+        },
+        platform: desktop,
+        locale: "en",
+        capabilities: {
+          ...installed,
+          audiocpp_tts: {
+            configured: true,
+            reachable: true,
+            pocket_ready: false,
+          },
+        },
+      }).voiceMode,
+    ).toEqual(["STT: Parakeet CPU", "TTS: audio.cpp"]);
+  });
+
   it("names nothing until runtime capabilities load", () => {
     expect(
       composerSpeechEngines({

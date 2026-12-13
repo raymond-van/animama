@@ -13,11 +13,18 @@ const status = (requiresPermission: boolean) => ({
   enabled: true,
   requiresPermission,
   reason: null,
-  error: null,
+  error: bridge.error,
+  pressToTalk: bridge.pressToTalk,
 });
 
 const bridge = vi.hoisted(() => ({
   requiresPermission: true,
+  error: null as string | null,
+  pressToTalk: {
+    state: "listening",
+    reason: null,
+    trigger: null,
+  } as DesktopPressToTalkStatus,
   configure: vi.fn(),
   setContext: vi.fn(),
   requestPermissions: vi.fn(),
@@ -77,6 +84,8 @@ describe("useDesktopVoiceShortcuts Input Monitoring request", () => {
   beforeEach(() => {
     localStorage.clear();
     bridge.requiresPermission = true;
+    bridge.error = null;
+    bridge.pressToTalk = { state: "listening", reason: null, trigger: null };
     bridge.configure.mockImplementation(() =>
       Promise.resolve(status(bridge.requiresPermission)),
     );
@@ -133,5 +142,29 @@ describe("useDesktopVoiceShortcuts Input Monitoring request", () => {
 
     expect(bridge.requestPermissions).not.toHaveBeenCalled();
     expect(localStorage.getItem(INPUT_MONITORING_REQUESTED_KEY)).toBeNull();
+  });
+
+  it("raises a shortcut error to the person", async () => {
+    bridge.requiresPermission = false;
+    bridge.error = "Failed to register desktop shortcuts: quick_chat: Ctrl+/";
+
+    await render(false);
+
+    expect(toast.error).toHaveBeenCalledTimes(1);
+  });
+
+  it("raises nothing when global Press to talk is merely unavailable", async () => {
+    bridge.requiresPermission = false;
+    // A Wayland session without a shortcuts portal; Settings says so instead.
+    bridge.pressToTalk = {
+      state: "unavailable",
+      reason: "wayland_no_portal",
+      trigger: null,
+    };
+
+    await render(false);
+    await render(true);
+
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });

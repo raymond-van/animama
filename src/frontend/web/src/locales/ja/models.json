@@ -63,6 +63,7 @@
       "remoteOrigin": "Animama を実行しているコンピューターのブラウザーからサインインしてください。OpenAI はそのコンピューターにしか戻れません。",
       "secureStorage": "安全な保存領域を利用できないため、Animama は ChatGPT のサインインを保持できません。Animama を再起動してもう一度お試しください。"
     },
+    "unprotected": "このコンピューターにはシークレットストアがないため、ChatGPT のサインインはシステムの保護なしで保存され、あなたのアカウントで動くどのプログラムからも読み取れます。保護するには、GNOME Keyring、KeePassXC、KWallet などのシークレットストアを起動してから Animama を開き直してください。",
     "waiting": "ブラウザーでサインインを完了してください。このページは自動で先へ進みます。"
   },
   "chips": {
@@ -190,7 +191,8 @@
     },
     "title": "API キー",
     "unavailable": "保護された設定を利用できません。ランタイムの復旧を開いて、もう一度お試しください。",
-    "undoRemoveNamed": "{{name}} のキーの削除を取り消す"
+    "undoRemoveNamed": "{{name}} のキーの削除を取り消す",
+    "unprotected": "このコンピューターにはシークレットストアがないため、キーはシステムの保護なしで保存され、あなたのアカウントで動くどのプログラムからも読み取れます。保護するには、GNOME Keyring、KeePassXC、KWallet などのシークレットストアを起動してから Animama を開き直してください。"
   },
   "defaults": {
     "current": "現在は {{model}} です。",

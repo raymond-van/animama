@@ -84,8 +84,19 @@ export type RuntimeBridge = {
   openLogs(): Promise<void>;
   openBackups(): Promise<void>;
   quit(): Promise<void>;
+  /**
+   * The owner's Continue when startup stops with
+   * `unprotected_storage_consent_required` (Linux without a secret store):
+   * save keys without system protection and carry on starting.
+   */
+  acceptUnprotectedStorage(): Promise<void>;
   onStatus(callback: (status: RuntimeStatus) => void): () => void;
 };
+/**
+ * What protects saved keys: the operating system's secret store, or, on a
+ * Linux desktop without one, only the vault file's permissions.
+ */
+export type CredentialStorage = { protection: "system" | "unprotected" };
 /**
  * One key change in a batch, for a built-in provider or a model connection;
  * an omitted value removes the saved key. A connection key is saved with the
@@ -109,6 +120,8 @@ export type CredentialsBridge = {
    * a restart. Returns every status; failed entries carry their own `error`.
    */
   apply(changes: CredentialChange[]): Promise<CredentialStatus[]>;
+  /** How saved keys are protected, for a notice where keys are entered. */
+  storage(): Promise<CredentialStorage>;
 };
 export const featurePackIds = ["expanded-included-content"] as const;
 export type FeaturePackId = (typeof featurePackIds)[number];
@@ -153,9 +166,10 @@ export type LocaleBridge = {
   setApplied(locale: string): Promise<void>;
 };
 /**
- * Whether the OS opens the app at login. Only packaged macOS and Windows apps
- * offer it; `blockedBySystem` means the app asked to open at login but the OS
- * will not run it until the user allows it there.
+ * Whether the OS opens the app at login. Packaged macOS and Windows apps and
+ * a Linux AppImage offer it. `blockedBySystem` means the app asked to open at
+ * login but that will not happen yet: the OS waits for the user to allow it,
+ * or, on Linux, the AppImage has moved since the setting was turned on.
  */
 export type LoginItemStatus =
   | { available: false }
@@ -164,6 +178,122 @@ export type LoginItemStatus =
 export type LoginItemBridge = {
   status(): Promise<LoginItemStatus>;
   setEnabled(enabled: boolean): Promise<LoginItemStatus>;
+};
+/** A ggml backend for the owner's audio.cpp server; it must match their build. */
+export type AudiocppBackend = "metal" | "cpu" | "vulkan" | "cuda";
+export const audiocppBackends: readonly AudiocppBackend[] = [
+  "metal",
+  "cpu",
+  "vulkan",
+  "cuda",
+];
+/** A Pocket voice's state in a server's `embeddings/` folder. */
+export type AudiocppVoiceState =
+  | "installed"
+  | "replaced"
+  | "present"
+  | "missing"
+  | "different"
+  | "failed"
+  | "refused"
+  | "unavailable";
+/** A folder holding a Pocket model, relative to the models folder, with its voices by state or an error code. */
+export type AudiocppPocketPackage = {
+  folder: string;
+  voices: Partial<Record<AudiocppVoiceState, string[]>>;
+  error?: string;
+};
+/** What the models folder holds and a config made from it would name. File names are relative to that folder. */
+export type AudiocppFolderScan = {
+  /** The folder's own name, for display. */
+  folderName: string;
+  config: "absent" | "present" | "refused";
+  /** Whether an existing config names exactly the models found. */
+  configMatches: boolean;
+  /** Whether an existing config leaves the WebUI, its management and CORS off. */
+  configSafe: boolean;
+  models: {
+    id: string;
+    file: string;
+    name: string;
+    variant: string | null;
+  }[];
+  skipped: {
+    file: string;
+    reason: "unknown" | "ambiguous" | "link" | "language";
+  }[];
+  truncated: boolean;
+  pocketPackages: AudiocppPocketPackage[];
+};
+export type AudiocppConfigResult =
+  | { status: "exists" }
+  | {
+      status: "written" | "replaced";
+      port: number;
+      models: string[];
+    };
+/** Where the `audiocpp_server` Animama would run came from. */
+export type AudiocppProgramSource = "homebrew" | "path" | "chosen";
+/**
+ * The owner's audio.cpp server as the desktop app runs it (spec #962 D23).
+ * Paths stay in main: `folder` is the program's folder and `models` the models
+ * folder's name, both only for display. `code` names why it is not running.
+ */
+export type AudiocppServerStatus =
+  | { available: false }
+  | {
+      available: true;
+      state: "stopped" | "starting" | "running" | "failed";
+      port: number | null;
+      code: string | null;
+      program: { source: AudiocppProgramSource; folder: string } | null;
+      models: string | null;
+      autostart: boolean;
+      /** `metal` on macOS; elsewhere the owner chooses. */
+      defaultBackend: AudiocppBackend | null;
+      /** The backend last started with, to preselect the owner's choice. */
+      backend: AudiocppBackend | null;
+      /** Whether the running server requires the token Animama gave it. */
+      tokenRequired: boolean;
+    };
+export type AudiocppStartResult =
+  | { outcome: "started" | "failed"; status: AudiocppServerStatus }
+  /** The folder's config names other models; ask before replacing it. */
+  | { outcome: "config_outdated" };
+/** Main-window only (D23): run the audio.cpp the owner installed. No method takes a path. */
+export type AudiocppServerBridge = {
+  status(): Promise<AudiocppServerStatus>;
+  chooseProgram(): Promise<AudiocppServerStatus>;
+  chooseModels(): Promise<{
+    status: AudiocppServerStatus;
+    scan: AudiocppFolderScan | null;
+  }>;
+  /** Scan the saved models folder again; `null` without one. */
+  scan(): Promise<AudiocppFolderScan | null>;
+  /** Copy Animama's Pocket voices into the server's models folder. */
+  installVoices(request: {
+    replace: boolean;
+  }): Promise<{ pocketPackages: AudiocppPocketPackage[] }>;
+  start(request: {
+    backend: AudiocppBackend;
+    replace: boolean;
+  }): Promise<AudiocppStartResult>;
+  stop(): Promise<AudiocppServerStatus>;
+  setAutostart(enabled: boolean): Promise<AudiocppServerStatus>;
+  onStatus(callback: (status: AudiocppServerStatus) => void): () => void;
+};
+/**
+ * A Linux AppImage's application-menu entry, which exists only if the owner
+ * turns it on. `stale` means the entry names a file that is no longer the
+ * running AppImage; turning it on again repoints it.
+ */
+export type MenuEntryStatus =
+  | { available: false }
+  | { available: true; enabled: boolean; stale: boolean };
+/** Main-window only: the entry file itself is the stored state. */
+export type MenuEntryBridge = {
+  status(): Promise<MenuEntryStatus>;
+  setEnabled(enabled: boolean): Promise<MenuEntryStatus>;
 };
 /** Application-menu items that act in the main window's web app. */
 export type MenuCommand = "check-for-updates" | "import-anima";

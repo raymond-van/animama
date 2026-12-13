@@ -29,7 +29,8 @@ export function markInputMonitoringRequested(): void {
 
 /**
  * Whether Press to talk is waiting for macOS Input Monitoring, with the two
- * ways to grant it. Other shortcuts never need the permission.
+ * ways to grant it, and whether global Press to talk works at all here. Other
+ * shortcuts never need the permission.
  *
  * `shown` is whether the setting is on screen: only then is the status read,
  * and read again whenever the window regains focus, because the permission is
@@ -42,6 +43,8 @@ export function useDesktopShortcutPermission(shown = true) {
     ? platform.desktopBridge.shortcuts
     : undefined;
   const [requiresPermission, setRequiresPermission] = useState(false);
+  const [pressToTalk, setPressToTalk] =
+    useState<DesktopPressToTalkStatus | null>(null);
   const requiredRef = useRef(false);
 
   useEffect(() => {
@@ -52,6 +55,7 @@ export function useDesktopShortcutPermission(shown = true) {
       const granted = requiredRef.current && !status.requiresPermission;
       requiredRef.current = status.requiresPermission;
       setRequiresPermission(status.requiresPermission);
+      setPressToTalk(status.pressToTalk);
       // Granted in System Settings: reading the status does not start Press
       // to talk's hook, but a request does, without a prompt once allowed.
       if (granted) void bridge.requestPermissions().catch(() => undefined);
@@ -89,6 +93,8 @@ export function useDesktopShortcutPermission(shown = true) {
 
   return {
     requiresPermission,
+    /** Null until a chat has set up the shortcuts in this session. */
+    pressToTalk,
     request,
     openSettings: bridge?.openPermissionSettings ? openSettings : undefined,
   };

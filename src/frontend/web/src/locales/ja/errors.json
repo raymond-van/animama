@@ -1,4 +1,27 @@
 {
+  "audiocpp": {
+    "audiocpp_busy": "audio.cpp サーバーが混み合っています。しばらくしてから再試行してください。",
+    "audiocpp_insufficient_memory": "audio.cpp サーバーには、このモデルに必要なメモリが足りません。",
+    "audiocpp_model_failed": "audio.cpp のモデルの読み込みか発話に失敗しました。",
+    "audiocpp_model_missing": "audio.cpp サーバーにこの Anima のモデルがありません。Anima の音声設定で別のモデルを選んでください。",
+    "audiocpp_model_not_chosen": "Anima の音声設定で audio.cpp のモデルを選んでください。",
+    "audiocpp_no_pocket_model": "この audio.cpp サーバーには PocketTTS のモデルがないため、PocketTTS はブラウザーで話します。",
+    "audiocpp_pocket_model_missing": "この audio.cpp サーバー用に選んだ PocketTTS のモデルがなくなりました。アプリ設定 → 音声で別のモデルを選んでください。",
+    "audiocpp_pocket_model_not_chosen": "この audio.cpp サーバーには PocketTTS のモデルが複数あります。アプリ設定 → 音声でどれかを選んでください。",
+    "audiocpp_server_not_local": "このコンピューター上の audio.cpp サーバーを使ってください（localhost、ループバックアドレス、host.docker.internal のいずれか）。",
+    "audiocpp_server_not_set": "audio.cpp サーバーが設定されていません。アプリ設定 → 音声で追加してください。",
+    "audiocpp_server_unreachable": "audio.cpp サーバーに接続できませんでした。保存したアドレスでサーバーが実行中か確認してください。",
+    "audiocpp_stream_failed": "audio.cpp サーバーが返信の途中で停止しました。",
+    "audiocpp_stream_setup_failed": "audio.cpp はこの返信の読み上げを開始できませんでした。",
+    "audiocpp_unauthorized": "audio.cpp サーバーには、サーバーと一致するトークンが必要です。アプリ設定 → 音声で確認してください。",
+    "audiocpp_unsupported_server": "このアドレスからの応答は audio.cpp サーバーのものではありません。",
+    "audiocpp_voice_missing": "この Anima の audio.cpp 音声は、選択中のモデルでは使えません。別の音声を選んでください。",
+    "invalid_base_url": "サーバーのアドレスを入力してください（例: http://127.0.0.1:8080）。",
+    "invalid_model_id": "そのモデル ID は無効です。",
+    "pocket_server_stream_failed": "audio.cpp サーバーが PocketTTS の返信の途中で停止しました。",
+    "pocket_server_stream_setup_failed": "audio.cpp はこの PocketTTS の返信の読み上げを開始できませんでした。",
+    "pocket_voice_not_on_server": "audio.cpp サーバーにこの PocketTTS 音声がありません。Animama の音声をサーバーにインストールする方法はガイドにあります。"
+  },
   "contentSave": {
     "avatarEffectSettingInvalid": "アバターエフェクトの設定「{{setting}}」が無効です: {{cause}} 修正して再試行してください。下書きは保持されています。",
     "avatarEffectSettingInvalidUnexplained": "アバターエフェクトの設定「{{setting}}」が無効です。修正して再試行してください。下書きは保持されています。",

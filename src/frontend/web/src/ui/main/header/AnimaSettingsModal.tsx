@@ -19,6 +19,7 @@ import { useAnimaRuntimeCatalog } from "@/query/hooks/useAnimaRuntimeCatalog";
 import { useAvatarSettingsAvailable } from "@/query/hooks/useAvatarSettings";
 import { AvatarDiagnosticsDialog } from "@/ui/animas/AvatarDiagnosticsDialog";
 import { AvatarSettingsRows } from "@/ui/animas/AvatarSettingsRows";
+import { AnimaVoicesEditor } from "@/ui/animas/VoiceLoadoutSection";
 import { Button } from "@/ui/components/button";
 import {
   Select,
@@ -160,11 +161,21 @@ function AvatarDiagnosticsRow({ animaId }: { animaId: string }) {
 type AnimaSettingsModalProps = {
   /** The Anima whose Avatar section (choice, settings, Diagnostics) this shows. */
   animaId?: string | null;
+  /**
+   * Also show the Anima's voice editor, as its Loadout shows it. Off where the
+   * same page already has the Loadout, so the editor appears once.
+   */
+  showVoice?: boolean;
 };
 
-export function AnimaSettingsModal({ animaId }: AnimaSettingsModalProps = {}) {
+export function AnimaSettingsModal({
+  animaId,
+  showVoice = false,
+}: AnimaSettingsModalProps = {}) {
   const { t } = useTranslation("settings");
+  const { t: tAnimas } = useTranslation("animas");
   const {
+    animaId: settingsAnimaId,
     userPreferences,
     animaPreferences,
     updateAnimaPreferences,
@@ -194,6 +205,19 @@ export function AnimaSettingsModal({ animaId }: AnimaSettingsModalProps = {}) {
 
   return (
     <div className="border-border/60 bg-muted/10 flex flex-1 flex-col gap-6 rounded-xl border p-4 sm:p-6">
+      {/* The editor saves to the settings scope's Anima, so it shows only when that is this Anima. */}
+      {showVoice && animaId && animaId === settingsAnimaId ? (
+        <div>
+          <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
+            {tAnimas("voices.title")}
+          </p>
+          {/* The editor pads itself by 12 px; px-1 brings it to the rows' 16 px. */}
+          <div className="border-border/60 bg-background mt-3 rounded-lg border px-1 py-4">
+            <AnimaVoicesEditor />
+          </div>
+        </div>
+      ) : null}
+
       <div>
         <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
           {t("animaSettings.headings.emotion")}

@@ -249,8 +249,10 @@ window bounds but outside those regions. This lets transparent outer regions
 pass through to the desktop while preserving normal chat scrolling and input
 interaction.
 
-On Linux, click-through degrades gracefully when unsupported, matching the PiP
-window behavior.
+Click-through follows the PiP rule (`clickThroughSupported`): on in a Linux X11
+session, off in a Wayland session, where an app cannot read the pointer outside
+its own windows. On Wayland, transparent regions therefore take clicks instead
+of passing them on; this is untested.
 
 ## Manual Test Checklist
 

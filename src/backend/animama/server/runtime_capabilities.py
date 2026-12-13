@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from animama.adapters.repositories.sqlalchemy.web_search_settings_repo import SQLAlchemyWebSearchSettingsRepository
 from animama.app.contracts.gemini import gemini_tts_capability
 from animama.app.contracts.runtime_capabilities import (
+    AudiocppTtsCapability,
     CompanionSafetyCapability,
     RuntimeCapabilities,
     UserFileProcessingCapability,
@@ -23,6 +24,7 @@ from animama.app.contracts.runtime_capabilities import (
 )
 from animama.app.services.user_file_service import ALLOWED_USER_FILE_EXTENSIONS
 from animama.orm.runtime_worker import ORMRuntimeWorkerHeartbeat
+from animama.server.audiocpp import audiocpp_status, composition_audiocpp_enabled
 from animama.server.config import Settings, settings
 from animama.server.model_assets import parakeet_availability, sensevoice_availability
 from animama.server.model_roles import composition_model_policy
@@ -71,6 +73,15 @@ async def local_runtime_capabilities(app: FastAPI, session: AsyncSession) -> Run
             backend=search_settings.backend if search_settings is not None else None,
             credential_state=web_search_credential_state(search_settings) if search_settings is not None else None,
         )
+    audiocpp_tts = None
+    if composition_audiocpp_enabled(app):
+        server = await audiocpp_status(app, session)
+        audiocpp_tts = AudiocppTtsCapability(
+            configured=server.configured,
+            reachable=server.reachable,
+            pocket_ready=server.pocket_ready,
+            reason=server.reason,
+        )
     return RuntimeCapabilities(
         chat=True,
         model_selection=True,
@@ -79,6 +90,7 @@ async def local_runtime_capabilities(app: FastAPI, session: AsyncSession) -> Run
         provider_credentials=True,
         web_search=web_search,
         gemini_tts=gemini_tts_capability(),
+        audiocpp_tts=audiocpp_tts,
         companion_safety=CompanionSafetyCapability(
             enabled=safety.enabled,
             ai_notice_enabled=safety.effective_ai_notice_enabled,

@@ -176,6 +176,8 @@
     "pocketVoiceUnavailable": "Pocket 음성을 사용할 수 없음",
     "unavailable": "텍스트 음성 변환을 사용할 수 없음",
     "warnings": {
+      "audiocppMissingAnima": "이 답변의 audio.cpp 음성에는 Anima 컨텍스트가 필요합니다.",
+      "audiocppUnsupported": "audio.cpp 음성에는 Web Audio API가 필요하지만 이 브라우저는 지원하지 않습니다.",
       "browserGenerateFailed": "이 답변의 브라우저 음성을 생성하지 못했습니다.",
       "browserPlayFailed": "이 답변의 브라우저 음성을 재생하지 못했습니다.",
       "browserUnsupported": "이 브라우저는 음성 합성을 지원하지 않습니다.",

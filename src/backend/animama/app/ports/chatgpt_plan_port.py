@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -12,6 +13,14 @@ REJECTING_ERRORS = frozenset({"invalid_grant", "invalid_client", "unauthorized_c
 
 REGISTRATION_ERRORS = frozenset({"invalid_client", "unauthorized_client"})
 """OAuth error codes that refuse the installation's registration, so the next sign-in registers again."""
+
+_SAFE_CODE = re.compile(r"[A-Za-z0-9_.-]{1,80}")
+
+
+def safe_error_code(value: object) -> str:
+    """An OAuth error name OpenAI sent, kept only when it is a short identifier; never free text."""
+
+    return value if isinstance(value, str) and _SAFE_CODE.fullmatch(value) else "unrecognised"
 
 
 class ChatGPTPlanIdentityError(Exception):

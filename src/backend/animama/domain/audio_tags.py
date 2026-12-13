@@ -7,16 +7,18 @@ other reader needs them removed. This module is the backend half of one grammar;
 product-ui's ``lib/chat/audio-tags.ts`` is the browser half. Both run
 ``tests/fixtures/audio-tag-cases.json``, so they agree on every case.
 
-Supported callers include the backend's finalized Gemini speech, Reflection and
-search snippets, and a hosted composition's server-side ElevenLabs speech, which
-must prepare the text it speaks the same way the browser prepares its copy.
+Supported callers include the backend's finalized Gemini and audio.cpp speech,
+Reflection and search snippets, and a hosted composition's server-side
+ElevenLabs speech, which must prepare the text it speaks the same way the
+browser prepares its copy.
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Literal, get_args
+from typing import Literal, Protocol, get_args
 
 import regex
 
@@ -257,6 +259,43 @@ def opens_with_delivery_tag(text: str) -> bool:
     )
 
 
+class SpeechTextPreparer(Protocol):
+    """Prepares one reply's speech for its voice, a segment or chunk at a time."""
+
+    def prepare(self, text: str) -> str: ...
+
+
+def _prepared(text: str, accepted: Callable[[AudioTag], str | None]) -> str:
+    """``text`` with each tag replaced by its accepted spelling or dropped, and no stray bracket left."""
+
+    pieces: list[str] = []
+    last = 0
+    for tag in find_audio_tags(text):
+        pieces.append(_text_after(pieces, text[last : tag.start]))
+        pieces.append(accepted(tag) or " ")
+        last = tag.end
+    pieces.append(_text_after(pieces, text[last:]))
+    return _tidy("".join(pieces))
+
+
+def _text_after(pieces: list[str], text: str) -> str:
+    text = _STRAY_BRACKET.sub("", text)
+    # "[sad](aside)" would read as a Markdown link label, not a tag.
+    if text.startswith("(") and pieces and pieces[-1].startswith("["):
+        return " " + text
+    return text
+
+
+class TaglessSpeechText:
+    """Prepares speech for a voice that performs no tags (audio.cpp): every tag is dropped.
+
+    As for a tag-capable voice, no bracket character remains, so no tag is spoken as words.
+    """
+
+    def prepare(self, text: str) -> str:
+        return _prepared(text, lambda _tag: None)
+
+
 class ProviderSpeechText:
     """Prepares one reply's speech for a tag-capable voice, a segment or chunk at a time.
 
@@ -273,22 +312,7 @@ class ProviderSpeechText:
         self._sounds = 0
 
     def prepare(self, text: str) -> str:
-        pieces: list[str] = []
-        last = 0
-        for tag in find_audio_tags(text):
-            pieces.append(self._text_after(pieces, text[last : tag.start]))
-            pieces.append(self._accepted(tag) or " ")
-            last = tag.end
-        pieces.append(self._text_after(pieces, text[last:]))
-        return _tidy("".join(pieces))
-
-    @staticmethod
-    def _text_after(pieces: list[str], text: str) -> str:
-        text = _STRAY_BRACKET.sub("", text)
-        # "[sad](aside)" would read as a Markdown link label, not a tag.
-        if text.startswith("(") and pieces and pieces[-1].startswith("["):
-            return " " + text
-        return text
+        return _prepared(text, self._accepted)
 
     def _accepted(self, tag: AudioTag) -> str | None:
         neutral = _neutral(tag.content)
@@ -319,6 +343,8 @@ __all__ = [
     "NeutralAudioTag",
     "ProviderSpeechText",
     "SpeechTagProvider",
+    "SpeechTextPreparer",
+    "TaglessSpeechText",
     "classify_audio_tag",
     "ends_inside_audio_tag",
     "find_audio_tags",

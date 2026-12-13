@@ -61,7 +61,9 @@ Detailed rules:
 - If Voice Mode stops or shortcut capture is paused while Press to talk is held,
   the main process emits a synthetic release event and clears the held state.
 - Press to talk events are observed only; they are not suppressed from other
-  applications.
+  applications. On a Linux Wayland session the desktop holds the key instead
+  ([Linux](#linux)), so whether other applications still receive it is the
+  desktop's choice; that is untested.
 - Quick Chat shows or hides a prewarmed transparent desktop chat window for the
   current anima. The main chat renderer remains the owner of dispatch, Voice
   Mode, TTS, and shortcut state; the Quick Chat window mirrors state and sends
@@ -89,9 +91,13 @@ Application settings -> Voice -> Desktop -> Shortcuts
 ```
 
 The shortcut recorder accepts keyboard shortcuts for every row. Press to talk
-also accepts mouse button input, including extra mouse buttons. Mouse shortcuts
+also accepts mouse button input, including extra mouse buttons; on a Linux
+Wayland session a mouse binding stays unavailable, and its note asks for a key.
+Mouse shortcuts
 are intentionally rejected for the one-shot rows because Electron
-`globalShortcut` only supports keyboard accelerators.
+`globalShortcut` only supports keyboard accelerators. On Linux the note under
+the Press to talk recorder also says what a Wayland desktop answered and shows
+the key it bound ([Linux](#linux)).
 
 On macOS, when Press to talk lacks Input Monitoring, its row explains why
 and offers **Allow**, which shows the operating system's prompt if it was never
@@ -226,10 +232,26 @@ type DesktopShortcutsStatus = {
   requiresPermission: boolean;
   reason: string | null;
   error: string | null;
+  pressToTalk: {
+    state: "inactive" | "listening" | "pending" | "unavailable";
+    reason:
+      | "unsupported_system"
+      | "wayland_no_portal"
+      | "wayland_mouse_binding"
+      | "wayland_not_bound"
+      | "wayland_needs_menu_entry"
+      | null;
+    trigger: string | null;
+  };
 };
 ```
 
-The renderer shows a toast when `error` is set. If the first-party addon fails
+The renderer shows a toast when `error` is set; `error` carries real failures
+only. `pressToTalk` describes global Press to talk on its own: `pending` while a
+Wayland desktop has not answered, `unavailable` with a reason code, and
+`trigger`, the desktop's own description of the key it bound. Being
+unavailable raises no toast; `PressToTalkStatusNote` words the state under the
+Press to talk recorder. If the first-party addon fails
 to load or start, one-shot shortcuts can still work because they remain
 registered through Electron `globalShortcut`. On macOS, `requiresPermission`
 is true until Animama has Input Monitoring permission. Opening the app never
@@ -270,16 +292,15 @@ runtime dependencies.
 
 ## Platform Notes
 
-The addon has focused macOS and Windows implementations:
+The addon has focused macOS, Windows and Linux implementations:
 
 - macOS uses a listen-only CoreGraphics session event tap on its own run loop.
   It matches physical key codes, exact modifiers, and mouse buttons without
   modifying or suppressing the event.
 - Windows uses `WH_KEYBOARD_LL` and `WH_MOUSE_LL` on a dedicated message-loop
   thread. It handles ordinary versus numpad Enter and mouse buttons 1 through 5.
-
-Linux retains Electron one-shot shortcuts, including the Wayland portal feature
-switch where available, but global hold-to-talk is unsupported.
+- Linux uses XInput 2 raw events on an X11 session and the desktop portal on a
+  Wayland session; see [Linux](#linux).
 
 Platform-specific caveats:
 
@@ -287,11 +308,71 @@ Platform-specific caveats:
   denied request leaves one-shot shortcuts operational and reports recovery in
   shortcut status and in the Press to talk row's note under App Settings >
   Shortcuts.
-- Linux global keyboard shortcuts may depend on the desktop environment,
-  Wayland portal support, and compositor policy.
-- Windows supports the five standard/X mouse buttons for Press to talk.
+- Windows and Linux X11 support the five standard/X mouse buttons for Press to
+  talk; Linux Wayland supports none.
 - Packaged builds must include the first-party addon compiled for the target OS
   and CPU architecture.
+
+### Linux
+
+The addon chooses its backend from the session: Wayland when
+`XDG_SESSION_TYPE` is `wayland`, or is not `x11` while `WAYLAND_DISPLAY` is set;
+X11 otherwise. Building it needs the X11, XInput and GLib development files.
+
+On X11, `hook_linux.cc` listens on its own thread and display connection to
+XInput 2.1 raw key or button events on the root window, which arrive whichever
+application has focus and cannot be suppressed. It needs no permission. It
+reports unsupported when no X display opens or XInput is older than 2.1, and
+refuses a mouse binding outside buttons 1 to 5. A lost X connection releases a
+held binding; one lost while the hook is inside an Xlib call ends the process
+through Xlib's process-wide IO error handler, which belongs to Electron, and the
+process guard then stops the services.
+
+On Wayland no app can listen to other applications' input, so
+`hook_linux_portal.cc` asks the desktop portal's
+`org.freedesktop.portal.GlobalShortcuts` to bind one shortcut,
+`press-to-talk`, and turns its `Activated` and `Deactivated` signals into down
+and up. It first tries to register the app ID `com.animama.desktop` with the
+portal's host Registry. The portal offers this only on some desktops: KDE Plasma 5.27
+and later, GNOME 48 and later, and Hyprland. It binds keys only, and the
+desktop decides the key. The recorded key is sent as the preferred trigger, the
+desktop may show its own dialog and bind something else, and Settings shows the
+trigger it reports. A desktop may keep its earlier choice when a new key is
+recorded; change it in the desktop's own shortcut settings. The description a
+desktop's dialog shows is English only. The one-shot shortcuts use Electron's
+`GlobalShortcutsPortal` feature, which main turns on for Linux, to reach the
+same portal; that is untested.
+
+The note under the Press to talk recorder covers each Wayland answer:
+
+| Reason | Meaning and action |
+| --- | --- |
+| `wayland_no_portal` | The desktop offers no Global Shortcuts portal; Press to talk is unavailable. |
+| `wayland_mouse_binding` | A mouse button was recorded; record a key. |
+| `wayland_not_bound` | The desktop bound nothing or withdrew the binding; recording the shortcut again asks once more. |
+| `wayland_needs_menu_entry` | The desktop would not take the app ID. A Wayland desktop knows an unsandboxed app by its installed desktop entry, so turn on **Show in application menu** (App Settings → General); changing that setting asks the desktop again at once. |
+
+Hyprland binds nothing by itself: add a `global` bind for the shortcut to its
+configuration, for example in `hyprland.conf`:
+
+```text
+bind = , F8, global, com.animama.desktop:press-to-talk
+```
+
+or, in a Lua configuration,
+`hl.bind("F8", hl.dsp.global("com.animama.desktop:press-to-talk"))`.
+
+Hyprland's portal reports no description of the key, so Settings says only that
+the desktop holds the key.
+
+Testing: the portal client is tested against a fake portal on a private session
+bus (`pnpm desktop:test:native-input`). A community tester confirmed Press to
+talk on Hyprland 0.57.2 with `xdg-desktop-portal-hyprland` and the Lua form
+above, on the first build of this client, and found that Hyprland's portal
+refused the app until its application-menu entry was installed. The later
+changes to the client, including the note that asks for the menu entry and
+the retry when it changes, are tested only against the fake portal and by
+source tests. KDE Plasma and GNOME are untested.
 
 ## Troubleshooting
 
@@ -311,8 +392,9 @@ If shortcuts do not fire:
 - Confirm TTS is currently playing for Skip TTS.
 - Check whether the settings modal is recording a shortcut.
 - Check the renderer toast for shortcut registration or hook errors.
-- Use **Open Logs** from the desktop recovery window, or inspect the macOS
-  runtime logs:
+- On Linux, read the note under the Press to talk recorder ([Linux](#linux)).
+- Use **Open Logs** from the desktop recovery window, or inspect
+  `runtime/logs` in the data folder, for example on macOS:
 
 ```text
 ~/Library/Application Support/Animama/runtime/logs
@@ -334,7 +416,8 @@ or another app. Rebind it in Application settings and try again.
 
 Run from `src/frontend` on macOS 15+ on Apple silicon with Xcode Command Line
 Tools installed (on Windows, see
-[the unsigned Windows package](platforms.md#unsigned-windows-package)):
+[the unsigned Windows package](platforms.md#unsigned-windows-package); on
+Linux x64, see [Linux AppImage](platforms.md#linux-appimage)):
 
 ```sh
 pnpm desktop:test -- tests/global-input-hook.test.ts
@@ -348,6 +431,8 @@ combinations against all 16 input combinations, with and without Caps Lock/Fn,
 plus wrong keys, repeat/release handling and disabled-tap recovery. Including the
 production source in the test translation unit makes its private matcher directly
 testable without exporting an extra native API or duplicating the algorithm.
+On macOS it then builds and runs the Linux hook's key table and matcher test,
+which is plain C++.
 
 The executable creates unposted CoreGraphics events only. It never starts an
 event tap, requests permission or observes real input, and its temporary build

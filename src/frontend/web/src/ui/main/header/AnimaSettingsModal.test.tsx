@@ -13,10 +13,12 @@ const mocks = vi.hoisted(() => ({
   available: true,
   settings: undefined as Record<string, string> | undefined,
   mutate: vi.fn(),
+  settingsAnimaId: "anima-1" as string | null,
 }));
 
 vi.mock("@/ui/settings/SettingsProvider", () => ({
   useSettings: () => ({
+    animaId: mocks.settingsAnimaId,
     userPreferences: {},
     animaPreferences: {},
     updateAnimaPreferences: vi.fn(),
@@ -27,6 +29,10 @@ vi.mock("@/ui/settings/SettingsProvider", () => ({
 // The Avatar choice row has its own tests.
 vi.mock("@/ui/animas/AnimaAvatarChoiceRow", () => ({
   AnimaAvatarChoiceRow: () => null,
+}));
+// The voice editor is the Loadout's own component, with its own tests.
+vi.mock("@/ui/animas/VoiceLoadoutSection", () => ({
+  AnimaVoicesEditor: () => <div data-voices-editor="" />,
 }));
 vi.mock("@/ui/animas/AvatarDiagnosticsDialog", () => ({
   AvatarDiagnosticsDialog: () => null,
@@ -99,14 +105,16 @@ vi.mock("@/ui/components/select", async () => {
 let root: Root | null = null;
 const container = () => document.body;
 
-function render() {
+function render({ showVoice = false }: { showVoice?: boolean } = {}) {
   const host = document.createElement("div");
   document.body.append(host);
   act(() => {
     root = createRoot(host);
-    root.render(<AnimaSettingsModal animaId="anima-1" />);
+    root.render(<AnimaSettingsModal animaId="anima-1" showVoice={showVoice} />);
   });
 }
+
+const voicesEditor = () => container().querySelector("[data-voices-editor]");
 
 const select = (label: string) =>
   container().querySelector(`[data-select="${label}"]`);
@@ -132,6 +140,7 @@ beforeEach(() => {
   mocks.available = true;
   mocks.settings = undefined;
   mocks.mutate.mockReset();
+  mocks.settingsAnimaId = "anima-1";
   useAvatarFileTraitsStore.setState({ materialsBySha256: {} });
 });
 
@@ -218,5 +227,30 @@ describe("Anima settings: Avatar settings", () => {
     render();
     expect(select("Wind and ambient forces")).toBeNull();
     expect(select("Materials")).toBeNull();
+  });
+});
+
+describe("Anima settings: Voices", () => {
+  it("shows the Anima's voice editor first when asked to", () => {
+    render({ showVoice: true });
+    expect(voicesEditor()).not.toBeNull();
+    expect(container().textContent).toContain("Voices");
+    // Voices leads, ahead of the Emotion section.
+    expect(
+      voicesEditor()!.compareDocumentPosition(select("Emotion updates")!) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("leaves the voice editor to the Loadout by default", () => {
+    render();
+    expect(voicesEditor()).toBeNull();
+  });
+
+  it("hides the voice editor when the settings belong to another Anima", () => {
+    // The editor saves to the settings scope's Anima, never this one.
+    mocks.settingsAnimaId = "anima-2";
+    render({ showVoice: true });
+    expect(voicesEditor()).toBeNull();
   });
 });

@@ -36,6 +36,7 @@ from animama.server.chatgpt_plan import (
     chatgpt_plan_unavailable_reason,
 )
 from animama.server.config import Settings
+from animama.server.routers import chatgpt_plan as router_module
 from animama.server.routers.chatgpt_plan import (
     get_chatgpt_plan_model_catalog,
     get_chatgpt_plan_model_refresh,
@@ -304,6 +305,66 @@ async def test_the_return_is_never_logged(installation: Installation, caplog: py
         if not (record.name == "httpx" and navigation in record.getMessage())
     )
     assert params["code"] not in logged and params["state"] not in logged
+
+
+@pytest.mark.parametrize(
+    ("returned", "failure", "level", "logged"),
+    [
+        (
+            lambda params: {"state": params["state"], "error": "unauthorized_client"},
+            "sign_in_refused",
+            logging.WARNING,
+            "sign_in_refused (OpenAI returned unauthorized_client)",
+        ),
+        (
+            # Free text, an address or a forged log line never reaches the log as written.
+            lambda params: {"state": params["state"], "error": "free text <b>x</b>\nforged"},
+            "sign_in_refused",
+            logging.WARNING,
+            "sign_in_refused (OpenAI returned unrecognised)",
+        ),
+        (
+            lambda params: {"state": params["state"], "error": "person@example.test"},
+            "sign_in_refused",
+            logging.WARNING,
+            "sign_in_refused (OpenAI returned unrecognised)",
+        ),
+        (
+            lambda params: {**params, "code": "spent"},
+            "sign_in_refused",
+            logging.WARNING,
+            "sign_in_refused (the code exchange answered invalid_grant)",
+        ),
+        (
+            lambda params: {"state": params["state"], "error": "access_denied"},
+            "access_denied",
+            logging.INFO,
+            "access_denied",
+        ),
+    ],
+    ids=["refused at OpenAI", "free-text error", "address as error", "code refused", "declined"],
+)
+async def test_a_return_that_does_not_complete_logs_why(
+    installation: Installation,
+    caplog: pytest.LogCaptureFixture,
+    returned: Callable[[dict[str, str]], dict[str, str]],
+    failure: str,
+    level: int,
+    logged: str,
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    params = installation.fake.authorize(await installation.begin())
+
+    page = await installation.return_from_openai(returned(params))
+
+    assert page.status_code == 400
+    status = await installation.client.get("/v1/chatgpt-plan", headers=installation.page_headers())
+    assert status.json()["failure"] == failure
+    # One line with the failure code and what refused it; never the code or state.
+    records = [record for record in caplog.records if record.name == router_module.__name__]
+    assert [(record.levelno, record.getMessage()) for record in records] == [
+        (level, f"ChatGPT plan sign-in did not complete: {logged}")
+    ]
 
 
 async def test_sign_out_and_preferences(installation: Installation) -> None:

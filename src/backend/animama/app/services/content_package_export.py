@@ -49,6 +49,7 @@ from animama.app.services.content_catalog_service import ContentCatalogService
 from animama.app.services.content_kind_registry import MAX_JSON_BYTES, handler_for_kind
 from animama.app.services.content_package_staging import PackageStageService
 from animama.app.services.content_portability import is_non_portable
+from animama.app.services.content_voice import LOCAL_ONLY_VOICE_ROLES
 from animama.app.services.local_content_mutations import _finish_owned_work, mutation_digest
 from animama.app.services.non_portable_packages import strip_optional_refs, strip_sound_events
 from animama.app.services.package_inspection import inspect_package
@@ -193,8 +194,10 @@ def _relative_file(entry: CatalogContentEntry, relative: str) -> str:
 
 
 def _shared_files(entry: CatalogContentEntry) -> tuple[CatalogContentFile, ...]:
-    """Share usable encoded voice material while retaining the recording locally."""
-    return tuple(file for file in entry.files if not (entry.kind is ContentKind.VOICE and file.role == "source_sample"))
+    """Share usable encoded voice material while retaining recordings and engine references locally."""
+    return tuple(
+        file for file in entry.files if not (entry.kind is ContentKind.VOICE and file.role in LOCAL_ONLY_VOICE_ROLES)
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -767,7 +770,9 @@ class ContentPackageExportService:
                 if isinstance(document, AppearanceDocumentV1):
                     projection["avatar_model"], projection["presentation"] = None, {}
                 if isinstance(document, VoiceDocumentV1):
-                    projection["files"] = [file for file in projection["files"] if file["role"] != "source_sample"]
+                    projection["files"] = [
+                        file for file in projection["files"] if file["role"] not in LOCAL_ONLY_VOICE_ROLES
+                    ]
                 removed = selected.stripped.get(entry.id, frozenset())
                 removed_refs = {
                     ref

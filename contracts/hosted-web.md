@@ -210,11 +210,11 @@ shows that a newer sign-in replaced the one it targeted.
 ## Capabilities and requests
 
 The sole wire schema is `app/contracts/runtime_capabilities.py`, exported offline
-in `local-http` version **27.0.0** with capability `schema_version: 2`. The generated
+in `local-http` version **28.0.0** with capability `schema_version: 2`. The generated
 TypeScript `RuntimeCapabilities` and validator are the same contract.
 `ProductRuntimeCapabilities` is a derived `Pick` for the existing extracted chat
-surface, not another wire schema. `runtime-contracts` is version 0.27.0 and
-`product-ui` is version 0.23.0. Consumers explicitly admit
+surface, not another wire schema. `runtime-contracts` is version 0.28.0 and
+`product-ui` is version 0.24.0. Consumers explicitly admit
 the new contract major before adoption.
 
 Permissions are separate from browser support and temporary errors:
@@ -232,6 +232,7 @@ Permissions are separate from browser support and temporary errors:
 | ChatGPT plan sign-in and its status                        | `chatgpt_plan`                                                            | False; hosted mounts no sign-in routes, and the local-only return is not served either.  |
 | The content assistant, its conversations and drafts        | `content_generation`                                                      | False; hosted mounts no generation routes and refuses a runtime that reports it.         |
 | Gemini voice                                               | `gemini_tts`                                                              | Absent or null; the hosted adapter refuses a runtime that reports it.                    |
+| audio.cpp voice from the owner's own server                | `audiocpp_tts`                                                            | Absent or null; the hosted adapter refuses a runtime that reports it.                    |
 
 Web search use follows the runtime fields `web_search.configured`, `backend` and
 `credential_state`, not `web_search.configuration`: a hosted operator who

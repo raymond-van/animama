@@ -564,6 +564,37 @@
     "savedAvatar": "現在保存されているアバター"
   },
   "voices": {
+    "audiocpp": {
+      "chooseModel": "モデルを選択",
+      "chooseVoice": "音声を選択",
+      "clone": "クローン: {{name}}",
+      "cloneHelp": "はっきりした話し声を 5〜15 秒使ってください。録音はこのコンピューターの外には出ません。",
+      "cloneMissing": "装備中の音声は audio.cpp のクローンではありません。クローンか別の音声を選んでください。",
+      "cloneName": "クローンの名前",
+      "cloneNeedsTranscript": "クローン: {{name}}（文字起こしが必要）",
+      "cloneSave": "クローンを保存",
+      "cloneSaved": "クローンを保存しました。音声として選んでください。",
+      "cloneSaveFailed": "クローンを保存できませんでした。",
+      "cloneSaving": "保存しています…",
+      "languageNotice": "{{model}} の対応言語に{{language}}は含まれていないため、うまく話せない場合があります。",
+      "model": "モデル",
+      "modelGone": "サーバーに {{model}} がなくなりました。別のモデルを選んでください。",
+      "modelVoice": "モデル本来の音声",
+      "newClone": "新しい audio.cpp クローン",
+      "noModels": "サーバーにはまだ読み上げモデルがありません。",
+      "saved": "audio.cpp の音声を保存しました。",
+      "saveFailed": "audio.cpp の音声を保存できませんでした。",
+      "sectionLabel": "audio.cpp の音声",
+      "transcriptOptional": "録音の内容（任意。モデルによっては、あるほうがうまくクローンできます）",
+      "transcriptRequired": "録音の内容（このモデルでは必須）",
+      "voice": "音声"
+    },
+    "cloneCodec": {
+      "confirm": "続行",
+      "description": "この Anima はクローン「{{name}}」を使っていますが、{{provider}} ではこのクローンで話せません。クローンはこの Anima から外れ、ライブラリには残ります。",
+      "failed": "音声を変更できませんでした。",
+      "title": "{{provider}} に切り替えますか？"
+    },
     "cloning": {
       "change": "サンプルを変更",
       "checking": "音声クローンを確認しています…",

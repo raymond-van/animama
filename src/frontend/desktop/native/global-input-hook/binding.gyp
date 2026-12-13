@@ -39,7 +39,20 @@
           }
         ],
         [
-          "OS!='mac' and OS!='win'",
+          "OS=='linux'",
+          {
+            "sources": ["src/hook_linux.cc", "src/hook_linux_portal.cc"],
+            "cflags_cc": [
+              "-std=c++20",
+              "-Wall",
+              "-Wextra",
+              "<!@(pkg-config --cflags gio-2.0)"
+            ],
+            "libraries": ["-lX11", "-lXi", "<!@(pkg-config --libs gio-2.0)"]
+          }
+        ],
+        [
+          "OS!='mac' and OS!='win' and OS!='linux'",
           { "sources": ["src/hook_unsupported.cc"] }
         ]
       ]

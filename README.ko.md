@@ -14,11 +14,14 @@
   <a href="README.zh-Hans.md">简体中文</a>
 </p>
 
-<p align="center">
-  <b>새 소식</b>
-  <br>
-  2026년 11월 18일 · Animama를 정식 출시하고 오픈소스로 공개했습니다
-</p>
+<div align="center">
+  <table>
+    <tr><th colspan="2">새 소식</th></tr>
+    <tr><td>12/08/26</td><td><a href="docs/backend/operations/local-models.md#run-an-audiocpp-server">audio.cpp</a> TTS 연동 추가</td></tr>
+    <tr><td>11/28/26</td><td><a href="https://github.com/raymond-van/animama/releases/tag/v0.1.7">Animama 0.1.7</a> 출시: ChatGPT 로그인, 이미지 입력, 제스처 생성 등</td></tr>
+    <tr><td>11/18/26</td><td>Animama를 정식 출시하고 오픈소스로 공개했습니다</td></tr>
+  </table>
+</div>
 
 # Animama
 

@@ -80,6 +80,39 @@ describe("durable Pocket voice preparation", () => {
     expect(await prepared.files[1].text()).toBe("encoded-neutral");
   });
 
+  it("also keeps a WAV reference the owner's audio.cpp server can clone from", async () => {
+    const prepared = await prepareVoiceClone(testApiClient, {
+      name: "Narrator",
+      file: new File(["recording"], "narrator.wav", { type: "audio/wav" }),
+      decode: async (_file, rate) => new Float32Array(rate).fill(0.25),
+    });
+    expect(prepared.descriptor.files).toEqual([
+      { path: "original.wav", role: "source_sample" },
+      { path: "voice.bin", role: "pocket_voice_catalog" },
+      { path: "reference.wav", role: "engine_reference" },
+    ]);
+    const reference = prepared.files[2]!;
+    expect(reference.name).toBe("reference.wav");
+    expect(reference.type).toBe("audio/wav");
+    // One second of 24 kHz mono 16-bit PCM after the 44-byte header.
+    expect(reference.size).toBe(44 + 24_000 * 2);
+  });
+
+  it("saves a clone without a reference when Web Audio cannot decode it", async () => {
+    const prepared = await prepareVoiceClone(testApiClient, {
+      name: "Narrator",
+      file: new File(["recording"], "narrator.ogg"),
+      decode: async () => {
+        throw new Error("EncodingError");
+      },
+    });
+    expect(prepared.descriptor.files.map((file) => file.role)).toEqual([
+      "source_sample",
+      "pocket_voice_catalog",
+    ]);
+    expect(prepared.files).toHaveLength(2);
+  });
+
   it.each(["sample.wav", "sample.mp3", "sample.ogg"])(
     "accepts %s source bytes",
     async (name) => {

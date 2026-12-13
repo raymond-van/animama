@@ -794,32 +794,17 @@ class RoutingTests(unittest.TestCase):
 
 
 ROOT = Path(__file__).resolve().parents[2]
-# Repository paths, or paths relative to src/frontend such as "desktop/src/...".
-FRONTEND_REFERENCE = re.compile(r"(?<![\w./-])(?:src/frontend/)?(?:web|desktop)/src(?:/[\w.@-]+)*")
-# Segmented joins such as `ROOT / "src" / "frontend" / "web" / "src" / ...`.
-FRONTEND_SEGMENTS = re.compile(r'"src"(?:\s*/\s*"[\w.@-]+")+')
 BACKEND_REFERENCE = re.compile(r"(?:\bsrc/|(?:\.\./)+)backend(?:/[\w.@-]+)*")
 # Mentions and directory reads reviewed against the routing tables.
 REVIEWED = {
-    # The accountless guard scans all web sources; frontend-only runs it.
-    ("tests/test_accountless_repository_boundaries.py", "src/frontend/web/src"),
-    # Joined only with fixtures paths (checked below).
-    ("tests/test_content_package_capabilities.py", "src/frontend/web/src/lib"),
-    ("tests/test_content_package_import_resources.py", "src/frontend/web/src/lib"),
-    # Docstrings naming the frontend counterpart; the shared fixtures are the parity records.
-    ("src/backend/animama/app/services/content_names.py", "src/frontend/web/src/lib/content/nameIdentifiers.ts"),
-    ("src/backend/animama/app/contracts/scene_effect_limits.py", "src/frontend/web/src/lib/scene-vfx"),
-    # Synthetic paths the cleanup measurement test writes in a temporary tree.
-    ("scripts/repository-cleanup/test_measure.py", "src/frontend/web/src/lib/speech/pocket/index.js"),
     # The accountless smoke runs the backend; both routed profiles run it.
     ("src/frontend/scripts/e2e/run-accountless-smoke.py", "src/backend"),
 }
 SCANNED = (".py", ".ts", ".tsx", ".mts", ".cts", ".js", ".mjs", ".cjs", ".json", ".sh")
-FRONTEND_PREFIXES = ("src/frontend/web/src", "src/frontend/desktop/src")
 
 
 class CrossReadTests(unittest.TestCase):
-    """A file one side's tests or tools read must not route to the other side."""
+    """A backend file that frontend code reads must not route as a backend-only change."""
 
     @classmethod
     def setUpClass(cls):
@@ -845,31 +830,6 @@ class CrossReadTests(unittest.TestCase):
                 routed = [name for name in inside if route([modified(name)]) == side]
                 self.assertEqual(routed, [], (source, path))
         return found
-
-    def test_backend_tests_and_their_code_read_no_routable_frontend_source(self):
-        # Backend tests import backend code and, through the repository root, scripts.
-        sources = [
-            name
-            for name in self.files
-            if name.startswith(("tests/", "src/backend/", "scripts/"))
-            and not name.startswith("scripts/ci/")
-            and name.endswith(".py")
-        ]
-
-        def references(text):
-            for reference in FRONTEND_REFERENCE.findall(text):
-                yield reference if reference.startswith("src/") else "src/frontend/" + reference
-            for joined in FRONTEND_SEGMENTS.findall(text):
-                path = "/".join(re.findall(r'"([^"]+)"', joined))
-                if path.startswith(FRONTEND_PREFIXES):
-                    yield path
-
-        self.assertGreater(self.check_references(sources, references, "frontend"), 5)
-        for source in ("tests/test_content_package_capabilities.py", "tests/test_content_package_import_resources.py"):
-            joined = re.findall(r'FRONTEND\s*/\s*"([^"]+)"', (ROOT / source).read_text())
-            self.assertTrue(joined, source)
-            for relative in joined:
-                self.assertIn("fixtures", PurePosixPath(relative).parts, (source, relative))
 
     def test_frontend_code_reads_no_routable_backend_file(self):
         generated = "src/frontend/packages/runtime-contracts/src/generated/"

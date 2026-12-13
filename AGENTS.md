@@ -26,7 +26,10 @@ chat history persisted in `chats` and `chat_messages`.
   source.
 - `src/frontend`: Vite React web app,
   Electron desktop shell, generated API client, and public
-  runtime assets.
+  runtime assets. The desktop app ships for macOS arm64 and Windows x64, and
+  Linux x64 builds an unsigned AppImage from source only
+  (`pnpm desktop:linux:build` in `src/frontend`; see
+  `docs/frontend/desktop/platforms.md`).
 - `docker-compose.yml`: local service graph for Postgres, the backend, the web
   development override and the optional `dev-tools` profile (pgAdmin and Dozzle).
 - `reset.sh`: preferred local stack reset/start script. Agents may run it to start

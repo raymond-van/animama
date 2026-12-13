@@ -9,6 +9,10 @@ import {
   type SpeechUtteranceEvent,
 } from "@/lib/speech/speech-pcm-tap";
 import type { PocketAnimaVoiceSelectionContext } from "@/lib/speech/pocket/anima-voice-selection";
+import {
+  usePocketServerVoicesStore,
+  type ResolvedPocketServerVoice,
+} from "@/lib/speech/pocket/pocket-server-voice";
 import { useTtsPlayback } from "./useTtsPlayback";
 
 type CoreHandler = (event: { detail?: unknown }) => void;
@@ -23,6 +27,7 @@ const fixture = vi.hoisted(() => {
   });
   return {
     pocketSupported: true,
+    audiocppSupported: true,
     ttsMuted: false,
     speech: {} as Record<string, unknown>,
     platform: { isDesktop: false },
@@ -156,17 +161,28 @@ vi.mock("@/lib/speech/tts-provider", async (importOriginal) => ({
   isPocketTtsSupported: () => fixture.pocketSupported,
   isElevenLabsTtsSupported: () => true,
   isGeminiTtsSupported: () => true,
+  isAudiocppTtsSupported: () => fixture.audiocppSupported,
+  shouldPreparePocketTts: (
+    settingsLoaded: boolean,
+    ttsEnabled: boolean | undefined,
+    ttsProvider: unknown,
+  ) =>
+    settingsLoaded &&
+    ttsEnabled === true &&
+    ttsProvider === "pocket_tts" &&
+    fixture.pocketSupported,
   resolvePreferredTtsProvider: ({
     savedProvider,
     offers,
   }: {
     savedProvider?: string | null;
-    offers?: { gemini?: boolean };
+    offers?: { gemini?: boolean; audiocpp?: boolean };
   }) => ({
-    // Like the real resolver, a saved Gemini needs the composition's offer (the
+    // Like the real resolver, a saved Gemini or audio.cpp needs its offer (the
     // real one then falls back to another provider).
     provider:
-      savedProvider === "gemini" && !offers?.gemini
+      (savedProvider === "gemini" && !offers?.gemini) ||
+      (savedProvider === "audiocpp" && !offers?.audiocpp)
         ? null
         : (savedProvider ?? null),
     hasExplicitPreference: Boolean(savedProvider),
@@ -191,9 +207,15 @@ let root: Root | null = null;
 function renderPlayback({
   modelId = "eleven_v4_turbo",
   mountedVoice = null,
+  audiocppTtsOffered = true,
+  pocketServerVoice = null,
+  pocketServerPending = false,
 }: {
   modelId?: string;
   mountedVoice?: PocketAnimaVoiceSelectionContext["mountedVoice"];
+  audiocppTtsOffered?: boolean;
+  pocketServerVoice?: ResolvedPocketServerVoice | null;
+  pocketServerPending?: boolean;
 } = {}) {
   fixture.speech = {
     tts_enabled: true,
@@ -213,6 +235,10 @@ function renderPlayback({
       onAudioDurationResolved,
       onSpeechText,
       geminiTtsOffered: true,
+      audiocppTtsOffered,
+      pocketServerOffered: pocketServerVoice !== null,
+      pocketServerVoice,
+      pocketServerPending,
       getPocketVoiceSelectionContext: () => ({
         animaId: ANIMA_ID,
         emotionLabel: "neutral",
@@ -351,7 +377,11 @@ describe("speaking a declined ElevenLabs reply with Pocket TTS", () => {
   it("speaks a reply declined after its text with the Anima's Pocket voice", () => {
     const assertActive = vi.fn();
     const { playback } = renderPlayback({
-      mountedVoice: { catalogUrl: "blob:anima-voice", assertActive },
+      mountedVoice: {
+        catalogUrl: "blob:anima-voice",
+        assertActive,
+        serverClone: null,
+      },
     });
     act(() => {
       playback().startRun("run-1");
@@ -662,7 +692,10 @@ describe("playing Gemini audio the server pushes", () => {
       playback().completeRun("run-1");
     });
 
-    expect(fixture.finalized.prepareRun).toHaveBeenCalledWith("run-1");
+    expect(fixture.finalized.prepareRun).toHaveBeenCalledWith(
+      "run-1",
+      "gemini",
+    );
     expect(fixture.realtime.startRun).not.toHaveBeenCalled();
     expect(fixture.realtime.appendText).not.toHaveBeenCalled();
     expect(fixture.realtime.completeRun).not.toHaveBeenCalled();
@@ -683,11 +716,16 @@ describe("playing Gemini audio the server pushes", () => {
     expect(fixture.finalized.acceptAudioChunk).toHaveBeenCalledWith(
       "run-1",
       audio,
+      "gemini",
     );
-    expect(fixture.finalized.finishPushedStream).toHaveBeenCalledWith("run-1");
+    expect(fixture.finalized.finishPushedStream).toHaveBeenCalledWith(
+      "run-1",
+      "gemini",
+    );
     expect(fixture.finalized.failPushedStream).toHaveBeenCalledWith(
       "run-1",
       "voice error",
+      "gemini",
     );
   });
 
@@ -750,6 +788,428 @@ describe("playing Gemini audio the server pushes", () => {
     });
     expect(fixture.finalized.prepareRun).not.toHaveBeenCalled();
     expect(fixture.finalized.acceptAudioChunk).not.toHaveBeenCalled();
+  });
+});
+
+describe("playing audio.cpp audio the server pushes", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    fixture.pocketSupported = true;
+    fixture.audiocppSupported = true;
+    fixture.ttsMuted = false;
+    fixture.speech = { tts_provider: "audiocpp" };
+    fixture.realtimeOptions = null;
+    fixture.finalizedOptions = null;
+    fixture.coreHandlers.clear();
+  });
+  afterEach(() => {
+    act(() => root?.unmount());
+    root = null;
+  });
+
+  it("waits for the server's audio, with the reply's audio tags left out of its text", () => {
+    const { playback, onSpeechText } = renderPlayback({ modelId: "qwen3" });
+    act(() => {
+      playback().startRun("run-1");
+      playback().appendToken("run-1", "[laughs] Hello there. [sighs] Fine.");
+      playback().completeRun("run-1");
+    });
+
+    expect(fixture.finalized.prepareRun).toHaveBeenCalledWith(
+      "run-1",
+      "audiocpp",
+    );
+    expect(fixture.realtime.startRun).not.toHaveBeenCalled();
+    expect(fixture.pocket.generateAndWait).not.toHaveBeenCalled();
+    const texts = onSpeechText.mock.calls.map(([event]) => event);
+    expect(texts.at(-1)).toMatchObject({
+      runId: "run-1",
+      provider: "audiocpp",
+      final: true,
+    });
+    for (const event of texts) expect(event.text).not.toMatch(/\[|\]/);
+    expect(texts.at(-1)?.text).toContain("Hello there.");
+  });
+
+  it("reports its audio as audio.cpp, so lip-sync follows it", () => {
+    const { playback, onAudioStarted, onAudioEnded } = renderPlayback({
+      modelId: "qwen3",
+    });
+    act(() => {
+      playback().startRun("run-1");
+      fixture.finalizedOptions?.onAudioStarted?.({
+        runId: "run-1",
+        audioContext: {} as AudioContext,
+        audioStartSec: 0.5,
+      });
+      fixture.finalizedOptions?.onAudioEnded?.({
+        runId: "run-1",
+        reason: "natural",
+      });
+    });
+
+    expect(onAudioStarted).toHaveBeenCalledWith(
+      expect.objectContaining({ runId: "run-1", provider: "audiocpp" }),
+    );
+    expect(onAudioEnded).toHaveBeenCalledWith(
+      expect.objectContaining({ runId: "run-1", provider: "audiocpp" }),
+    );
+  });
+
+  it("hands the server's audio, end and failure to the runtime as audio.cpp", () => {
+    const { playback } = renderPlayback({ modelId: "qwen3" });
+    const audio = {
+      run_id: "run-1",
+      output_format: "pcm_44100",
+      audio_base64: "AAA=",
+    };
+    act(() => {
+      playback().startRun("run-1");
+      playback().acceptFinalizedAudio("run-1", audio);
+      playback().completeFinalizedAudio("run-1");
+      playback().markFinalizedAudioFailed("run-1", { code: "audiocpp_busy" });
+    });
+    expect(fixture.finalized.acceptAudioChunk).toHaveBeenCalledWith(
+      "run-1",
+      audio,
+      "audiocpp",
+    );
+    expect(fixture.finalized.finishPushedStream).toHaveBeenCalledWith(
+      "run-1",
+      "audiocpp",
+    );
+    expect(fixture.finalized.failPushedStream).toHaveBeenCalledWith(
+      "run-1",
+      { code: "audiocpp_busy" },
+      "audiocpp",
+    );
+  });
+
+  it("does not prepare audio.cpp playback where the composition offers none", () => {
+    const { playback } = renderPlayback({
+      modelId: "qwen3",
+      audiocppTtsOffered: false,
+    });
+    act(() => {
+      playback().startRun("run-1");
+    });
+    expect(fixture.finalized.prepareRun).not.toHaveBeenCalled();
+  });
+
+  it("says once per reply that the browser cannot play it without Web Audio", () => {
+    fixture.audiocppSupported = false;
+    const { playback } = renderPlayback({ modelId: "qwen3" });
+    act(() => {
+      playback().startRun("run-1");
+      playback().appendToken("run-1", "Hello there.");
+      playback().completeRun("run-1");
+    });
+    expect(fixture.finalized.prepareRun).not.toHaveBeenCalled();
+    expect(fixture.toast.error).toHaveBeenCalledOnce();
+    expect(fixture.toast.error).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        description: expect.stringContaining("Web Audio API"),
+      }),
+    );
+  });
+});
+
+describe("Pocket TTS through the owner's audio.cpp server", () => {
+  const EVE: ResolvedPocketServerVoice = {
+    voice: { kind: "builtin", id: "eve" },
+    key: "builtin:eve",
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    fixture.pocketSupported = true;
+    fixture.ttsMuted = false;
+    fixture.speech = { tts_provider: "pocket_tts" };
+    fixture.realtimeOptions = null;
+    fixture.finalizedOptions = null;
+    fixture.coreHandlers.clear();
+    usePocketServerVoicesStore.setState({ missing: new Set() });
+  });
+  afterEach(() => {
+    act(() => root?.unmount());
+    root = null;
+  });
+
+  /** A reply of three sentences, one speech part each. */
+  function speakThreeParts(playback: () => Playback) {
+    act(() => {
+      playback().startRun("run-1");
+      playback().appendToken("run-1", "One.", { partIndex: 0 });
+      playback().appendToken("run-1", " I have 2 cats.", { partIndex: 1 });
+      playback().appendToken("run-1", " Three.", { partIndex: 2 });
+      playback().completeRun("run-1");
+    });
+  }
+
+  /** The finalized runtime has played the audio that arrived. */
+  function drainServerAudio(reason: "natural" | "error" = "natural") {
+    act(() =>
+      fixture.finalizedOptions?.onAudioEnded?.({ runId: "run-1", reason }),
+    );
+  }
+
+  it("plays the server's audio, with the text spelled out as Pocket speaks it", () => {
+    const { playback, onSpeechText, onAudioStarted, onAudioEnded } =
+      renderPlayback({ pocketServerVoice: EVE });
+    speakThreeParts(playback);
+    const audio = {
+      run_id: "run-1",
+      output_format: "pcm_24000",
+      audio_base64: "AAA=",
+    };
+    act(() => {
+      playback().acceptFinalizedAudio("run-1", audio);
+      fixture.finalizedOptions?.onAudioStarted?.({
+        runId: "run-1",
+        audioContext: {} as AudioContext,
+        audioStartSec: 0.5,
+      });
+      playback().completeFinalizedAudio("run-1");
+    });
+    drainServerAudio();
+
+    // The server's Pocket audio plays as audio.cpp audio; the browser engine is untouched.
+    expect(fixture.finalized.prepareRun).toHaveBeenCalledWith(
+      "run-1",
+      "audiocpp",
+    );
+    expect(fixture.finalized.acceptAudioChunk).toHaveBeenCalledWith(
+      "run-1",
+      audio,
+      "audiocpp",
+    );
+    expect(fixture.finalized.finishPushedStream).toHaveBeenCalledWith(
+      "run-1",
+      "audiocpp",
+    );
+    expect(fixture.pocket.generateAndWait).not.toHaveBeenCalled();
+    expect(fixture.pocket.warmup).not.toHaveBeenCalled();
+    expect(onSpeechText.mock.calls.at(-1)?.[0]).toEqual({
+      runId: "run-1",
+      provider: "pocket_tts",
+      text: "One. I have two cats. Three.",
+      final: true,
+    });
+    expect(onAudioStarted).toHaveBeenCalledWith(
+      expect.objectContaining({ runId: "run-1", provider: "pocket_tts" }),
+    );
+    expect(onAudioEnded).toHaveBeenCalledExactlyOnceWith({
+      runId: "run-1",
+      provider: "pocket_tts",
+      reason: "natural",
+    });
+  });
+
+  it("speaks the whole reply in the browser when the server fails before any audio", () => {
+    const { playback, onAudioEnded } = renderPlayback({
+      pocketServerVoice: EVE,
+    });
+    speakThreeParts(playback);
+
+    let switched = false;
+    act(() => {
+      switched = playback().fallBackFromPocketServer("run-1", {
+        code: "audiocpp_server_unreachable",
+      });
+    });
+    expect(switched).toBe(true);
+    expect(fixture.pocket.warmup).toHaveBeenCalled();
+    expect(fixture.finalized.failPushedStream).not.toHaveBeenCalled();
+    // The browser waits for the audio that arrived to finish, and the end is not the reply's.
+    expect(fixture.pocket.generateAndWait).not.toHaveBeenCalled();
+    drainServerAudio("error");
+    expect(onAudioEnded).not.toHaveBeenCalled();
+
+    expect(fixture.pocket.generateAndWait).toHaveBeenCalledExactlyOnceWith(
+      "One. I have 2 cats. Three.",
+      expect.objectContaining({ voice: DEFAULT_POCKET_VOICE, endStream: true }),
+    );
+    // Later frames for the run no longer reach the finalized runtime.
+    act(() => {
+      playback().acceptFinalizedAudio("run-1", {
+        run_id: "run-1",
+        output_format: "pcm_24000",
+        audio_base64: "AAA=",
+      });
+      playback().markFinalizedAudioFailed("run-1", { code: "late" });
+    });
+    expect(fixture.finalized.acceptAudioChunk).not.toHaveBeenCalled();
+    expect(fixture.finalized.failPushedStream).not.toHaveBeenCalled();
+    emitPocketEvent("playback_started", { generationId: "g-1" });
+    emitPocketEvent("playback_ended", { generationId: "g-1" });
+    expect(onAudioEnded).toHaveBeenCalledExactlyOnceWith({
+      runId: "run-1",
+      provider: "pocket_tts",
+      reason: "natural",
+    });
+  });
+
+  it("speaks only the parts whose audio did not arrive", () => {
+    const { playback, onAudioStarted } = renderPlayback({
+      pocketServerVoice: EVE,
+    });
+    speakThreeParts(playback);
+    act(() =>
+      fixture.finalizedOptions?.onAudioStarted?.({
+        runId: "run-1",
+        audioContext: {} as AudioContext,
+        audioStartSec: 0.5,
+      }),
+    );
+
+    act(() => {
+      playback().fallBackFromPocketServer("run-1", {
+        code: "audiocpp_stream_failed",
+        part_index: 2,
+      });
+    });
+    drainServerAudio();
+
+    expect(fixture.pocket.generateAndWait).toHaveBeenCalledExactlyOnceWith(
+      "Three.",
+      expect.objectContaining({ endStream: true }),
+    );
+    // The reply started once, with the server's audio.
+    emitPocketEvent("playback_started", { generationId: "g-1" });
+    expect(onAudioStarted).toHaveBeenCalledOnce();
+  });
+
+  it("waits for the rest of a reply that fails before its text is complete", () => {
+    const { playback } = renderPlayback({ pocketServerVoice: EVE });
+    act(() => {
+      playback().startRun("run-1");
+      playback().appendToken("run-1", "One.", { partIndex: 0 });
+      playback().fallBackFromPocketServer("run-1", {
+        code: "audiocpp_stream_failed",
+        part_index: 0,
+      });
+    });
+    drainServerAudio();
+    expect(fixture.pocket.generateAndWait).not.toHaveBeenCalled();
+
+    act(() => {
+      playback().appendToken("run-1", " Two.", { partIndex: 1 });
+      playback().completeRun("run-1");
+    });
+
+    expect(fixture.pocket.generateAndWait).toHaveBeenCalledExactlyOnceWith(
+      "One. Two.",
+      expect.objectContaining({ endStream: true }),
+    );
+  });
+
+  it("ends a reply whose failure left nothing more to say", () => {
+    const { playback, onAudioEnded } = renderPlayback({
+      pocketServerVoice: EVE,
+    });
+    speakThreeParts(playback);
+    act(() =>
+      fixture.finalizedOptions?.onAudioStarted?.({
+        runId: "run-1",
+        audioContext: {} as AudioContext,
+        audioStartSec: 0.5,
+      }),
+    );
+    act(() => {
+      playback().fallBackFromPocketServer("run-1", {
+        code: "audiocpp_stream_failed",
+        part_index: 3,
+      });
+    });
+    drainServerAudio();
+
+    expect(fixture.pocket.generateAndWait).not.toHaveBeenCalled();
+    expect(onAudioEnded).toHaveBeenCalledExactlyOnceWith({
+      runId: "run-1",
+      provider: "pocket_tts",
+      reason: "natural",
+    });
+  });
+
+  it("remembers a voice the server lacks, and only that failure", () => {
+    const { playback } = renderPlayback({ pocketServerVoice: EVE });
+    speakThreeParts(playback);
+    act(() => {
+      playback().fallBackFromPocketServer("run-1", {
+        code: "audiocpp_stream_failed",
+      });
+    });
+    expect(usePocketServerVoicesStore.getState().missing.size).toBe(0);
+
+    act(() => {
+      playback().startRun("run-2");
+      playback().fallBackFromPocketServer("run-2", {
+        code: "pocket_voice_not_on_server",
+      });
+    });
+    expect([...usePocketServerVoicesStore.getState().missing]).toEqual([
+      "builtin:eve",
+    ]);
+  });
+
+  it("does not fall back where the browser cannot run Pocket, or for another run", () => {
+    fixture.pocketSupported = false;
+    const { playback } = renderPlayback({ pocketServerVoice: EVE });
+    speakThreeParts(playback);
+
+    expect(
+      playback().fallBackFromPocketServer("run-1", { code: "audiocpp_busy" }),
+    ).toBe(false);
+    expect(
+      playback().fallBackFromPocketServer("run-9", { code: "audiocpp_busy" }),
+    ).toBe(false);
+    // The failure then ends the server's speech as for any pushed voice.
+    act(() =>
+      playback().markFinalizedAudioFailed("run-1", { code: "audiocpp_busy" }),
+    );
+    expect(fixture.finalized.failPushedStream).toHaveBeenCalledWith(
+      "run-1",
+      { code: "audiocpp_busy" },
+      "audiocpp",
+    );
+  });
+
+  it("follows the request's server choice over a later one", () => {
+    const { playback } = renderPlayback({ pocketServerVoice: EVE });
+    // The request asked for browser Pocket before the server became ready.
+    act(() => playback().startRun("run-1", { pocketServerVoice: null }));
+    expect(fixture.finalized.prepareRun).not.toHaveBeenCalled();
+    act(() => root?.unmount());
+
+    const later = renderPlayback();
+    act(() => later.playback().startRun("run-2", { pocketServerVoice: EVE }));
+    expect(fixture.finalized.prepareRun).toHaveBeenCalledWith(
+      "run-2",
+      "audiocpp",
+    );
+  });
+
+  it("waits to warm up the browser engine until the server's choice is known", () => {
+    renderPlayback({ pocketServerPending: true });
+    expect(fixture.pocket.warmup).not.toHaveBeenCalled();
+    expect(fixture.pocket.preloadAnimaVoices).not.toHaveBeenCalled();
+  });
+
+  it("speaks in the browser, warmed up as before, without a server voice", () => {
+    const { playback } = renderPlayback();
+    act(() => {
+      playback().startRun("run-1");
+      playback().appendToken("run-1", "Hello there.");
+      playback().completeRun("run-1");
+    });
+
+    expect(fixture.pocket.warmup).toHaveBeenCalled();
+    expect(fixture.finalized.prepareRun).not.toHaveBeenCalled();
+    expect(fixture.pocket.generateAndWait).toHaveBeenCalledOnce();
+    expect(
+      playback().fallBackFromPocketServer("run-1", { code: "audiocpp_busy" }),
+    ).toBe(false);
   });
 });
 

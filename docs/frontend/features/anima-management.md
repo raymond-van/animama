@@ -60,8 +60,8 @@ Profile and Background images, framing and Avatar portrait fallback.
 
 ## Avatar settings
 
-Anima settings (the Settings tab, and Settings in the chat profile modal) end
-with an **Avatar** section. It starts with an **Avatar** row naming the Anima's
+Anima settings (the Settings tab, and Settings in the chat profile modal) have
+an **Avatar** section. It starts with an **Avatar** row naming the Anima's
 current Avatar. **Change Avatar** opens a picker (`AnimaAvatarPicker`) listing
 every Included and Local Avatar with its portrait. It can also upload a VRM,
 which passes Create Anima's browser checks and is saved as a new Local Avatar.
@@ -211,8 +211,10 @@ Scene Effects and Sound Effects are compiler-managed dependencies, so those
 ingredients never appear as separate loadout checkboxes.
 
 The Behavior tab shows the Anima's Loadout: Voices, Gestures, Reactions and Idle.
-Voices configures PocketTTS and ElevenLabs for this Anima, regardless of the
-active application provider. The Avatar is chosen in
+Voices sets this Anima's TTS Provider, or leaves it following App Settings, and
+the voice for that provider (PocketTTS, ElevenLabs, Gemini or audio.cpp).
+Settings in the chat profile modal shows the same editor first; the Settings
+tab here leaves it to the Behavior tab. The Avatar is chosen in
 [Avatar settings](#avatar-settings) and Appearance in its own editor.
 Imported encoded-only voice clones remain selectable for speech; their original
 recording preview is unavailable because the recording is not shared.

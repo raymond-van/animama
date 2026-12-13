@@ -1,7 +1,8 @@
 # Desktop Platform Builds
 
-The embedded runtime targets macOS 15+ on Apple silicon. It includes the local
-service lifecycle, optional pack controls, signing tools and guarded updates.
+The embedded runtime targets macOS 15+ on Apple silicon, Windows x64 and, built
+from source only, Linux x64. It includes the local service lifecycle, optional
+pack controls, signing tools and guarded updates on macOS and Windows.
 A fresh build, complete starter inputs, minimum-OS testing and signed/native
 acceptance are required before release. See [Runtime staging](runtime-staging.md),
 [Desktop overview](overview.md) and [Releases](releases.md) before building.
@@ -39,7 +40,8 @@ the self-contained runtime. It exposes no embedded provider-key or pack controls
 External-stack development remains available on macOS, Windows, and Linux.
 Linux's explicit `ANIMAMA_DESKTOP_DISABLE_CHROMIUM_SANDBOX=1` diagnostic switch
 is accepted only in unpackaged development. Never disable the sandbox in a
-packaged build.
+packaged build; a packaged Linux app refuses to start without it
+([packaged hardening](#packaged-hardening)).
 
 ## Embedded macOS Build
 
@@ -200,6 +202,104 @@ loads the addon from the packaged `app.asar.unpacked` and requires an injected
 F24 key press to arrive as one down and one up. Press-to-talk with a real key
 and mouse button remains a manual check.
 
+### Linux AppImage
+
+Linux x64 is built from source, for the machine that builds it or one with a
+newer C library; there is no download, signing or update feed. Tested on Arch
+Linux in a virtual machine, with i3 on X11 and GNOME Keyring: the build, the
+secret store and its absence, the sandbox refusal, process ownership and data
+upgrades, and the X11 Press to talk hook with injected input outside the app.
+In its window, the app was only started and quit: chat, speech, the Avatar,
+fullscreen, PiP and Quick Chat (and how i3 places them), click-through,
+global shortcuts, Press to talk inside the app, Launch at login and the
+application-menu entry were not exercised. The build steps below were also
+followed in virtual machines of Ubuntu 24.04 with GNOME on Wayland, where the
+app started sandboxed under the AppArmor profile in
+[The sandbox on Linux](troubleshooting.md#the-sandbox-on-linux) and protected
+its keys with GNOME Keyring, and of Fedora 45, where it started on a bare X
+server without a secret store; nothing else was exercised on either. A community tester has run an earlier build on
+CachyOS with Hyprland. Other distributions and Wayland sessions are best effort;
+[Linux sessions](installation.md#linux-sessions) says what each session is
+expected to do.
+
+Prerequisites on Arch Linux:
+
+```sh
+sudo pacman -S --needed base-devel git git-lfs nodejs-lts-krypton pnpm uv python glib2 libx11 libxi fuse3 nss
+git lfs install
+```
+
+On Ubuntu or Debian, which package neither Node 24 nor uv, take Node from nvm
+(pnpm comes with it through Corepack) and uv from its installer. These steps
+were run on Ubuntu 24.04; Debian follows the same steps but has not been run.
+
+```sh
+sudo apt install build-essential curl git git-lfs pkg-config python3 libx11-dev libxi-dev libglib2.0-dev fuse3 libnss3
+curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
+# Open a new shell so that nvm is on the PATH, then:
+nvm install 24
+corepack enable
+curl -LsSf https://astral.sh/uv/install.sh | sh
+git lfs install
+```
+
+On Ubuntu 23.10 and later, also add the AppArmor profile in
+[The sandbox on Linux](troubleshooting.md#the-sandbox-on-linux) before the first
+start.
+
+On Fedora, whose default `nodejs` is an older major version:
+
+```sh
+sudo dnf install gcc gcc-c++ make git git-lfs nodejs24 pnpm uv python3 pkgconf-pkg-config glib2-devel libX11-devel libXi-devel fuse3 nss bzip2
+git lfs install
+```
+
+Electron also needs the usual desktop libraries, such as GTK 3 and ALSA, which
+a desktop installation already has. `git lfs install` is needed once per
+account where the `git-lfs` package does not run it, as on Arch and Fedora. A
+system pnpm newer than the one `package.json` names in `packageManager`
+switches to that version by itself. The stage downloads its own pinned Python
+through uv, even where the distribution's uv turns downloads off, as Fedora's
+does. `fuse2` is needed only if the legacy AppImage launcher is ever selected.
+
+The build needs 16 GB of memory, or a larger Node heap
+([Build machine](runtime-staging.md#build-machine)). After `git lfs pull` and
+`python3 scripts/models/browser_speech.py acquire` at the repository root, run
+from `src/frontend` in a shell whose umask is 022:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm desktop:runtime:stage -- --platform linux --arch x64
+pnpm desktop:runtime:audit -- --platform linux --arch x64
+pnpm desktop:linux
+```
+
+`pnpm desktop:linux:build` runs the stage, the audit and `desktop:linux` in
+order, stopping at any failure. Staging refuses Linux on arm64 and any
+cross-build; see [Native Linux build](runtime-staging.md#native-linux-build).
+`desktop:linux` packages only a current staged and audited runtime. It writes
+`desktop/release/Animama-<version>-x86_64.AppImage` and
+`desktop/release/development-package-report.json`, checks the packaged runtime
+against the audited inventory, file modes included (hence the umask), and
+refuses an AppImage whose own desktop entry turns the sandbox off.
+electron-builder warns on every Linux package that `desktopName` is unset; that
+is expected: the window class is the package name, which both desktop entries
+name.
+
+The AppImage uses electron-builder's static launcher (toolset 1.0.3): it mounts
+itself through FUSE with the `fusermount` helper and needs no FUSE 2 library.
+Run the file directly; nothing installs it. The data lives in
+`$XDG_DATA_HOME/Animama`, or `~/.local/share/Animama` when that variable is
+unset or not an absolute path, so replacing, moving or deleting the AppImage
+keeps it. To update, pull the source, build again and replace the file; the
+next launch upgrades the data in place. About says the same, and the app never
+asks for an update feed.
+
+On Linux x64, `pnpm desktop:test:native-input` compiles and runs the Press to
+talk key table and matcher test and the desktop-portal client against a fake
+portal on a private session bus. That test needs `dbus-daemon` and the GLib
+development files, and fails naming whichever is missing.
+
 ### Supervised development
 
 For supervised development without repackaging, use a complete stage with an
@@ -253,12 +353,10 @@ The output is deterministic, so an unchanged source reproduces identical files.
 | ---------------------------------- | ----------------------------------------------------------------------------------------------- |
 | macOS 15+, arm64                   | Development packaging implemented; fresh-source native, minimum-OS and signed acceptance remain |
 | Windows 10 22H2 and Windows 11, x64 | Development package, installer and signed release tooling implemented; 0.1.6 stable requires Windows 11; 0.1.7 stable, published after acceptance on a clean Windows 10 22H2 system and a signed upgrade from 0.1.6 on Windows 11, also installs on Windows 10 |
-| Linux                              | External-stack development only; packaging deferred beyond the current supported release        |
-| Intel/universal macOS, Windows ARM | Not supported                                                                                   |
+| Linux x64                          | Development AppImage built from source; tested on Arch Linux with i3 on X11 in a virtual machine; no download, signing or update feed |
+| Intel/universal macOS, Windows ARM, Linux arm64 | Not supported                                                                      |
 
-The Linux builder target remains in configuration, but the prebuild gate
-rejects it because Linux has no embedded runtime.
-Do not advertise their former shell artifacts as current self-contained builds.
+Never offer a shell-only package as a self-contained build.
 Core signing, notarization, update feeds, and clean-machine smoke are implemented
 as gated tooling for both macOS and Windows; an actual accepted release remains
 outstanding. Feature packs carry data only; see the
@@ -287,6 +385,19 @@ item. Unpackaged development keeps all three. A tool that needs Node beside a
 packaged app runs Electron's own staged binary
 (`.desktop-runtime/<target>/electron/`), never the packaged executable.
 
+A packaged Linux app started with Chromium's sandbox wholly or partly off
+(`--no-sandbox`, `--disable-gpu-sandbox`, `--disable-seccomp-filter-sandbox`,
+`--single-process`, `--in-process-gpu` or `ELECTRON_DISABLE_SANDBOX`) shows a
+message in the shell locale and exits with status 1 when Electron is ready,
+before any service starts or window opens
+(`src/main-process/security/sandbox-guard.ts`). By then Electron has created
+its profile folders and `runtime/logs/main.log`, which records
+`chromium_sandbox_disabled_refused`; nothing else is written. The AppImage
+launcher adds `--no-sandbox` by itself where `unshare -Ur true` fails; see
+[Troubleshooting](troubleshooting.md#the-sandbox-on-linux). macOS and Windows
+are unchanged, and unpackaged development keeps
+`ANIMAMA_DESKTOP_DISABLE_CHROMIUM_SANDBOX=1`.
+
 ## Validation
 
 Run from `src/frontend`:
@@ -306,14 +417,21 @@ startup stage, requires that no process from the staged runtime survives within
 the same origin and serve the app. It then quits normally twice, closing the
 windows as a user would, and requires every service to stop on Ctrl+Break
 without the guard's 15 second job termination. It uses a disposable data
-folder.
+folder. On Linux the same command finds runtime processes through `/proc`,
+needs a desktop session, and quits with `SIGTERM`, requiring every service to
+stop within the guard's 15 second grace period. It cannot pass the consent page,
+so run it where a secret store protects the vault.
 
 `pnpm desktop:test:vault` checks the credential vault against the host's real
-protected storage (DPAPI on Windows, Keychain on macOS) inside Electron, using a
-disposable profile folder that it removes afterwards. It also writes a vault
-with the synchronous `safeStorage.encryptString`, as Electron 44 and earlier
-builds did, and opens it with the asynchronous API the vault now uses. On
-macOS, Electron still adds an "Electron Safe Storage" Keychain item.
+protected storage (DPAPI on Windows, Keychain on macOS, the selected secret
+store on Linux) inside Electron, using a disposable profile folder that it
+removes afterwards. It also writes a vault with the synchronous
+`safeStorage.encryptString`, as Electron 44 and earlier builds did, and opens it
+with the asynchronous API the vault now uses; Linux, which has no earlier
+release, skips that part. On macOS, Electron still adds an "Electron Safe
+Storage" Keychain item. On Linux it reports the store Electron selected and
+whether the vault is protected; set `ANIMAMA_VAULT_HARNESS_EXPECT=system` or
+`unprotected` to fail on the other outcome.
 
 Verify the actual packaged app with development servers stopped:
 

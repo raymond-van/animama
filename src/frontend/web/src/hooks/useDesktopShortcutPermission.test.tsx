@@ -15,10 +15,19 @@ const status = (requiresPermission: boolean) => ({
   requiresPermission,
   reason: null,
   error: null,
+  pressToTalk: bridge.pressToTalk,
 });
 
 const bridge = vi.hoisted(() => ({
   requiresPermission: true,
+  pressToTalk: {
+    state: "listening",
+    reason: null,
+    trigger: null,
+  } as DesktopPressToTalkStatus,
+  statusListener: undefined as
+    | ((status: DesktopShortcutsStatus) => void)
+    | undefined,
   getStatus: vi.fn(),
   requestPermissions: vi.fn(),
   openPermissionSettings: vi.fn(() => Promise.resolve()),
@@ -34,7 +43,10 @@ const platform = vi.hoisted(() => ({
       getStatus: () => bridge.getStatus(),
       requestPermissions: () => bridge.requestPermissions(),
       openPermissionSettings: () => bridge.openPermissionSettings(),
-      onStatusChange: () => () => undefined,
+      onStatusChange: (listener: (status: DesktopShortcutsStatus) => void) => {
+        bridge.statusListener = listener;
+        return () => undefined;
+      },
     },
   },
 }));
@@ -60,6 +72,7 @@ describe("useDesktopShortcutPermission", () => {
   beforeEach(async () => {
     localStorage.clear();
     bridge.requiresPermission = true;
+    bridge.pressToTalk = { state: "listening", reason: null, trigger: null };
     bridge.getStatus.mockImplementation(() =>
       Promise.resolve(status(bridge.requiresPermission)),
     );
@@ -102,6 +115,24 @@ describe("useDesktopShortcutPermission", () => {
     });
 
     expect(bridge.getStatus).not.toHaveBeenCalled();
+  });
+
+  it("reports why global Press to talk is unavailable, and follows changes", async () => {
+    bridge.pressToTalk = {
+      state: "unavailable",
+      reason: "wayland_no_portal",
+      trigger: null,
+    };
+    await act(async () => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    expect(result().pressToTalk).toEqual(bridge.pressToTalk);
+
+    // A Wayland desktop answers a binding in its own time.
+    bridge.pressToTalk = { state: "listening", reason: null, trigger: "F8" };
+    bridge.requiresPermission = false;
+    await act(async () => bridge.statusListener?.(status(false)));
+    expect(result().pressToTalk).toEqual(bridge.pressToTalk);
   });
 
   it("records Allow as the one request and opens Input Monitoring settings", async () => {

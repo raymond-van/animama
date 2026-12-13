@@ -127,6 +127,38 @@ describe("privileged runtime IPC", () => {
     );
   });
 
+  it("takes consent to unprotected storage from the recovery page, with no arguments", async () => {
+    await expect(
+      invoke("runtime:accept-unprotected-storage", recovery.event),
+    ).rejects.toThrow("embedded_runtime_unavailable");
+    operations.acceptUnprotectedStorage = vi.fn(async () => undefined);
+    await expect(
+      invoke("runtime:accept-unprotected-storage", recovery.event),
+    ).resolves.toBeUndefined();
+    expect(operations.acceptUnprotectedStorage).toHaveBeenCalledOnce();
+    await expect(
+      invoke("runtime:accept-unprotected-storage", recovery.event, true),
+    ).rejects.toThrow("ipc_arguments_invalid");
+    const impostor = caller(2, recovery.frame.url);
+    await expect(
+      invoke("runtime:accept-unprotected-storage", impostor.event),
+    ).rejects.toThrow("ipc_caller_rejected");
+  });
+
+  it("tells only the main window how saved keys are protected", async () => {
+    // Without the operation (external-stack development) keys are not stored here.
+    await expect(invoke("credentials:storage", main.event)).rejects.toThrow(
+      "embedded_runtime_unavailable",
+    );
+    operations.credentialStorage = () => ({ protection: "unprotected" });
+    await expect(invoke("credentials:storage", main.event)).resolves.toEqual({
+      protection: "unprotected",
+    });
+    await expect(invoke("credentials:storage", recovery.event)).rejects.toThrow(
+      "ipc_caller_rejected",
+    );
+  });
+
   it("validates input lengths, providers and arity before touching the vault", async () => {
     await expect(
       invoke("credentials:apply", main.event, [
@@ -156,7 +188,12 @@ describe("privileged runtime IPC", () => {
       [...handlers.keys()].filter((name) =>
         name.startsWith("animama:credentials:"),
       ),
-    ).toEqual(["animama:credentials:list", "animama:credentials:apply"]);
+    ).toEqual([
+      "animama:credentials:list",
+      // Status only: whether a secret store protects the vault.
+      "animama:credentials:storage",
+      "animama:credentials:apply",
+    ]);
   });
 
   it("applies a validated credential batch only for the registered main frame", async () => {
@@ -411,6 +448,37 @@ describe("privileged runtime IPC", () => {
     );
   });
 
+  it("changes the application-menu entry only from the main window and only with a boolean", async () => {
+    await expect(invoke("menu-entry:status", main.event)).resolves.toEqual({
+      available: false,
+    });
+    await expect(invoke("menu-entry:set", main.event, true)).rejects.toThrow(
+      "feature_unavailable",
+    );
+    const enabled = { available: true, enabled: true, stale: false } as const;
+    const setMenuEntry = vi.fn(() => enabled);
+    operations.menuEntry = () => ({ ...enabled, stale: true });
+    operations.setMenuEntry = setMenuEntry;
+    await expect(invoke("menu-entry:status", main.event)).resolves.toEqual({
+      ...enabled,
+      stale: true,
+    });
+    await expect(invoke("menu-entry:set", main.event, true)).resolves.toEqual(
+      enabled,
+    );
+    expect(setMenuEntry).toHaveBeenCalledWith(true);
+    for (const invalid of ["true", 1, null, "/tmp/other.AppImage"])
+      await expect(
+        invoke("menu-entry:set", main.event, invalid),
+      ).rejects.toThrow("ipc_arguments_invalid");
+    // The renderer never names a path: the entry is for the running file.
+    await expect(
+      invoke("menu-entry:set", main.event, true, "/tmp/other.AppImage"),
+    ).rejects.toThrow("ipc_arguments_invalid");
+    for (const operation of ["menu-entry:status", "menu-entry:set"])
+      await expect(invoke(operation, recovery.event, true)).rejects.toThrow();
+  });
+
   it("changes the login item only from the main window and only with a boolean", async () => {
     await expect(invoke("login-item:status", main.event)).resolves.toEqual({
       available: false,
@@ -442,6 +510,97 @@ describe("privileged runtime IPC", () => {
         "ipc_caller_rejected",
       );
     expect(setLoginItem).toHaveBeenCalledOnce();
+  });
+
+  it("runs the audio.cpp server only for the main window, with validated choices and no paths", async () => {
+    await expect(invoke("audiocpp-server:status", main.event)).resolves.toEqual(
+      { available: false },
+    );
+    await expect(invoke("audiocpp-server:stop", main.event)).rejects.toThrow(
+      "feature_unavailable",
+    );
+    const stopped = { available: false } as const;
+    const server = {
+      status: vi.fn(() => stopped),
+      chooseProgram: vi.fn(async () => stopped),
+      chooseModels: vi.fn(async () => ({ status: stopped, scan: null })),
+      scan: vi.fn(async () => null),
+      installVoices: vi.fn(async () => ({ pocketPackages: [] })),
+      start: vi.fn(async () => ({ outcome: "config_outdated" }) as const),
+      stop: vi.fn(async () => stopped),
+      setAutostart: vi.fn(() => stopped),
+    };
+    operations.audiocppServer = server;
+
+    await expect(
+      invoke("audiocpp-server:start", main.event, {
+        backend: "vulkan",
+        replace: true,
+      }),
+    ).resolves.toEqual({ outcome: "config_outdated" });
+    expect(server.start).toHaveBeenCalledWith({
+      backend: "vulkan",
+      replace: true,
+    });
+    await invoke("audiocpp-server:install-voices", main.event, {
+      replace: true,
+    });
+    expect(server.installVoices).toHaveBeenCalledWith({ replace: true });
+    await expect(
+      invoke("audiocpp-server:install-voices", main.event, {
+        replace: true,
+        folder: "/tmp/models",
+      }),
+    ).rejects.toThrow("ipc_arguments_invalid");
+    await invoke("audiocpp-server:set-autostart", main.event, false);
+    expect(server.setAutostart).toHaveBeenCalledWith(false);
+    for (const channel of [
+      "choose-program",
+      "choose-models",
+      "scan",
+      "stop",
+    ] as const)
+      await invoke(`audiocpp-server:${channel}`, main.event);
+
+    // The program and models come only from main's pickers.
+    for (const invalid of [
+      { backend: "metal", replace: false, program: "/tmp/audiocpp_server" },
+      { backend: "metal" },
+      "/tmp/models",
+    ])
+      await expect(
+        invoke("audiocpp-server:start", main.event, invalid),
+      ).rejects.toThrow("ipc_arguments_invalid");
+    await expect(
+      invoke("audiocpp-server:choose-program", main.event, "/tmp"),
+    ).rejects.toThrow("ipc_arguments_invalid");
+    await expect(
+      invoke("audiocpp-server:set-autostart", main.event, "yes"),
+    ).rejects.toThrow("ipc_arguments_invalid");
+    expect(server.start).toHaveBeenCalledOnce();
+
+    const companion = caller(4, "http://127.0.0.1:41234/desktop/pip/a");
+    for (const event of [recovery.event, companion.event])
+      await expect(
+        invoke("audiocpp-server:start", event, {
+          backend: "metal",
+          replace: false,
+        }),
+      ).rejects.toThrow("ipc_caller_rejected");
+    expect(server.start).toHaveBeenCalledOnce();
+  });
+
+  it("sends the audio.cpp server's status to the main window only", () => {
+    const status = { available: false } as const;
+    callers.broadcastAudiocppServer(status);
+    expect(main.contents.send).toHaveBeenCalledWith(
+      "animama:audiocpp-server:status-changed",
+      status,
+    );
+    expect(recovery.contents.send).not.toHaveBeenCalledWith(
+      "animama:audiocpp-server:status-changed",
+      status,
+    );
   });
 
   it("hands a menu command only to the main window's app, once", async () => {
@@ -504,6 +663,7 @@ async function loadRuntimePage(
   url: string,
   windowRole: string,
   html = createRuntimePage(shellStrings("en")),
+  actions: Record<string, () => Promise<void>> = {},
 ) {
   const elements = new Map<string, Record<string, unknown>>();
   const element = (selector: string) => {
@@ -537,6 +697,7 @@ async function loadRuntimePage(
       animamaDesktop: {
         windowRole,
         runtime: {
+          ...actions,
           status: async () => ({ state: "starting", stage: "backend" }),
           onStatus: (callback: (status: RuntimeStatus) => void) => {
             render = callback;
@@ -585,11 +746,14 @@ describe("independent runtime recovery page", () => {
       page.render({ state: "error", code });
       const message = String(page.element("#message").textContent);
       expect(message).toMatch(/local data is preserved/iu);
-      // Windows has no reset helper; the data folder is renamed by hand.
+      // Only macOS has a reset helper; elsewhere the data folder is renamed
+      // by hand.
       expect(message).toContain(
         process.platform === "win32"
           ? "rename %LOCALAPPDATA%\\Animama"
-          : "pnpm desktop:mac:reset",
+          : process.platform === "linux"
+            ? "rename the Animama data folder"
+            : "pnpm desktop:mac:reset",
       );
       expect(page.element("#code").textContent).toBe(code);
       expect(page.element("#retry").hidden).toBe(retryHidden);
@@ -621,6 +785,63 @@ describe("independent runtime recovery page", () => {
     expect(page.element("#detail").hidden).toBe(false);
     expect(page.element("#actions").hidden).toBe(false);
     expect(page.element("#retry").hidden).toBe(false);
+  });
+
+  it("asks for consent to unprotected storage with Continue and Quit only", async () => {
+    const accept = vi.fn(async () => undefined);
+    const page = await loadRuntimePage(
+      "data:text/html,recovery",
+      "recovery",
+      createRuntimePage(shellStrings("en"), "linux"),
+      { acceptUnprotectedStorage: accept },
+    );
+    page.render({
+      state: "error",
+      code: "unprotected_storage_consent_required",
+    });
+    expect(page.element("#title").textContent).toBe(
+      "Your keys will not be protected by the system",
+    );
+    const message = String(page.element("#message").textContent);
+    expect(message).toMatch(/any program running under this account/iu);
+    expect(message).toMatch(/GNOME Keyring|KeePassXC|KWallet/u);
+    // Everything the vault protects is named, the ChatGPT sign-in included.
+    for (const secret of [
+      "provider keys",
+      "ChatGPT sign-in",
+      "database password",
+    ])
+      expect(message).toContain(secret);
+    // A question, not a failure: no error code, no Retry, no Logs.
+    expect(page.element("#detail").hidden).toBe(true);
+    expect(page.element("#retry").hidden).toBe(true);
+    expect(page.element("#logs").hidden).toBe(true);
+    expect(page.element("#continue").hidden).toBe(false);
+    expect(page.element("#actions").hidden).toBe(false);
+    await (page.element("#continue").onclick as () => Promise<void>)();
+    expect(accept).toHaveBeenCalledOnce();
+    // Any other state puts the ordinary controls back.
+    page.render({ state: "error", code: "vault_unreadable" });
+    expect(page.element("#continue").hidden).toBe(true);
+    expect(page.element("#retry").hidden).toBe(false);
+    expect(page.element("#logs").hidden).toBe(false);
+    expect(page.element("#detail").hidden).toBe(false);
+  });
+
+  it("explains a missing or locked secret store on Linux and asks for a restart", async () => {
+    const page = await loadRuntimePage(
+      "data:text/html,recovery",
+      "recovery",
+      createRuntimePage(shellStrings("en"), "linux"),
+    );
+    page.render({ state: "error", code: "secure_storage_unavailable" });
+    const message = String(page.element("#message").textContent);
+    expect(message).toMatch(/secret store .* (locked|not running)/iu);
+    // Electron fixes where its key comes from when it starts, so only a new
+    // launch can find a store that was started or unlocked meanwhile.
+    expect(message).toMatch(/quit and reopen Animama/iu);
+    expect(page.element("#retry").hidden).toBe(true);
+    expect(page.element("#continue").hidden).toBe(true);
   });
 
   it("renders in the shell locale, including its lang and direction", async () => {

@@ -33,7 +33,7 @@ Prefer boring, local changes that fit existing patterns.
   desktop packaging may depend on them. Use `./reset.sh --profile dev-tools`
   from the repository root; disabling preserves data and requires no purge.
 - Desktop: `desktop/` using Electron, the embedded runtime supervisor (macOS
-  arm64 and Windows x64), and electron-builder. Unpackaged `desktop:dev` still supports the external
+  arm64, Windows x64 and Linux x64), and electron-builder. Unpackaged `desktop:dev` still supports the external
   local stack; packaged mode requires audited runtime resources.
 - Public packages: `packages/runtime-contracts`, `packages/product-ui`, and
   `packages/discover-client`; authored package imports stay within their own
@@ -98,9 +98,10 @@ Start with:
   PiP, quick chat, and shortcut IPC.
 - `shared/desktop-runtime.ts`: neutral serializable runtime/credential types;
   no Electron imports in browser modules.
-- `desktop/electron-builder.yml`: embedded macOS arm64 and Windows x64
-  resources, each from its own audited stage, and the per-user NSIS installer;
-  the Linux target remains gated.
+- `desktop/electron-builder.yml`: embedded macOS arm64, Windows x64 and Linux
+  x64 resources, each from its own audited stage, the per-user NSIS installer
+  and the Linux AppImage (static launcher toolset, `executableArgs: []` so its
+  desktop entry carries no sandbox switch).
 
 Critical route composition:
 
@@ -266,8 +267,9 @@ or migration behavior.
   external-web fallback or put user data in application resources.
 - Runtime staging writes to the ignored `desktop/.desktop-runtime/` directory.
   Use `pnpm desktop:runtime:stage -- --platform darwin --arch arm64` and the
-  matching `desktop:runtime:audit` command on Apple Silicon, or
-  `--platform win32 --arch x64` on Windows 11 x64. Read
+  matching `desktop:runtime:audit` command on Apple Silicon,
+  `--platform win32 --arch x64` on Windows 11 x64, or
+  `--platform linux --arch x64` on Linux x64. Read
   `../../docs/frontend/desktop/runtime-staging.md` for the source/licensing gate. Never force
   ignored third-party assets into a release or substitute a wrapper package
   for a verified self-contained runtime.
@@ -277,7 +279,8 @@ or migration behavior.
   builds reject web-URL, development, and sandbox overrides, except a
   throwaway `ANIMAMA_DESKTOP_DEV_USER_DATA` while their Node inspector runs,
   which only the release smoke's inspect-enabled copy can do. Packaged builds
-  carry the reviewed fuse wire and quit on debugging switches; see
+  carry the reviewed fuse wire and quit on debugging switches, and a packaged
+  Linux app quits when started with the Chromium sandbox off; see
   `../../docs/frontend/desktop/platforms.md#packaged-hardening`.
 - The version-2 preload exposes runtime actions and status-only credentials.
   Provider values travel only into main, encrypted storage, and provider child
@@ -303,7 +306,9 @@ or migration behavior.
   candidate builder (`pnpm desktop:dist:windows`, Artifact Signing through the
   host's Azure CLI sign-in), with the same update, smoke
   (`pnpm desktop:smoke:windows`), scan and publication (`publish-windows.mjs`)
-  gates as macOS. Linux self-contained packaging is deferred.
+  gates as macOS. Linux x64 has only an unsigned development AppImage built
+  from source (`pnpm desktop:linux`, or `pnpm desktop:linux:build` to stage,
+  audit and package): no release, signing, smoke or update tooling.
   Signing, updates and installed-artifact smoke tools require exact source/input
   review, matching artifacts and native acceptance. Read
   `../../docs/frontend/desktop/releases.md` before using those commands.
@@ -328,9 +333,13 @@ or migration behavior.
 - Keep preload APIs small, typed, and exposed through `window.animamaDesktop`.
   Do not expose Node APIs directly to the React renderer.
 - Global Press-to-talk uses the first-party N-API addon under
-  `desktop/native/global-input-hook`: listen-only CoreGraphics on macOS and
-  low-level keyboard/mouse hooks on Windows. Native code receives only one
-  validated binding and emits only down/up transitions. Do not restore
+  `desktop/native/global-input-hook`: listen-only CoreGraphics on macOS,
+  low-level keyboard/mouse hooks on Windows, XInput 2 raw events on a Linux
+  X11 session and the desktop portal's GlobalShortcuts on a Linux Wayland
+  session. Native code receives only one validated binding and emits only
+  down/up transitions, plus on Wayland the state of the binding the desktop
+  decides (a fixed code, a failure message or the desktop's text for the
+  key). Do not restore
   `uiohook-napi`, forward raw global input to JavaScript, suppress events, or
   skip the target-native build/audit/signing checks.
 
@@ -363,8 +372,9 @@ Run from `src/frontend`:
 - Build desktop main/preload only: `pnpm desktop:build`
 
 Run `pnpm desktop:test` for supervisor/vault/IPC/packaging checks. Native package
-validation targets macOS arm64 (stage, audit, then `pnpm desktop:mac`) and
-Windows x64 (stage, audit, then `pnpm desktop:win`). Do not use a wrapper launch
+validation targets macOS arm64 (stage, audit, then `pnpm desktop:mac`),
+Windows x64 (stage, audit, then `pnpm desktop:win`) and Linux x64 (stage, audit,
+then `pnpm desktop:linux`). Do not use a wrapper launch
 to claim packaged acceptance.
 
 If backend schemas changed:

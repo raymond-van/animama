@@ -1056,6 +1056,37 @@ export default interface Resources {
       "savedAvatar": "Current saved avatar"
     },
     "voices": {
+      "audiocpp": {
+        "chooseModel": "Choose a model",
+        "chooseVoice": "Choose a voice",
+        "clone": "Clone: {{name}}",
+        "cloneHelp": "Use 5 to 15 seconds of clear speech. The recording stays on this computer.",
+        "cloneMissing": "The equipped voice is not an audio.cpp clone. Choose a clone or another voice.",
+        "cloneName": "Clone name",
+        "cloneNeedsTranscript": "Clone: {{name}} (needs a transcript)",
+        "cloneSave": "Save clone",
+        "cloneSaveFailed": "The clone could not be saved.",
+        "cloneSaved": "Clone saved. Choose it as the voice.",
+        "cloneSaving": "Saving…",
+        "languageNotice": "{{model}} does not list {{language}}, so it may not speak it well.",
+        "model": "Model",
+        "modelGone": "The server no longer has {{model}}. Choose another model.",
+        "modelVoice": "The model's own voice",
+        "newClone": "New audio.cpp clone",
+        "noModels": "The server has no text-to-speech models yet.",
+        "saveFailed": "The audio.cpp voice could not be saved.",
+        "saved": "audio.cpp voice saved.",
+        "sectionLabel": "audio.cpp voice",
+        "transcriptOptional": "What the recording says (optional; some models clone better with it)",
+        "transcriptRequired": "What the recording says (this model needs it)",
+        "voice": "Voice"
+      },
+      "cloneCodec": {
+        "confirm": "Continue",
+        "description": "This Anima uses the clone “{{name}}”, which {{provider}} cannot speak with. It is removed from this Anima and stays in your library.",
+        "failed": "The voice could not be changed.",
+        "title": "Switch to {{provider}}?"
+      },
       "cloning": {
         "change": "Change sample",
         "checking": "Checking voice cloning…",
@@ -1374,6 +1405,8 @@ export default interface Resources {
       "pocketVoiceUnavailable": "Pocket voice unavailable",
       "unavailable": "Text-to-speech unavailable",
       "warnings": {
+        "audiocppMissingAnima": "audio.cpp speech requires an Anima context for this response.",
+        "audiocppUnsupported": "audio.cpp voices need the Web Audio API, which this browser lacks.",
         "browserGenerateFailed": "Failed to generate browser speech for this response.",
         "browserPlayFailed": "Failed to play browser speech for this response.",
         "browserUnsupported": "Speech synthesis is not supported in this browser.",
@@ -3458,6 +3491,29 @@ export default interface Resources {
     }
   },
   "errors": {
+    "audiocpp": {
+      "audiocpp_busy": "The audio.cpp server is busy. Try again in a moment.",
+      "audiocpp_insufficient_memory": "The audio.cpp server does not have enough memory for this model.",
+      "audiocpp_model_failed": "The audio.cpp model failed to load or to speak.",
+      "audiocpp_model_missing": "The audio.cpp server does not have this Anima's model. Choose another in the Anima's voice settings.",
+      "audiocpp_model_not_chosen": "Choose an audio.cpp model in the Anima's voice settings.",
+      "audiocpp_no_pocket_model": "This audio.cpp server has no PocketTTS model, so PocketTTS speaks in the browser.",
+      "audiocpp_pocket_model_missing": "The PocketTTS model chosen for this audio.cpp server is gone. Choose another in App Settings → Voice.",
+      "audiocpp_pocket_model_not_chosen": "This audio.cpp server has more than one PocketTTS model. Choose one in App Settings → Voice.",
+      "audiocpp_server_not_local": "Use an audio.cpp server on this computer: localhost, a loopback address or host.docker.internal.",
+      "audiocpp_server_not_set": "No audio.cpp server is set. Add one in App Settings → Voice.",
+      "audiocpp_server_unreachable": "The audio.cpp server could not be reached. Check that it is running at the saved address.",
+      "audiocpp_stream_failed": "The audio.cpp server stopped partway through the reply.",
+      "audiocpp_stream_setup_failed": "audio.cpp could not start speaking this reply.",
+      "audiocpp_unauthorized": "The audio.cpp server requires a token that matches its own. Check it in App Settings → Voice.",
+      "audiocpp_unsupported_server": "The address does not answer like an audio.cpp server.",
+      "audiocpp_voice_missing": "This Anima's audio.cpp voice is not available with its model. Choose another voice.",
+      "invalid_base_url": "Enter the server's address, such as http://127.0.0.1:8080.",
+      "invalid_model_id": "That model ID is not valid.",
+      "pocket_server_stream_failed": "The audio.cpp server stopped partway through the PocketTTS reply.",
+      "pocket_server_stream_setup_failed": "audio.cpp could not start speaking this PocketTTS reply.",
+      "pocket_voice_not_on_server": "The audio.cpp server does not have this PocketTTS voice. The guide shows how to install Animama's voices on it."
+    },
     "contentSave": {
       "avatarEffectSettingInvalid": "The Avatar Effect setting \"{{setting}}\" is invalid: {{cause}} Correct it and retry. Your draft is preserved.",
       "avatarEffectSettingInvalidUnexplained": "The Avatar Effect setting \"{{setting}}\" is invalid. Correct it and retry. Your draft is preserved.",
@@ -4935,6 +4991,7 @@ export default interface Resources {
         "remoteOrigin": "Sign in from a browser on the computer running Animama: OpenAI can only send you back to that computer.",
         "secureStorage": "Secure storage isn't available, so Animama can't keep a ChatGPT sign-in. Restart Animama and try again."
       },
+      "unprotected": "This computer has no secret store, so your ChatGPT sign-in is saved without system protection: any program running under your account can read it. To protect it, start a secret store such as GNOME Keyring, KeePassXC or KWallet and reopen Animama.",
       "waiting": "Finish signing in in your browser. This page continues by itself."
     },
     "chips": {
@@ -5065,7 +5122,8 @@ export default interface Resources {
       },
       "title": "API keys",
       "unavailable": "Protected settings are unavailable. Open runtime recovery and try again.",
-      "undoRemoveNamed": "Undo removing {{name}} key"
+      "undoRemoveNamed": "Undo removing {{name}} key",
+      "unprotected": "This computer has no secret store, so keys are saved without system protection: any program running under your account can read them. To protect them, start a secret store such as GNOME Keyring, KeePassXC or KWallet and reopen Animama."
     },
     "defaults": {
       "current": "Currently {{model}}.",
@@ -6453,6 +6511,7 @@ export default interface Resources {
         "desktopOs": "Desktop ({{os}})",
         "web": "Web browser"
       },
+      "sourceBuild": "This build is updated by pulling the source and rebuilding.",
       "version": "Version"
     },
     "actions": {
@@ -6766,12 +6825,20 @@ export default interface Resources {
     },
     "launchAtLogin": {
       "blocked": {
+        "linux": "The AppImage has moved since this was turned on, so Animama will not open at login. Turn the setting off and on again.",
         "macos": "Animama will not open at login until you allow it in System Settings → General → Login Items & Extensions.",
         "windows": "Animama will not open at login until you turn it on in Settings → Apps → Startup."
       },
       "description": "Open Animama automatically when you log in to your computer.",
       "label": "Launch at login",
       "updateFailed": "Could not change Launch at login."
+    },
+    "menuEntry": {
+      "description": "Add Animama to your desktop's application menu. The entry starts this AppImage file.",
+      "label": "Show in application menu",
+      "repoint": "Point it at this file",
+      "stale": "The AppImage has moved since the entry was added, so the entry no longer works.",
+      "updateFailed": "Could not change the application menu entry."
     },
     "modal": {
       "close": "Close App Settings",
@@ -6865,6 +6932,18 @@ export default interface Resources {
       "pressKeys": "Press keys",
       "pressKeysOrMouse": "Press keys or mouse",
       "pressToTalkDescription": "Temporarily unmute Voice Mode while held.",
+      "pressToTalkStatus": {
+        "bound": "Your desktop holds the Press to talk key. Set or change it in your desktop's shortcut settings.",
+        "boundTo": "Your desktop holds the Press to talk key and describes it as: {{trigger}}. To change it, use your desktop's shortcut settings.",
+        "pending": "Waiting for your desktop to confirm the Press to talk key.",
+        "unavailable": {
+          "unsupported_system": "Global Press to talk is not available on this system.",
+          "wayland_mouse_binding": "On Wayland, global Press to talk works with a keyboard key only. Choose a key instead of a mouse button.",
+          "wayland_needs_menu_entry": "Your desktop did not accept the Press to talk shortcut from Animama. A Wayland desktop knows an app by its application-menu entry: turn on “Show in application menu” in App Settings. If it is already on, record the shortcut again.",
+          "wayland_no_portal": "Global Press to talk is not available on this desktop. On Wayland it needs a desktop that offers the Global Shortcuts portal, such as KDE Plasma, GNOME 48 or later, or Hyprland.",
+          "wayland_not_bound": "Your desktop did not bind a key for Press to talk. Record the shortcut again to ask it once more."
+        }
+      },
       "record": "Record {{label}} shortcut",
       "updateFailed": "Failed to update shortcut."
     },
@@ -7251,6 +7330,136 @@ export default interface Resources {
     }
   },
   "voice": {
+    "audiocpp": {
+      "clones": {
+        "fileTooLarge": "The voice reference is too large. Use a shorter recording.",
+        "silent": "The recording has no sound.",
+        "transcriptTooLong": "The transcript is too long. Keep it under 8 KB.",
+        "unreadable": "This browser could not read the recording. Use a WAV, MP3 or Ogg file."
+      },
+      "config": {
+        "backend": "Backend",
+        "backendHelp": "Match the audio.cpp build you have.",
+        "backends": {
+          "cpu": "CPU",
+          "cuda": "CUDA",
+          "vulkan": "Vulkan"
+        },
+        "errors": {
+          "config_refused": "animama-tts.json in this folder is not an ordinary file, so Animama left it alone.",
+          "config_write_failed": "Animama could not write animama-tts.json in this folder.",
+          "embeddings_refused": "The embeddings folder beside the Pocket model is not an ordinary folder, so Animama left it alone.",
+          "embeddings_write_failed": "Animama could not write to the embeddings folder.",
+          "folder_invalid": "Animama could not open that folder.",
+          "no_free_port": "No free port was found for the server.",
+          "no_models": "Animama recognizes none of the models in this folder.",
+          "no_pocket_model": "This folder has no Pocket model."
+        },
+        "replaceConfirm": "Replace",
+        "replaceTitle": "Replace animama-tts.json?",
+        "skipped": {
+          "ambiguous": "Left out, matches more than one model: {{files}}",
+          "language": "Left out, a Pocket model without its language in the name: {{files}}",
+          "link": "Left out, links rather than files: {{files}}",
+          "unknown": "Left out, not recognized: {{files}}"
+        },
+        "truncated": "This folder holds too many files, so only part of it was searched.",
+        "voices": {
+          "copy": "Copy Pocket voices",
+          "different": "Different from Animama's, left in place: {{voices}}",
+          "failed": "Could not copy: {{voices}}",
+          "missing_one": "{{count}} voice is not on the server yet.",
+          "missing_other": "{{count}} voices are not on the server yet.",
+          "refused": "Left alone because they are not ordinary files: {{voices}}",
+          "replace": "Replace different files…",
+          "replaceDescription": "These files in embeddings/ differ from Animama's: {{voices}}. Animama will replace them with its own.",
+          "replaceTitle": "Replace the different voice files?",
+          "replaced": "Replaced: {{voices}}",
+          "sourcesFailed": "Animama could not read its own Pocket voices, so none were copied."
+        }
+      },
+      "models": {
+        "choosePerAnima": "Choose a model and a voice for each Anima in its Voice section.",
+        "empty": "The server has no text-to-speech models. Add one to its configuration.",
+        "followsTone": "follows the reply's tone",
+        "languages": "Languages: {{languages}}",
+        "licence": {
+          "conditional": "{{name}}: commercial use with conditions",
+          "no": "{{name}}: no commercial use",
+          "unclear": "{{name}}: commercial use unclear",
+          "yes": "{{name}}: commercial use allowed"
+        },
+        "memory": "about {{gb}} GB of memory on an M5 Mac",
+        "speaksWhenDone": "speaks each sentence once it is ready",
+        "streams": "streams",
+        "title": "Models on this server"
+      },
+      "pocket": {
+        "choose": "Choose a model",
+        "model": "PocketTTS model",
+        "saved": "PocketTTS model saved."
+      },
+      "runner": {
+        "autostart": "Start with Animama",
+        "choose": "Choose…",
+        "failed": {
+          "audiocpp_models_missing": "Choose the models folder first.",
+          "audiocpp_program_blocked": "macOS blocked audiocpp_server. Allow it in System Settings → Privacy & Security, then start again.",
+          "audiocpp_program_invalid": "That folder has no audiocpp_server Animama can run.",
+          "audiocpp_program_missing": "Animama cannot find audiocpp_server. Install audio.cpp or choose its folder.",
+          "audiocpp_token_not_stored": "The server requires a token, but Animama could not save it. Start again.",
+          "config_unsafe": "This folder's animama-tts.json turns on audio.cpp's web interface, model management or cross-site access, so Animama did not start it. Start the server from here to replace the config.",
+          "generic": "The server could not start.",
+          "health_timeout": "The server did not answer within a minute.",
+          "port_in_use": "Another program took the server's port. Start again to use another.",
+          "server_exited": "The server stopped. Its log, audiocpp-server.log, is in Animama's logs folder."
+        },
+        "homebrew": "{{folder}} (Homebrew)",
+        "models": "Models folder",
+        "modelsMissing": "Not chosen. Get a model with audio.cpp's model manager, then choose its folder.",
+        "program": "audio.cpp",
+        "programMissing": "Not found. Install it with Homebrew (brew install audio-cpp), or choose the folder that holds audiocpp_server.",
+        "replaceDescription": "This folder's animama-tts.json names other models or turns on settings Animama does not start. Animama will replace it with one for the models listed here.",
+        "running": "Running on port {{port}} while Animama is open.",
+        "selfRun": "Use a server I run myself",
+        "start": "Start server",
+        "starting": "Starting… The first reply waits while its model loads.",
+        "stop": "Stop server",
+        "stopped": "Not running.",
+        "title": "Run audio.cpp"
+      },
+      "server": {
+        "address": "Server address",
+        "addressHelp": "An audio.cpp server on this computer: localhost or a loopback address, or host.docker.internal from Docker.",
+        "connected": "Connected.",
+        "connectedVersion": "Connected to audio.cpp {{version}}.",
+        "description": "Animama can speak with audio.cpp on this computer. It never downloads audio.cpp or its models.",
+        "forget": "Forget server",
+        "forgotten": "audio.cpp server forgotten.",
+        "guide": "How to run one",
+        "loadFailed": "The audio.cpp settings could not be loaded.",
+        "notAnswering": "The server is not answering.",
+        "opensInBrowser": "(opens in your browser)",
+        "saved": "audio.cpp server saved."
+      },
+      "token": {
+        "configured": "A token is saved for this address.",
+        "encrypted": "Only for a server built to require one. Encrypted on this computer and sent only to this address.",
+        "label": "Token",
+        "noOrigin": "A token is saved without its address, so it is not sent. Enter it again.",
+        "noOriginEnv": "A token is set without {{origin}}, so it is not sent.",
+        "notRemoved": "The token could not be removed.",
+        "notRemovedReason": "The token could not be removed: {{reason}}",
+        "notSet": "No token is saved.",
+        "notSetEnv": "No token is set. To use one, set {{key}} and {{origin}} for the backend.",
+        "notStored": "The address was saved, but the token could not be.",
+        "notStoredReason": "The address was saved, but the token could not be: {{reason}}",
+        "otherAddress": "The saved token is for another address, so it is not sent here. Enter it again.",
+        "otherAddressEnv": "{{origin}} names another address, so the token is not sent here.",
+        "remove": "Remove token",
+        "replacePlaceholder": "Saved; enter a new token to replace it"
+      }
+    },
     "cloning": {
       "changeFailed": "The cloning model change did not finish. Retry in a moment.",
       "checking": "Checking voice cloning…",
@@ -7482,6 +7691,9 @@ export default interface Resources {
       },
       "tts": {
         "audioWorkletUnsupported": "AudioWorklet is not supported in this browser.",
+        "audiocpp": {
+          "description": "Speech from an audio.cpp server you run on this computer."
+        },
         "browser": {
           "description": "Browser speech synthesis via the Web Speech API.",
           "desktopUnavailable": "Browser TTS is unavailable in the desktop app.",
