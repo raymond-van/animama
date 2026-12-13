@@ -10,13 +10,18 @@ Authorized scope: Phases 0 to 7. The owner approved this plan on 2026-11-26
 (G0), including D1 to D17, and authorized Phases 0 to 3 the same day and
 Phases 4 to 7 on 2026-11-27, with the merge of the first pull request. D18 to
 D20 were added after G0 to meet R3.7. Gates G1 to G9 still apply where the
-phases name them.
+phases name them. On 2026-12-13 the owner authorized Phase 8's spike and
+candidate design only; the rest of Phase 8 waits for G6, and Phase 9 is not
+authorized.
 Planning baseline: `origin/main` at `4ba6db1c5`, which the line numbers below
 refer to. Implementation base: `origin/main` at `be048d5b3`, merged as
 `c2f9fa3b5`; the two commits between them change only lifecycle and licensing
 documents.
 Workspace: worktree `in-app-generation`, branch `feat/in-app-generation` for
 the first pull request and `feat/in-app-generation-phases-4-7` for the second; the
+third, for Phases 8 and 9, is branch `feat/in-app-generation-phase-8` in
+worktree `in-app-generation-phase-8-5cddb1`, cut from the second at
+`8155045fa`. The
 spec snapshot was first committed as `4e53de1aa` and refreshed in `8d8cfde6d`. Task stack `animama-generate` at
 `http://animama-generate.localhost:9300` (development mode), started with
 `./reset.sh --name generate --base-port 9300` when a phase needs it and
@@ -361,7 +366,10 @@ provider, and, in Phase 8, an outside client and the backend.
   check and the web unit suite (7,626). The package-set comparison passed
   on the merge commit `8e253d6ee` against `51dd342f1`. Not run: journeys
   and the full pre-push suite (G3).
-- [ ] Phase 8: the connector (C4).
+- [ ] Phase 8: the connector (C4). The spike and the candidate design were
+  recorded on 2026-12-13 on branch `feat/in-app-generation-phase-8`, cut
+  from `8155045fa`. They wait for the owner's design review (G6): D21 to
+  D32 are proposals, and nothing is built.
 - [ ] Phase 9: acceptance and closing records.
 
 ## Surprises & Discoveries
@@ -528,6 +536,26 @@ What it shows:
 - No request reported cached input, although each repeated the same 16,000
   tokens under one cache key. Chat on this route did report cached tokens
   (the ChatGPT plan's record). Phase 2 looks at what differs.
+
+### Connector spike, 2026-12-13
+
+The full record is in Phase 8. What was not expected:
+
+- A conversation in the Claude desktop app cannot reach an HTTP address on
+  the same computer. Only a desktop extension's own process can, so that
+  client needs a small bridge, and Claude Code needs none.
+- On a self-hosted stack a request with no `Origin` to a path outside `/v1`
+  passes the browser rule today. A connector's path has to be taken out of
+  that rule, not added beside it.
+- The MCP specification's current revision (2026-07-28) removed the
+  handshake and sessions, while clients in use still open with the
+  handshake. The endpoint answers both.
+- The shared guidance (about 62 KB) is larger than Claude Code shows of one
+  text result, so a tool hands it out in parts.
+- The page has never been verified with its window hidden, which is the
+  normal case when a person works in another client.
+- Current Claude models take a whole review sheet unscaled, which answers
+  PT-F7 for them.
 
 ## Decision Log
 
@@ -720,6 +748,18 @@ What it shows:
   style presets, starters and inspirations are on the Generate page only.
   The Generate control is absent from the narrow layout and from VRMA
   items. A starting point is for a new Gesture only.
+- 2026-12-13, owner (task instruction): Phase 8 starts in a session and a
+  branch of its own, on top of the Phases 4 to 7 candidate. Authorized: the
+  spike (C4) and the candidate design, then a stop for G6. No connector
+  code, admission rule, pairing interface or ADR change before he approves
+  the design. Phase 9 is not authorized.
+- 2026-12-13, agent: **D21 to D32 are proposals that wait for G6**, and
+  none is decided. They are written out in Phase 8 under "Candidate
+  design": the endpoint (D21), its admission (D22), pairing (D23), the
+  tools (D24), a client's conversations (D25), the page's part (D26),
+  frames (D27), what goes to the client (D28), the two set-ups (D29), the
+  limits (D30), loopback installations only (D31) and the ADR (D32). The
+  spike confirmed the outline's own points and replaced none.
 
 ## Phased implementation
 
@@ -2403,6 +2443,11 @@ Requirements: R9.1 to R9.3; check C4. Threats T3 and T9.
 This phase is planned in outline. Its design is fixed only after a spike and
 the owner's review (G6), because it changes ADR 0002's admission.
 
+Status on 2026-12-13: step 1 is done and step 2 is written, and both are
+recorded below. Every decision of the candidate design (D21 to D32) is a
+proposal that waits for the owner at G6. No connector code, admission rule,
+pairing interface or ADR change exists, and step 3 starts only after G6.
+
 1. Spike (C4), against the clients' current documentation and a real
    install: how Claude Desktop and Claude Code reach a local connector today;
    whether a tool's image result is shown to the model; how an outside
@@ -2418,8 +2463,499 @@ the owner's review (G6), because it changes ADR 0002's admission.
    interface, the tools on Phase 2's service, the instructions shown to the
    person, and an ADR or an amendment to ADR 0002.
 
-Records: no checks run, commits or reviews yet. Code Review #1 Findings and
-Revisions go here.
+#### Spike record (C4), 2026-12-13
+
+Read on 2026-12-13, first-hand unless marked:
+
+- Claude Code's MCP reference, `code.claude.com/docs/en/mcp`.
+- Claude's connector pages under `claude.com/docs/connectors`:
+  `custom/add-unlisted`, `building/index` and `building/mcpb`.
+- The vision limits, `platform.claude.com/docs/en/build-with-claude/vision`.
+- Anthropic's page on authentication and other products,
+  `code.claude.com/docs/en/legal-and-compliance`.
+- Revision 2026-07-28 of the Model Context Protocol (MCP) specification:
+  transports, Streamable HTTP, authorization, tools and its changelog.
+
+*Agent* marks a page a research agent read and this spike did not read
+again. *Lite* marks what the Animama lite work (#980) saw with real clients
+between 2026-12-02 and 2026-12-12; its record is Phase 8 of its own plan, on
+branches that are not merged yet.
+
+No signed-in Claude client ran in this spike. A live trial spends a Claude
+subscription and drives the owner's apps, so it waits for his go-ahead (G6,
+item 8).
+
+**How a client reaches a connector on the same computer**
+
+| Client | Way in | Evidence |
+| --- | --- | --- |
+| Claude Code: the terminal, the editor extensions and the desktop app's Code tab | An HTTP server by address with a fixed header: `claude mcp add --transport http <name> <url> --header "Authorization: Bearer <token>"`, or a JSON entry with `type`, `url` and `headers`. HTTP is the recommended transport and SSE is deprecated. A configured `Authorization` header is the server's credential, and the client then starts no OAuth sign-in. A stdio command also works. | The reference. It shows no `http://127.0.0.1` address and states no rule against one. Lite's entry of that form, with a bearer header, loaded and was called in real Code tab sessions (*lite*). The header's value is kept as written in the person's `~/.claude.json`, mode 0600 (*lite*, from a scratch configuration). |
+| The Claude desktop app's conversations | A local stdio process only. Either a desktop extension (`.mcpb`) that the person installs from a file, whose server runs on their computer on the app's own Node; or a `command` entry in `claude_desktop_config.json`, a developer path that needs a runtime on the computer. No page documents an entry by address in that file. | The connector pages. An extension's process can call `127.0.0.1`: lite's unsigned extension, a small bridge to its loopback HTTP entry point, was installed by the owner and delivered Claude's calls (*lite*). An extension's `sensitive` setting is kept in the operating system's secure storage (*agent*). |
+| A connector added by address on the claude.ai side, in any Claude client | It cannot reach a loopback address. Claude connects from Anthropic's infrastructure and needs the server on the public internet at port 443. | The connector pages. A host name that resolves to a loopback or private address is refused before any request (*agent*). The documented way round is a public tunnel, which Animama must not ask for. |
+| Other agent clients | Codex CLI, Gemini CLI, Cursor and VS Code each take an HTTP server by address with request headers, in their own configuration file (*agent*). | Lite connected the ChatGPT desktop app's Codex and pi to its loopback HTTP entry point with a bearer token (*lite*). |
+
+Also read, and bearing on the design:
+
+- **Tools are found by search.** Claude Code keeps a connected server's
+  tools out of the model's context until it searches for them. It cuts the
+  server's instructions and an upfront description at 4,096 characters, and
+  a description loaded by search at 16,384. The Claude app's conversations
+  defer tools the same way, which kept lite's unprompted tool from being
+  called (*lite*). Here the person asks for the tools by name.
+- **Limits on a result.** In Claude Code a tool result is at most 25,000
+  tokens unless the person raises `MAX_MCP_OUTPUT_TOKENS`, which also binds
+  image results; a text result over 50,000 characters is saved to a file
+  instead of shown; and an HTTP server has 60 seconds to start answering a
+  request. For claude.ai and the desktop app the figures are about 150,000
+  characters a result and 240 seconds a call, stated for connectors by
+  address.
+- **The guidance is larger than one result.** The shared authoring guidance
+  is about 62 KB in ten files, so a tool hands it out in parts.
+- **The protocol changed.** Revision 2026-07-28 removes the `initialize`
+  handshake and sessions, makes `server/discover` mandatory, adds a result
+  type to every result and requires version and method headers on each
+  `POST`. Claude asks `server/discover` first and falls back to
+  `initialize`, and Anthropic's pages say to serve both from one endpoint
+  (*agent*). Lite's entry point answers only the handshake and served
+  Claude Code 2.1.312, the Claude app through its bridge, Codex and pi in
+  December 2026 (*lite*).
+- **The specification's rules for a local HTTP server.** It must validate
+  `Origin` on every connection, against DNS rebinding from a website; it
+  should listen on `127.0.0.1` only, and should authenticate every
+  connection. The specification's own authorization (OAuth) is optional. A
+  fixed bearer token is outside it and not forbidden.
+- **Anthropic's terms, read again.** A third-party developer may not offer
+  a Claude sign-in in its own application or send requests through a
+  person's plan credentials, and may not collect or pass on those
+  credentials. Nothing there stops a person from using their own unmodified
+  Claude client with their own plan. The connector fits: Animama neither
+  signs in nor sends anything to Anthropic, and the person's client calls a
+  local tool server. The same page forbids the Claude Code and Anthropic
+  names as part of another product's or feature's name, so this feature is
+  not named after them; its instructions may name the clients in plain
+  text.
+
+**Is an image a tool returns shown to the model?**
+
+- **Claude Code: yes, as documented.** Of a PNG, JPEG, GIF or WebP image
+  that an MCP tool returns, the reference says "Claude sees the image inline
+  in the conversation". The copy may be scaled down or compressed to the
+  model's limits, and the token limit above applies.
+- **The Claude app's conversations: documented for connectors by address
+  only.** The page for server authors lists image-based tool results among
+  what Claude takes from a server. No page says it of a desktop extension,
+  or says whether an image's bytes count toward the 150,000 characters.
+- **What a model receives.** Claude 4.7 and later models take an image of
+  up to 2,576 pixels on its long edge and 4,784 visual tokens before they
+  scale it; earlier models 1,568 pixels and 1,568 tokens. An image costs
+  ⌈width / 28⌉ × ⌈height / 28⌉ visual tokens.
+- **The review sheet.** A sheet is 944 × 2,008 pixels, 2,448 visual tokens:
+  a Claude 4.7 or later model takes it whole, and an earlier model scales it
+  to about 737 × 1,568, tiles of 172 × 258. Half a sheet (three rows, 944 ×
+  1,018, 1,258 tokens) is scaled by neither. As JPEG a sheet is 0.17 to
+  0.19 MB, about 240,000 characters once encoded for a tool result, and
+  half a sheet about 120,000.
+- **For PT-F7** (a key-based Claude model in the app): the same limits mean
+  current Claude models are sent the sheet unscaled.
+- **Not exercised.** No image was returned to a real Claude client, here or
+  by lite, whose tools return text.
+
+**How an outside client reaches the backend**
+
+- **The desktop app.** FastAPI listens at `http://127.0.0.1:<port>`. The
+  port is saved (`gatewayPort`), and an occupied port opens recovery instead
+  of moving, so an address given to a client stays valid. Every product
+  request needs the launch's renderer cookie, and a change without `Origin`
+  is refused, so no outside process is admitted today. The backend runs
+  only while the app runs.
+- **A built self-hosted stack.** FastAPI is published at
+  `127.0.0.1:${WEB_SERVER_PORT:-8000}` and expects the configured `Host`,
+  `localhost:8000` by default. A local program that sends the page's
+  headers is admitted as the owner, which ADR 0002 accepts. A request with
+  no `Origin` to a path outside `/v1` passes the browser rule as it stands,
+  so a connector's path has to be taken out of that rule, not added beside
+  it.
+- **A development stack.** Vite publishes the port and forwards a closed
+  list of paths, which the connector's path has to join. A named stack's
+  origin is `http://<name>.localhost:<port>`, a name browsers resolve and
+  other programs may not. Admission already derives `127.0.0.1:<port>` for
+  such an installation, for the return from the ChatGPT sign-in
+  (`sign_in_return_authority`).
+- **Remote self-hosting.** The origin is the operator's own TLS and
+  authentication boundary, not loopback. A client would have to pass that
+  boundary; nothing in this phase reaches it.
+- **Containers.** The caller's address is the bridge's there, so it cannot
+  be the test. The port is published on loopback only.
+- **The page.** Checks run in a worker, and review sheets are drawn
+  off-screen without waiting for an animation frame; in Phase 3's live check
+  they were drawn while the page was not displayed. A hidden or minimised
+  window was never verified (it was left to G8), and with a connector the
+  app's window is normally behind the client's.
+- **Dependencies and records.** The official `mcp` Python SDK (1.30.0) is
+  already locked, as a dependency of the Agents SDK. ADR numbers 0042 and
+  0043 are taken on `main`; the next is 0044.
+
+What this settles for C4:
+
+- The connector is a local HTTP endpoint that speaks MCP and takes a bearer
+  token. Claude Code, with the desktop app's Code tab, connects to it
+  directly. A Claude conversation needs a desktop extension as a bridge. A
+  connector on the claude.ai side is not an option.
+- Claude Code shows a tool's image to its model. For a Claude conversation
+  through an extension that is documented only by analogy, so it takes the
+  live check.
+- Pairing fits ADR 0002 as a third kind of admitted request, beside the
+  page's and the desktop's private controls: its own path and its own
+  credential, with nothing else opened.
+
+Not verified: an image result in any real Claude client, and whether a
+Claude model reads the sheet through one; the install of an extension for
+this connector in the current Claude app; the page's checks and sheets
+while its window is hidden or minimised; Windows; whether the Claude app's
+stdio client opens with `server/discover`.
+
+#### Candidate design (proposals, awaiting G6)
+
+A person pairs a client from the Generate page and is given an address and
+a token. Their client's model then authors with eight tools: it reads
+Animama's authoring guidance, writes a draft, asks for the checks and the
+review frames, and revises. The backend validates and stores each draft and
+starts no model request. The open Generate page checks the drafts and draws
+the frames, as it does for the in-app assistant, and lists them for the
+person to preview, save or discard.
+
+```text
+Claude Code, Code tab, other clients ── HTTP, bearer token ──┐
+Claude conversation ── stdio ── extension (a bridge) ── HTTP ─┤
+                                                              ▼
+              POST http://127.0.0.1:<port>/connector/mcp   (FastAPI)
+                admitted by token, on this path only
+                tools on app/generation; no model request
+                                                              ▲
+Generate page ── long poll: drafts to check, frames wanted ───┘
+  checks in its worker, frames on its preview renderer, the draft list
+```
+
+Each decision below is a proposal. The outline's own points are confirmed
+by the spike: a token from pairing that is stored hashed and can be
+revoked, a path of its own, the page checking by polling, and no model
+request. D21 to D32 add what the outline left open.
+
+- **D21. One endpoint in the backend, speaking MCP over HTTP.**
+  `POST /connector/mcp`, in a router only the local composition mounts,
+  inventoried as `_excluded("content_generation", …)`. One JSON-RPC message
+  comes in and one JSON object goes out: no stream, no session and no
+  `GET`. It answers the handshake that clients send today (`initialize`,
+  its notification and `ping`) and revision 2026-07-28's form
+  (`server/discover`, the headers, the result type), then `tools/list` and
+  `tools/call`, and nothing else of the protocol. It lives in the backend,
+  not in Electron, because a self-hosted stack has no Electron and the
+  service and the tokens are the backend's. It is written by hand on the
+  service, as lite's entry point is: one bounded route is easier to hold to
+  the admission rule and the route inventory than the SDK's mounted
+  application. The alternative is the `mcp` SDK, which would follow
+  protocol revisions for us and brings its own sessions and streams.
+- **D22. A third kind of admitted request.** The connector's path is
+  admitted by a paired token and by nothing else, and the token opens
+  nothing else. The rule and its negative tests follow this list.
+- **D23. Pairing is the person's action on the Generate page.** A
+  **Connections** dialog, reached from Model setup and from the page's
+  header, creates a named connection and shows its address and token once.
+  The token is 32 random bytes. The backend keeps its SHA-256 hash, the
+  name, and when it was made and last used, in a new table
+  (`generation_connections`, a revision after `reference_images_20261127`).
+  **Revoke** deletes the row, and the next call is refused. The pairing
+  routes are ordinary page routes under `/v1/generation`, so on the desktop
+  app only the app's own window can pair.
+- **D24. Eight authoring tools and nothing else.** They are listed below.
+  None saves, deletes, restores, reads a file, or takes a path, a URL or a
+  command.
+- **D25. A client's drafts live in conversations of their own.** A
+  conversation's scope gains a third kind, the connector with its
+  connection. `create_draft` starts one unless it is given the id of one,
+  and the Generate page lists them with its own, under the connection's
+  name. Such a conversation takes no in-app run, so nothing the in-app
+  assistant reads from the Library can enter a draft the client reads back
+  (T13 below). The person previews, saves, discards, restores and opens a
+  draft in its creator as on any conversation.
+- **D26. The open Generate page checks and draws, fed by a long poll.**
+  While the page is open it holds one request to a new route, which the
+  backend answers when a connector draft waits for its checks, when a tool
+  wants frames, or when a connector conversation changed. A held request is
+  also how the backend knows the page is open. The page checks those drafts
+  in its worker whichever conversation is on screen, uploads their reports
+  and sheets through the existing routes, and refreshes its lists. A long
+  poll needs no timer, which a hidden window slows. The page shows its
+  workspace without an in-app model once a connection exists, with the
+  request field off.
+- **D27. Frames go out as images of the Included Avatars and are never
+  stored.** `get_review_frames` asks the page through the store a run uses
+  today, waits, and returns the sheets as JPEG images. The renderer takes
+  no other Avatar and the tool takes no Avatar argument. Whether a sheet
+  goes whole or as two halves is settled by the first live check.
+- **D28. Only Animama's shipped text and the connection's own drafts go to
+  the client.** The full list follows. A connection reads no draft it did
+  not write, no Library item except the Included examples the guidance
+  names, and nothing of the person's own Avatar. A check report leaves out
+  the comparison with the chosen Avatar's expression names.
+- **D29. Two set-ups.** An address with a header, for Claude Code (with the
+  desktop app's Code tab) and any client that takes one. And a desktop
+  extension for the Claude app's conversations: one small program with no
+  secret inside, which the person installs from a file the app serves and
+  gives one **connection code** (the address and the token, kept by Claude
+  in the operating system's secure storage). The program passes
+  conversations' calls to the endpoint and sends its token to a loopback
+  address only.
+- **D30. Fixed limits.** A request of at most 4 MiB. A clip of at most
+  2 MiB and 60 seconds, as today. Ten drafts in a conversation, 50 unsaved
+  drafts and 120 calls a minute for a connection, and five connections. A
+  20-second wait for checks and for frames, under Claude Code's 60 seconds.
+- **D31. Loopback installations only.** The connector exists where the
+  installation's origin is loopback `http`: the desktop app and a
+  self-hosted stack opened on the same computer. Its address is always
+  `http://127.0.0.1:<port>`. Behind an operator's own boundary the path is
+  absent and pairing says why.
+- **D32. A new ADR 0044, and a note in ADR 0002.** The new record holds the
+  decision, its alternatives (OAuth, a bridge alone, an open loopback path)
+  and the consequences below. ADR 0002 gains one paragraph that names the
+  third kind of request and points to it, and ADR 0041 a pointer.
+
+**The admission rule (D22).** A request to `/connector/mcp` is judged by
+this rule alone, and no other request is judged by it:
+
+1. The installation offers it: its origin is loopback `http` (D31) and
+   `content_generation` is on.
+2. It is an HTTP `POST` to exactly that path, with `Host` exactly
+   `127.0.0.1:<port>`.
+3. It carries no `Origin` and no `Sec-Fetch-*` header. A page always sends
+   `Origin` with a `POST`, so no page is admitted, even one that holds a
+   token, and no answer carries a cross-origin header.
+4. It carries one `Authorization: Bearer <token>` whose hash is a
+   connection's, compared in constant time before the request reaches a
+   route.
+5. Its body is JSON of at most 4 MiB.
+6. The desktop's renderer cookie is neither needed nor accepted here, and
+   the token is neither needed nor accepted anywhere else. Every other path
+   keeps today's rules unchanged.
+
+Refusals: 421 for another `Host`; 403 for a page's headers; 401 without a
+valid token, with no sign-in details, so that a client starts no sign-in;
+405 for another method; 413 over the size; 503 while the runtime starts or
+quiesces, as for the page. An admitted request acts as the installation
+owner on the connector's route only.
+
+On the desktop app this is the only way in for an outside process. On a
+self-hosted stack a local program can already act as the owner by sending
+the page's headers (ADR 0002), so the token keeps no such program out
+there; it gives an agent client a narrower way in than that.
+
+Negative tests, written before the rule:
+
+- No token, a malformed header, two `Authorization` headers, an unknown
+  token and a revoked one are refused. A token in the query or a cookie is
+  not read.
+- A valid token with any `Origin`, the app's own included, or with any
+  `Sec-Fetch-*` header is refused.
+- A valid token changes nothing on any other path: `/v1/generation/…`,
+  another `/v1` route, `/_desktop/…` and an asset path answer as they do
+  without it.
+- The desktop's cookie without a token is refused on the connector's path.
+- `Host` as `localhost:<port>`, a `*.localhost` name or any other name is
+  refused.
+- `GET`, `PUT`, `DELETE`, `OPTIONS` and a WebSocket upgrade are refused,
+  and no answer has a cross-origin header.
+- A body over the limit, a body that is not JSON and an unknown method or
+  tool are refused.
+- With an origin that is not loopback, and in the hosted composition, the
+  path and the pairing routes do not exist.
+- The token appears in no log line, no listing and no answer after the one
+  that created it.
+- No connector call builds a model client or makes a model request (T3).
+
+**The tools (D24).**
+
+| Tool | What it does | What it returns |
+| --- | --- | --- |
+| `get_authoring_guide` | Reads a part of Animama's packaged guidance for a Gesture or a Reaction: the clip format and joints, movement, hands, faces, and what each check means | Text, each part under the clients' limits; the first names the other parts and the examples |
+| `read_example` | Reads one of the Included Gestures the guidance names: portable ones only, without timeline events | The clip |
+| `create_draft` | Stores a new Gesture or Reaction draft: the clip with its name, AI description and Selector ID, and for a Reaction its emotion and intensity. It is validated as the assistant's `submit_draft` is, and may carry no timeline events | The draft's id, conversation and version; or the problems by path, with nothing stored |
+| `revise_draft` | Changes one of the connection's drafts by JSON Pointer edits or a whole clip, as `edit_draft` does. The version before it is kept for **Restore** | The new version, or the problems |
+| `read_draft` | Reads one of the connection's drafts | Its clip and details, its version and its status |
+| `list_drafts` | Lists the connection's conversations and drafts | Ids, names and statuses |
+| `check_draft` | Waits up to 20 seconds for the page's check report on the draft's current version | Failed checks and warnings, in the words a repair pass is given; or that the Generate page is not open |
+| `get_review_frames` | Asks the page for the review sheets of the draft's current version | At most four JPEG images of the two Included Avatars; or that the page is not open, or that the draft does not load |
+
+The six reading tools declare themselves read-only, and the two writing
+tools declare that they destroy nothing. The server's instructions and each
+tool's description say what to read first, inside 4,096 characters.
+
+**What the person does.**
+
+*Claude Code, in a terminal, an editor or the desktop app's Code tab:*
+
+1. In Animama, open **Generate**, then **Connections**, and add a
+   connection. Animama shows one command, once, with the address and the
+   token filled in.
+2. Run it in a terminal:
+
+   ```bash
+   claude mcp add --transport http animama \
+     http://127.0.0.1:<port>/connector/mcp \
+     --header "Authorization: Bearer <token>" --scope user
+   ```
+
+3. Start a new session and ask for a Gesture or a Reaction for Animama.
+   Claude asks before it first uses a tool, unless the session allows it.
+4. Keep Animama's Generate page open, for the checks, the frames and the
+   draft list. Save there.
+
+*A conversation in the Claude desktop app:*
+
+1. In **Connections**, add a connection for the Claude app. Animama shows a
+   connection code, once, and hands over the extension file.
+2. In Claude, open the Extensions page in Settings, install the file, paste
+   the code into its one setting and confirm.
+3. Ask in a conversation, and allow the tools when Claude asks.
+
+A conversation that Claude runs in its cloud does not see a local
+extension, and an organization can block installs from a file; the
+instructions say both. *Another client:* the address and the header
+`Authorization: Bearer <token>`, wherever that client takes an HTTP MCP
+server. To end a connection the person chooses **Revoke** in Animama and
+removes the entry or the extension in the client.
+
+**What reaches Anthropic.** Through the person's client, to the provider
+that client uses, under the person's own agreement with it. For a Claude
+subscription that is Anthropic:
+
+1. The tools' names and descriptions and the server's instructions.
+2. Animama's packaged authoring guidance, the text the in-app assistant
+   sends to its own provider. Its faces and Reaction files still wait for
+   the owner at G7.
+3. The Included example Gestures the guidance names.
+4. The connection's own drafts as stored, their validation problems and
+   their check reports: categories, joints and numbers measured on the two
+   Included Avatars.
+5. Review frames of those drafts, drawn on the two Included Avatars.
+6. Ids, names, versions and statuses of the connection's own drafts and
+   conversations.
+
+Never: the person's own Avatar in any form (no image, no expression or
+blendshape name, no comparison against it); Library content other than
+those examples; the in-app assistant's conversations, drafts and reference
+images; chats, memory and the profile; settings, model connections and
+keys; files, paths and logs.
+
+From the client Animama receives tool calls and nothing more. It never sees
+the person's Claude credentials, their prompts or the client's conversation
+(R9.2).
+
+**When the page is closed.**
+
+- **Animama is not running.** The client cannot connect, and its tools fail
+  or are absent. Nothing is queued anywhere.
+- **Animama runs and the Generate page is not open.** The guide, the
+  examples and writing, reading and listing drafts all work. A new or
+  revised draft is stored as waiting for its checks. `check_draft` and
+  `get_review_frames` answer at once that the Generate page is not open and
+  ask the model to tell the person. When the page is next opened it checks
+  the waiting drafts, as it already does for a draft a stopped run left
+  unchecked, and they appear in its list.
+- **The page is open and its window is hidden.** This is meant to work, and
+  is the first thing the build proves. If frames cannot be drawn while
+  hidden, the frames tool asks for the page to be brought to the front.
+- **The page closes during a wait.** The wait ends at its limit with the
+  same answer.
+
+Nothing a client does saves an item, and an unsaved draft stays until the
+person discards it or its conversation (R3.5, R9.3).
+
+**Threat model changes.** The table at the top of this plan is updated when
+G6 passes. Proposed rows:
+
+| # | Threat | Mitigation | Tests |
+| --- | --- | --- | --- |
+| T9, revised | An outside process drives the authoring tools without the person's consent. | The admission rule (D22). Pairing is the person's action, and on the desktop app only the app's own window can pair. The token is shown once, stored hashed and revocable. | The negative tests above. |
+| T11 | A paired client reaches beyond authoring. | A fixed tool list; the token opens no other route; a connection reads and changes only its own drafts; no tool saves, deletes, or takes a path, a URL or a command; no connector call starts a model request (T3). | The tool list is pinned; another connection's draft and an in-app draft read as missing; no model client is built. |
+| T12 | Something leaves the machine through the connector that should not. | D27 and D28: the frame renderer takes only the Included Avatars, a report leaves out the comparison with the person's Avatar, and no tool reads the Library beyond the named examples. | Tool results hold no Library text and no Avatar name; the renderer's existing test. |
+| T13 | Text the connector returns steers the person's agent, which may be able to run commands. | The connector returns only Animama's shipped text, the connection's own drafts and reports that Animama's code builds. Connector conversations take no in-app run, so Library text cannot enter them. | An in-app run on a connector conversation is refused. |
+| T14 | The token leaks: from the client's configuration, where it is readable, or to a program that takes the port while Animama is closed and receives the client's next call. | Accepted and stated in the instructions. The harm is the authoring tools on the connection's own drafts, and **Revoke** ends it. The extension keeps its code in the operating system's secure storage. | The token is in no log, listing or later answer. |
+| T15 | A client fills the disk or keeps the page busy. | The limits of D30. | Each limit refuses, and the drafts stay. |
+
+T1 covers a client's draft as it covers a model's: validated on the server
+at each write, and again by the page before it plays. T6 covers the page's
+reports and frames for those drafts. T8 holds: the hosted composition has
+none of this.
+
+**Build order after G6** (step 3 of this phase, tests first):
+
+1. Two proofs. The page checks a draft and draws its sheets while its
+   window is hidden or minimised: in a headed browser on a disposable built
+   stack, then in the desktop app with the owner's go-ahead. And, with his
+   go-ahead, a stand-in server returns one real sheet in a Code tab session
+   and in a Claude conversation, whole and in halves, and the model says
+   what it sees.
+2. The admission rule with its negative tests, and the Vite proxy entry.
+3. The connections table and the connector scope.
+4. The endpoint and the tools on `app/generation/`, with their limits.
+5. The pairing routes and the page's long-poll route, the inventory and the
+   contract (`local-http` 30.0.0 and `runtime-contracts` 0.30.0, or the
+   next free).
+6. The page: the Connections dialog, the workspace without an in-app
+   model, the loop that feeds the draft worker, and connector conversations
+   in the list.
+7. The desktop extension, if D29 stands: its program, manifest and build,
+   with licence entries.
+8. Records: ADR 0044 with the notes in ADR 0002 and ADR 0041, the feature
+   page, the local HTTP and API pages, the glossary and the localised
+   instructions.
+9. A journey in which a scripted client with no model pairs, creates a
+   draft that appears in the page's list and is checked, receives its
+   frames, and is refused once revoked.
+10. The owner's check in each real client, within a number of requests he
+    sets.
+
+Completion: the spec's criterion for a paired client holds, and the
+negative tests pass. Recovery: **Revoke** for one connection; reverting the
+phase leaves an unused table and removes the path.
+
+#### What G6 asks the owner to decide
+
+1. **The admission change (D22, D31) and its record (D32).** A path
+   admitted by token for outside clients, on loopback installations only,
+   recorded as ADR 0044 with a note in ADR 0002. With it, the consequences
+   in T14, and that on a self-hosted stack the token narrows a client's
+   reach without keeping other local programs out.
+2. **Where the endpoint lives and how it is written (D21):** in the
+   backend, by hand; or on the `mcp` SDK.
+3. **The tools and their reach (D24, D28).** The eight tools; a
+   connection's own drafts only; no Library Gestures, effects or images as
+   references; no expression names of the person's own Avatar, so a client
+   keys the faces every Avatar plays and not one Avatar's own shapes
+   (R3.7); Reactions included; a batch is several drafts.
+4. **What leaves the machine (D27, D28):** the six items above, with the
+   packaged guidance and frames of the Included Avatars among them.
+5. **Conversations (D25).** A client's drafts sit in their own
+   conversations on the Generate page, which take no in-app run. The person
+   revises them through the client, or in a creator after **Save** or
+   **Open in creator**.
+6. **The page's part (D26).** Nothing is checked until the Generate page is
+   open, and the tools say so. The page shows its workspace without an
+   in-app model once a connection exists.
+7. **Clients in this phase (D29):** the address with a header and the
+   desktop extension; or the first alone, with the extension to follow. The
+   extension is unsigned unless he wants it signed, and its install in the
+   real app is his.
+8. **Live trials that spend a Claude subscription or drive his apps:** the
+   image check and the hidden-window check of build step 1, and the check
+   in each client at the end, each within a number of requests he sets.
+9. **The limits (D30).**
+10. **Authorization of step 3,** the build.
+
+Records: the spike and the candidate design above, committed as a
+documentation change on branch `feat/in-app-generation-phase-8`, cut from
+`8155045fa`. No code changed and no check, stack or review ran. Code
+Review #1 Findings and Revisions go here.
 
 ### Phase 9: Acceptance and closing records
 
