@@ -20,6 +20,8 @@ from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from animama.app.generation.connections import connection_setup
+from animama.app.generation.connector_protocol import SERVER_NAME
 from animama.app.generation.usage import conversation_usage
 from animama.domain.generation import GenerationError
 from animama.domain.request_principal import RequestPrincipal
@@ -295,8 +297,14 @@ async def create_generation_connection(
 
     with _refusals():
         connection, token, address = await create_connection(request.app, session, principal, body.name)
+    setup = connection_setup(address, token, server_name=SERVER_NAME)
     created = PyGenerationConnectionCreated(
-        connection=PyGenerationConnection.from_domain(connection), token=token, address=address
+        connection=PyGenerationConnection.from_domain(connection),
+        token=token,
+        address=address,
+        header=setup.header,
+        claude_code_command=setup.claude_code_command,
+        connection_code=setup.connection_code,
     )
     return Response(
         content=created.model_dump_json(),

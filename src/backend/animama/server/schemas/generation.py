@@ -496,11 +496,19 @@ class PyGenerationConnectionCreate(_Request):
 
 
 class PyGenerationConnectionCreated(BaseModel):
-    """A new connection with its token and address. The token is in this one answer and nowhere afterwards."""
+    """A new connection with its token and address. The token is in this one answer and nowhere afterwards.
+
+    ``header``, ``claude_code_command`` and ``connection_code`` are the same
+    address and token in the three forms a client takes them, ready to copy:
+    the page shows them and builds none of them.
+    """
 
     connection: PyGenerationConnection
     token: str
     address: str
+    header: str
+    claude_code_command: str
+    connection_code: str
 
 
 class PyGenerationFramesWanted(BaseModel):

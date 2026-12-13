@@ -79,10 +79,14 @@ describe("pairing a client", () => {
       connections: [first],
     });
     const second = connection({ id: "connection-2", name: "Claude app" });
+    const header = `Authorization: Bearer ${TOKEN}`;
     const created: PyGenerationConnectionCreated = {
       connection: second,
       token: TOKEN,
       address: ADDRESS,
+      header,
+      claude_code_command: `claude mcp add --transport http animama ${ADDRESS} --header "${header}" --scope user`,
+      connection_code: `${ADDRESS}#${TOKEN}`,
     };
     server.answer = jsonResponse(created, 201);
 

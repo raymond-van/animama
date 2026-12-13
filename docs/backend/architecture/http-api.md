@@ -1439,8 +1439,11 @@ clients and serves their drafts through four routes of its own:
   `{id, name, created_at, last_used_at}`, the oldest first. No token is
   listed.
 - `POST /v1/generation/connections` (`201`, `Cache-Control: no-store`):
-  `{name}` pairs a client and returns `{connection, token, address}`. The
-  token is in this answer only; the backend keeps its SHA-256 hash.
+  `{name}` pairs a client and returns `{connection, token, address, header,
+  claude_code_command, connection_code}`. The last three are the address and
+  token in the forms a client takes them, built by the backend so that the
+  page composes no credential header. The token is in this answer only; the
+  backend keeps its SHA-256 hash.
   `409 generation_connector_unavailable` where there is no connector,
   `409 generation_connection_limit` at five connections, and
   `422 generation_connection_name_invalid` for a name that is not one line of

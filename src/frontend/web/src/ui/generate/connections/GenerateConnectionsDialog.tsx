@@ -28,12 +28,7 @@ import {
 } from "@/ui/components/dialog";
 import { Input } from "@/ui/components/input";
 import { Label } from "@/ui/components/label";
-import {
-  claudeCodeCommand,
-  connectionCode,
-  connectionHeader,
-  downloadConnectorExtension,
-} from "./connectionSetup";
+import { downloadConnectorExtension } from "./connectionSetup";
 
 /** The longest name the backend takes for a connection. */
 const MAX_CONNECTION_NAME_LENGTH = 60;
@@ -126,7 +121,7 @@ function ConnectionCreatedPanel({
 }) {
   const { t } = useTranslation("generate");
   const titleId = useId();
-  const { address, token, connection } = created;
+  const { address, connection } = created;
   return (
     <section
       aria-labelledby={titleId}
@@ -150,7 +145,7 @@ function ConnectionCreatedPanel({
           {t("connections.created.claudeCode.steps")}
         </p>
         <CopyableValue
-          value={claudeCodeCommand(address, token)}
+          value={created.claude_code_command}
           copyLabel={t("connections.created.claudeCode.copy")}
           testId="generate-connection-command"
         />
@@ -177,7 +172,7 @@ function ConnectionCreatedPanel({
         </Button>
         <CopyableValue
           label={t("connections.created.desktop.codeLabel")}
-          value={connectionCode(address, token)}
+          value={created.connection_code}
           copyLabel={t("connections.created.desktop.copy")}
           testId="generate-connection-code"
         />
@@ -198,7 +193,7 @@ function ConnectionCreatedPanel({
         />
         <CopyableValue
           label={t("connections.created.other.headerLabel")}
-          value={connectionHeader(token)}
+          value={created.header}
           copyLabel={t("connections.created.other.copyHeader")}
           testId="generate-connection-header"
         />

@@ -34,6 +34,11 @@ vi.mock("sonner", () => ({
 
 const ADDRESS = "http://127.0.0.1:8000/connector/mcp";
 const TOKEN = "tok_9f2c4b7e1a5d8c3f6b0e";
+// The three forms the backend gives the address and token in. The page shows
+// them as given and builds none of them.
+const HEADER = `Authorization: Bearer ${TOKEN}`;
+const COMMAND = `claude mcp add --transport http animama ${ADDRESS} --header "${HEADER}" --scope user`;
+const CODE = `${ADDRESS}#${TOKEN}`;
 
 const connection = (
   overrides: Partial<PyGenerationConnection> = {},
@@ -81,7 +86,14 @@ async function fetch(request: Request): Promise<Response> {
       connections: [...server.list.connections, made],
     };
     return jsonResponse(
-      { connection: made, token: TOKEN, address: ADDRESS },
+      {
+        connection: made,
+        token: TOKEN,
+        address: ADDRESS,
+        header: HEADER,
+        claude_code_command: COMMAND,
+        connection_code: CODE,
+      },
       201,
     );
   }
@@ -231,14 +243,10 @@ describe("the Connections dialog", () => {
     );
     // The list gives way to the values that are shown once.
     expect(find("generate-connection-add")).toBeNull();
-    const command = `claude mcp add --transport http animama ${ADDRESS} --header "Authorization: Bearer ${TOKEN}" --scope user`;
-    const header = `Authorization: Bearer ${TOKEN}`;
-    expect(find("generate-connection-command")!.textContent).toBe(command);
-    expect(find("generate-connection-code")!.textContent).toBe(
-      `${ADDRESS}#${TOKEN}`,
-    );
+    expect(find("generate-connection-command")!.textContent).toBe(COMMAND);
+    expect(find("generate-connection-code")!.textContent).toBe(CODE);
     expect(find("generate-connection-address")!.textContent).toBe(ADDRESS);
-    expect(find("generate-connection-header")!.textContent).toBe(header);
+    expect(find("generate-connection-header")!.textContent).toBe(HEADER);
     // What to keep in mind, a line each.
     for (const line of [
       "Keep Animama's Generate page open while the client works.",
@@ -258,12 +266,7 @@ describe("the Connections dialog", () => {
       "generate-connection-header-copy",
     ])
       await click(find(testId));
-    expect(outside.copied).toEqual([
-      command,
-      `${ADDRESS}#${TOKEN}`,
-      ADDRESS,
-      header,
-    ]);
+    expect(outside.copied).toEqual([COMMAND, CODE, ADDRESS, HEADER]);
     expect(outside.toastSuccess).toHaveBeenCalledTimes(4);
     // A notice never repeats what was copied.
     expect(JSON.stringify(outside.toastSuccess.mock.calls)).not.toContain(

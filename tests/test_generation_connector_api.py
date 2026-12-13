@@ -140,6 +140,12 @@ async def test_pairing_shows_the_token_once_and_lists_no_token_afterwards(
     assert created["address"] == f"{ADDRESS}{PATH}"
     assert created["connection"]["name"] == "Claude Code" and created["connection"]["last_used_at"] is None
     token = created["token"]
+    # The three forms a client takes the address and token in, built here and not by the page.
+    assert created["header"] == f"Authorization: Bearer {token}"
+    assert created["claude_code_command"] == (
+        f'claude mcp add --transport http animama {ADDRESS}{PATH} --header "Authorization: Bearer {token}" --scope user'
+    )
+    assert created["connection_code"] == f"{ADDRESS}{PATH}#{token}"
     listed = await installation.page.get("/v1/generation/connections")
     assert token not in listed.text
     assert [item["id"] for item in listed.json()["connections"]] == [created["connection"]["id"]]

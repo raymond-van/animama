@@ -16,6 +16,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import secrets
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Final
 from uuid import uuid4
@@ -55,6 +56,35 @@ class GenerationConnectionNameError(GenerationError):
     """A connection's name is empty, too long or holds a character that cannot be stored."""
 
     code = "generation_connection_name_invalid"
+
+
+@dataclass(frozen=True, slots=True)
+class ConnectionSetup:
+    """What a person gives their agent client to use a new connection (decision D29).
+
+    Three forms of the same address and token, each ready to copy: the
+    request header any client sends, the command that adds the connector to
+    Claude Code, and the connection code the desktop extension takes as its
+    one setting. They are built here, not in the page: browser code holds no
+    credential header, even as text to show.
+    """
+
+    header: str
+    claude_code_command: str
+    connection_code: str
+
+
+def connection_setup(address: str, token: str, *, server_name: str) -> ConnectionSetup:
+    """The setup strings for a connection's ``address`` and ``token``; ``server_name`` is what a client lists it as."""
+
+    header = f"Authorization: Bearer {token}"
+    return ConnectionSetup(
+        header=header,
+        claude_code_command=(
+            f'claude mcp add --transport http {server_name} {address} --header "{header}" --scope user'
+        ),
+        connection_code=f"{address}#{token}",
+    )
 
 
 def token_hash(token: str) -> str:
@@ -219,7 +249,9 @@ __all__ = [
     "TOKEN_PREFIX",
     "USE_RECORD_INTERVAL",
     "ConnectionService",
+    "ConnectionSetup",
     "GenerationConnectionLimitError",
     "GenerationConnectionNameError",
+    "connection_setup",
     "token_hash",
 ]

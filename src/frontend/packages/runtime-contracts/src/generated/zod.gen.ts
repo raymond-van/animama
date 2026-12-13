@@ -3306,10 +3306,17 @@ export const zPyGenerationConnectionCreate = z.object({
  * PyGenerationConnectionCreated
  *
  * A new connection with its token and address. The token is in this one answer and nowhere afterwards.
+ *
+ * ``header``, ``claude_code_command`` and ``connection_code`` are the same
+ * address and token in the three forms a client takes them, ready to copy:
+ * the page shows them and builds none of them.
  */
 export const zPyGenerationConnectionCreated = z.object({
     address: z.string(),
+    claude_code_command: z.string(),
     connection: zPyGenerationConnection,
+    connection_code: z.string(),
+    header: z.string(),
     token: z.string()
 });
 
@@ -3439,7 +3446,7 @@ export const zPyGenerationFramesWanted = z.object({
  *
  * ``revision`` is what the page sends with its next poll. ``checks`` are
  * connector drafts whose current version waits for the page's checks, the
- * oldest first and a few at a time. ``frames`` are the review sheets tool
+ * newest first and a few at a time. ``frames`` are the review sheets tool
  * calls wait for. ``conversations`` are the connector conversations that
  * changed since the revision the page polled with.
  */

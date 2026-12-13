@@ -5808,13 +5808,29 @@ export type PyGenerationConnectionCreate = {
  * PyGenerationConnectionCreated
  *
  * A new connection with its token and address. The token is in this one answer and nowhere afterwards.
+ *
+ * ``header``, ``claude_code_command`` and ``connection_code`` are the same
+ * address and token in the three forms a client takes them, ready to copy:
+ * the page shows them and builds none of them.
  */
 export type PyGenerationConnectionCreated = {
     /**
      * Address
      */
     address: string;
+    /**
+     * Claude Code Command
+     */
+    claude_code_command: string;
     connection: PyGenerationConnection;
+    /**
+     * Connection Code
+     */
+    connection_code: string;
+    /**
+     * Header
+     */
+    header: string;
     /**
      * Token
      */
@@ -5874,7 +5890,7 @@ export type PyGenerationConnectorScope = {
  *
  * ``revision`` is what the page sends with its next poll. ``checks`` are
  * connector drafts whose current version waits for the page's checks, the
- * oldest first and a few at a time. ``frames`` are the review sheets tool
+ * newest first and a few at a time. ``frames`` are the review sheets tool
  * calls wait for. ``conversations`` are the connector conversations that
  * changed since the revision the page polled with.
  */
