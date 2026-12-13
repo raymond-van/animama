@@ -777,8 +777,8 @@ The full record is in Phase 8. What was not expected:
   both set-ups, the address with a header and the desktop extension (D29).
   The live trials of item 8 are agreed, each within a number of requests he
   sets before it runs.
-- 2026-12-13, agent, during the build: **D22's third item is narrowed, and
-  this waits for the owner's confirmation.** As approved it refused a
+- 2026-12-13, agent, during the build: **D22's third item is narrowed.**
+  As approved it refused a
   request with any `Sec-Fetch-*` header. A probe in the build showed that
   Node's own `fetch` (Node 24) adds `Sec-Fetch-Mode: cors` to a plain
   `POST`, with no `Origin`, `Sec-Fetch-Site` or `Sec-Fetch-Dest`. The rule
@@ -787,8 +787,10 @@ The full record is in Phase 8. What was not expected:
   `Sec-Fetch-Site` and `Sec-Fetch-Dest`: the headers a browser attaches to
   a page's request and a page cannot remove, and the same three the
   desktop's private controls already refuse. A page is kept out as before,
-  since it always sends `Origin` with a `POST`. If the owner prefers the
-  stricter wording, the change is one line and one test.
+  since it always sends `Origin` with a `POST`.
+- 2026-12-13, owner: **the narrowed third item of D22 is confirmed**:
+  refuse `Origin`, `Sec-Fetch-Site` and `Sec-Fetch-Dest`, and allow
+  `Sec-Fetch-Mode`.
 
 ## Phased implementation
 
@@ -2759,10 +2761,10 @@ this rule alone, and no other request is judged by it:
    page always sends `Origin` with a `POST`, and a browser attaches the
    other two and cannot leave them out, so no page is admitted, even one
    that holds a token, and no answer carries a cross-origin header.
-   Corrected after G6, and waiting for the owner's confirmation: as
-   approved, this item refused every `Sec-Fetch-*` header, but Node's own
-   `fetch` sends `Sec-Fetch-Mode: cors` on every request, so that wording
-   would have refused clients built on Node (Decision Log, 2026-12-13).
+   Corrected after G6 and confirmed by the owner: as first approved, this
+   item refused every `Sec-Fetch-*` header, but Node's own `fetch` sends
+   `Sec-Fetch-Mode: cors` on every request, so that wording would have
+   refused clients built on Node (Decision Log, 2026-12-13).
 4. It carries one `Authorization: Bearer <token>` whose hash is a
    connection's, compared in constant time before the request reaches a
    route.
