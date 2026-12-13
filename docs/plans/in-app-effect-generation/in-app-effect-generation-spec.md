@@ -2,9 +2,11 @@
 
 Status: Agreed
 Owner decision: accepted as written by the owner on 2026-11-28, including
-decisions 1 to 11 and the choices this draft proposed (P1 to P13).
-Authority: this draft. The owner chose to keep it unpublished for now; it is
-published as the owning issue when implementation is authorized.
+decisions 1 to 11 and the choices this draft proposed (P1 to P13), and
+approved again on 2026-12-13.
+Authority: [#998](https://github.com/raymond-van/animama/issues/998). This
+file is a snapshot of that issue captured 2026-12-13T20:19:52Z; change the
+issue, not this file.
 
 ## Problem and intended users
 
@@ -445,15 +447,16 @@ Related work: #942 (the assistant, ADR 0041), chat image input (#904, ADR
 
 ## Spec
 
-This document. No issue is published yet.
+This issue.
 
 ## ExecPlan
 
-Drafted on 2026-12-13 as
-[in-app-effect-generation-execplan.md](in-app-effect-generation-execplan.md).
-The owner approved it on 2026-12-13, including D1 to D21; no phase is
-authorized yet. It opens with a feasibility phase for C1 to C4.
+Approved by the owner on 2026-12-13 (G0), including D1 to D21; workspace
+setup and Phase 0 (the feasibility trial for C1 to C4) were authorized the
+same day. The reviewed plan is
+[in-app-effect-generation-execplan.md](https://github.com/raymond-van/animama/blob/f31f19b8d60b9099aba01fa71db24b1c3c2f94d1/docs/plans/in-app-effect-generation/in-app-effect-generation-execplan.md),
+kept current on branch `feat/in-app-effect-generation`.
 
 ## Delivery links
 
-To be added.
+To be added as phases complete.

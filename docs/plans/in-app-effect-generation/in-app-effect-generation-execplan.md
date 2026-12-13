@@ -1,22 +1,24 @@
 # Generate effects in the app: art, then Avatar, Particle and Scene Effects
 
-Source agreement: the agreed [spec](in-app-effect-generation-spec.md) at
-`c4c41e9a8`. The owner accepted it on 2026-11-28, including decisions 1 to 11
-and P1 to P13, and approved it again on 2026-12-13. It is not yet published
-as an issue; workspace setup publishes it (G8).
-Authorized scope: no phase yet. The owner approved this plan on 2026-12-13
-(G0), including D1 to D21. Gates G1 to G8 still apply where the phases name
-them.
+Source agreement: [#998](https://github.com/raymond-van/animama/issues/998),
+published on 2026-12-13 from the agreed [spec](in-app-effect-generation-spec.md)
+and captured at 2026-12-13T20:19:52Z. The owner accepted the spec on
+2026-11-28, including decisions 1 to 11 and P1 to P13, and approved it again
+on 2026-12-13.
+Authorized scope: workspace setup and Phase 0. The owner approved this plan
+on 2026-12-13 (G0), including D1 to D21, and authorized that range the same
+day. Gates G1 to G7 still apply where the phases name them.
 Planning baseline: `origin/main` at `51dd342f1` for the effect creators, the
 effect scripts, the model catalog and content save.
 `origin/feat/in-app-generation-phases-4-7` at `1724283c6` for the
 assistant's backend and the Generate page; that branch is not merged. Line
 numbers below refer to those two revisions and come from read-only surveys
 on 2026-12-13.
-Workspace: this plan and the spec are on branch
-`docs/in-app-effect-generation-spec`, which is local and unpushed.
-Implementation uses a task branch `feat/in-app-effect-generation`, created at
-workspace setup. No stack is running for this work.
+Workspace: worktree `relaxed-mccarthy-5151bc`, branch
+`feat/in-app-effect-generation`, created at `f31f19b8d` (which contains
+`origin/main` `51dd342f1`) and pushed. The spec and this plan were drafted on
+the local branch `docs/in-app-effect-generation-spec`. No stack is running
+for this work.
 
 ## Purpose and context
 
@@ -228,7 +230,10 @@ an attached image only when the person offered it as art to work from.
   (2026-12-13).
 - [x] G0: the owner approved this plan, including D1 to D21 (2026-12-13).
   No phase is authorized yet.
-- [ ] Workspace setup and spec publication (G8).
+- [x] Workspace setup (2026-12-13): the spec published as #998 and read
+  back, the snapshot refreshed, branch `feat/in-app-effect-generation`
+  created and pushed, this plan linked in #998 at `f31f19b8d`, the issue
+  set to `triage:ready-for-agent` (G8).
 - [ ] Phase 0: feasibility trial (C1 to C4). Needs G1 and G2.
 - [ ] #942 Phases 4 to 7 merged to `main` (needed from Phase 1 on).
 - [ ] Phase 1: art fixes, effect checks, sheets and guidance in app source.
@@ -293,6 +298,8 @@ From the planning surveys (2026-12-13):
   after the owner agrees (G3).
 - 2026-12-13, owner: this plan is approved at G0, including D1 to D21. No
   phase is authorized yet.
+- 2026-12-13, owner: workspace setup and Phase 0 are authorized, including
+  publishing the spec and pushing the task branch. G1 and G2 stay open.
 - 2026-12-13, agent proposals, approved by the owner at G0. D19 departs from
   the default of one pull request a plan. D20 answers a question the spec left to the
   plan. D21 narrows what the assistant writes. The rest are implementation
@@ -879,6 +886,7 @@ request.
   completes, the art fixes run, and a draft saves. The agent drives the
   app only after the owner's go-ahead.
 - **G8.** Publication of the spec as the parent issue, at workspace setup.
+  Passed on 2026-12-13 (#998).
 
 Outside this repository: at its next repin, Animama Cloud admits each new
 `local-http` major, keeps `content_generation` false, and gains the image
