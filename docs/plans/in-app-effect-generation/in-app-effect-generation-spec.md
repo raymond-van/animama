@@ -451,8 +451,8 @@ This document. No issue is published yet.
 
 Drafted on 2026-12-13 as
 [in-app-effect-generation-execplan.md](in-app-effect-generation-execplan.md).
-It awaits the owner's review, and opens with a feasibility phase for C1 to
-C4.
+The owner approved it on 2026-12-13, including D1 to D21; no phase is
+authorized yet. It opens with a feasibility phase for C1 to C4.
 
 ## Delivery links
 

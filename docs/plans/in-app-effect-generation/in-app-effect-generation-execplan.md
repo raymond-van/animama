@@ -4,8 +4,9 @@ Source agreement: the agreed [spec](in-app-effect-generation-spec.md) at
 `c4c41e9a8`. The owner accepted it on 2026-11-28, including decisions 1 to 11
 and P1 to P13, and approved it again on 2026-12-13. It is not yet published
 as an issue; workspace setup publishes it (G8).
-Authorized scope: none yet. The owner asked for this plan on 2026-12-13 and
-has not reviewed it (G0). D1 to D21 below are proposals until then.
+Authorized scope: no phase yet. The owner approved this plan on 2026-12-13
+(G0), including D1 to D21. Gates G1 to G8 still apply where the phases name
+them.
 Planning baseline: `origin/main` at `51dd342f1` for the effect creators, the
 effect scripts, the model catalog and content save.
 `origin/feat/in-app-generation-phases-4-7` at `1724283c6` for the
@@ -225,7 +226,8 @@ an attached image only when the person offered it as art to work from.
 - [x] Spec agreed (2026-11-28) and approved again (2026-12-13).
 - [x] Plan drafted from read-only surveys of `51dd342f1` and `1724283c6`
   (2026-12-13).
-- [ ] G0: owner review of this plan, including D1 to D21.
+- [x] G0: the owner approved this plan, including D1 to D21 (2026-12-13).
+  No phase is authorized yet.
 - [ ] Workspace setup and spec publication (G8).
 - [ ] Phase 0: feasibility trial (C1 to C4). Needs G1 and G2.
 - [ ] #942 Phases 4 to 7 merged to `main` (needed from Phase 1 on).
@@ -289,8 +291,10 @@ From the planning surveys (2026-12-13):
   redesign; ask before any image-model spend; phases run the checks their
   changes affect, and the full pre-push suite runs on a final candidate
   after the owner agrees (G3).
-- 2026-12-13, agent proposals, awaiting G0. D19 departs from the default of
-  one pull request a plan. D20 answers a question the spec left to the
+- 2026-12-13, owner: this plan is approved at G0, including D1 to D21. No
+  phase is authorized yet.
+- 2026-12-13, agent proposals, approved by the owner at G0. D19 departs from
+  the default of one pull request a plan. D20 answers a question the spec left to the
   plan. D21 narrows what the assistant writes. The rest are implementation
   choices inside the agreed behavior.
   - **D1. The backend builds the run and holds the image-model credential;
@@ -432,7 +436,7 @@ Findings and Revisions are recorded under that phase as it runs.
 
 ### Workspace setup
 
-After G0 and the owner's authorization:
+After the owner authorizes the first phases:
 
 1. Publish the agreed spec as a parent issue with the parent form's
    content, read it back, and refresh the spec file as a snapshot with the
@@ -855,7 +859,8 @@ request.
 
 ### Gates
 
-- **G0.** Owner review of this plan, including D1 to D21.
+- **G0.** Owner review of this plan, including D1 to D21. Passed on
+  2026-12-13.
 - **G1.** A live ChatGPT plan account for Phase 0 and the manual checks.
   The account holder signs in themself. At most 30 requests in Phase 0 and
   ten runs in each later manual check.
