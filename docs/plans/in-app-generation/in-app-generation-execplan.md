@@ -358,8 +358,9 @@ provider, and, in Phase 8, an outside client and the backend.
   tests (the assistant, migrations, contracts and the audio.cpp server),
   ruff, mypy, the import boundary, the licence record, the CI policy tests,
   the regenerated client, types, i18n, lint, Prettier, the journeys' type
-  check and the web unit suite (7,626). Not run: journeys and the full
-  pre-push suite (G3).
+  check and the web unit suite (7,626). The package-set comparison passed
+  on the merge commit `8e253d6ee` against `51dd342f1`. Not run: journeys
+  and the full pre-push suite (G3).
 - [ ] Phase 8: the connector (C4).
 - [ ] Phase 9: acceptance and closing records.
 
