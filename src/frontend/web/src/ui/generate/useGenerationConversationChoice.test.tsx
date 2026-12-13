@@ -124,6 +124,32 @@ describe("useGenerationConversationChoice", () => {
     expect(result().conversationId).toBe("on-page");
   });
 
+  it("lists a paired client's conversations with the page's own", async () => {
+    server.conversations = [
+      generationConversation({
+        id: "from-client",
+        scope: {
+          kind: "connector",
+          connection_id: "connection-1",
+          connection_name: "Claude Code",
+        },
+      }),
+      generationConversation({
+        id: "in-creator",
+        scope: { kind: "creator", intent: "gesture", catalog_item_id: null },
+      }),
+      generationConversation({ id: "on-page" }),
+    ];
+    const result = await mount();
+    expect(result().conversations.map(({ id }) => id)).toEqual([
+      "from-client",
+      "on-page",
+    ]);
+    // Written to most recently, so the page opens on it; none is started.
+    expect(result().conversationId).toBe("from-client");
+    expect(server.created).toBe(0);
+  });
+
   it("starts a new conversation and reopens an earlier one", async () => {
     server.conversations = [generationConversation({ id: "older" })];
     const result = await mount();

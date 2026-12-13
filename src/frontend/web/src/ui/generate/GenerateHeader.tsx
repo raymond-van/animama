@@ -1,5 +1,6 @@
 import {
   BotMessageSquare,
+  CableIcon,
   HistoryIcon,
   MessageSquarePlusIcon,
   Trash2Icon,
@@ -185,6 +186,17 @@ export function GenerateConversationMenu({
                     <span className="block truncate">
                       {conversation.title.trim() || t("header.untitled")}
                     </span>
+                    {conversation.scope.kind === "connector" ? (
+                      // A paired client's conversation, under its connection's name.
+                      <span
+                        className="text-muted-foreground block truncate text-xs"
+                        data-testid="generate-conversation-connection"
+                      >
+                        {t("header.fromConnection", {
+                          name: conversation.scope.connection_name,
+                        })}
+                      </span>
+                    ) : null}
                     {updated > 0 ? (
                       <span className="text-muted-foreground block text-xs">
                         {formatters.dateTime(updated)}
@@ -219,14 +231,18 @@ export function GenerateConversationMenu({
 
 /**
  * The Generate page's header in the creators' header shape: the page's name,
- * the conversation actions, and the assistant's model at the end.
+ * the conversation actions, and at the end the way to Connections and the
+ * assistant's model.
  */
 export function GenerateHeader({
   conversationMenu,
   modelControl,
+  onOpenConnections,
 }: {
   conversationMenu: ReactNode;
   modelControl: ReactNode;
+  /** Open the Connections dialog, where an outside agent client is paired. */
+  onOpenConnections?: () => void;
 }) {
   const { t } = useTranslation("generate");
   return (
@@ -240,7 +256,23 @@ export function GenerateHeader({
           </div>
         </div>
         {conversationMenu}
-        <div className="ml-auto flex min-w-0 items-center">{modelControl}</div>
+        <div className="ml-auto flex min-w-0 items-center gap-2 lg:gap-1.5 2xl:gap-3">
+          {onOpenConnections ? (
+            <Button
+              type="button"
+              variant="outline"
+              className={`${HEADER_BUTTON_CLASS_NAME} shrink-0 2xl:w-auto 2xl:px-3`}
+              aria-label={t("connections.open")}
+              title={t("connections.open")}
+              data-testid="generate-connections"
+              onClick={onOpenConnections}
+            >
+              <CableIcon className="size-4" aria-hidden="true" />
+              <span className="hidden 2xl:inline">{t("connections.open")}</span>
+            </Button>
+          ) : null}
+          {modelControl}
+        </div>
       </div>
     </header>
   );

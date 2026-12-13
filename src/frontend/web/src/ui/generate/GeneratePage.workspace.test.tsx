@@ -2,6 +2,7 @@
 import { act, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
+  PyGenerationConnection,
   PyGenerationConversationSnapshot,
   PyGenerationDraft,
 } from "@animama/runtime-contracts/api-types";
@@ -39,6 +40,7 @@ const fixture = vi.hoisted(() => ({
   workerInput: null as {
     conversationId: string | null;
     avatarExpressionNames: unknown;
+    connectorWork?: unknown;
   } | null,
   /** The sandbox entries the preview provider was given, render by render. */
   sandbox: [] as (readonly Record<string, unknown>[] | undefined)[],
@@ -91,6 +93,7 @@ vi.mock("./useDraftWorker", async (importOriginal) => {
       conversationId: string | null;
       drafts: readonly PyGenerationDraft[];
       avatarExpressionNames: unknown;
+      connectorWork?: unknown;
     }): DraftWorker => {
       fixture.workerInput = input;
       const validations = useMemo(
@@ -138,6 +141,16 @@ const server = {
   generation: { model_provider_id: "model-1" } as Record<string, unknown>,
   /** The Library's preview route, which resolves a draft's effects. */
   effects: createEffectLibraryServer(),
+  /** The clients paired with this installation. */
+  connections: [] as PyGenerationConnection[],
+  /** A paired client's conversation, written to after the page's own. */
+  client: null as PyGenerationConversationSnapshot | null,
+  /** The page's long polls, each held until the test answers it. */
+  polls: [] as {
+    revision: string | null;
+    signal: AbortSignal;
+    answer: (body: Record<string, unknown>) => void;
+  }[],
 };
 
 async function fetch(request: Request): Promise<Response> {
@@ -169,14 +182,40 @@ async function fetch(request: Request): Promise<Response> {
     server.streams.push(stream);
     return stream.response;
   }
+  if (pathname === "/v1/generation/connections")
+    return jsonResponse({
+      address: "http://127.0.0.1:8000/connector/mcp",
+      limit: 5,
+      connections: server.connections,
+    });
+  if (pathname === "/v1/generation/connector/work")
+    return new Promise((resolve, reject) => {
+      server.polls.push({
+        revision: new URL(request.url).searchParams.get("revision"),
+        signal: request.signal,
+        answer: (body) =>
+          resolve(
+            jsonResponse({
+              checks: [],
+              frames: [],
+              conversations: [],
+              ...body,
+            }),
+          ),
+      });
+      request.signal.addEventListener("abort", () =>
+        reject(new DOMException("The request was aborted.", "AbortError")),
+      );
+    });
   if (pathname.endsWith("/conversations"))
     return jsonResponse({
       conversations: [
+        ...(server.client ? [server.client.conversation] : []),
         server.snapshot.conversation,
         ...(server.earlier ? [server.earlier.conversation] : []),
       ],
     });
-  for (const snapshot of [server.snapshot, server.earlier])
+  for (const snapshot of [server.snapshot, server.earlier, server.client])
     if (
       snapshot &&
       pathname.endsWith(`/conversations/${snapshot.conversation.id}`)
@@ -241,6 +280,9 @@ beforeEach(() => {
   server.model = {};
   server.generation = { model_provider_id: "model-1" };
   server.effects = createEffectLibraryServer();
+  server.connections = [];
+  server.client = null;
+  server.polls = [];
   fixture.player = [];
   fixture.workerInput = null;
   fixture.sandbox = [];
@@ -796,5 +838,278 @@ describe("the Generate page's workspace", () => {
     await settle();
     expect(find("generate-setup")).toBeNull();
     expect(find("generate-conversation")).not.toBeNull();
+  });
+});
+
+describe("the Generate page's workspace, with a paired client", () => {
+  const CLAUDE_CODE: PyGenerationConnection = {
+    id: "connection-1",
+    name: "Claude Code",
+    created_at: "2026-12-13T10:00:00Z",
+    last_used_at: null,
+  };
+  /** The conversation a client started through its connection, with one draft. */
+  const clientConversation = () =>
+    generationSnapshot({
+      conversation: generationConversation({
+        id: "conversation-9",
+        title: "Salute",
+        scope: {
+          kind: "connector",
+          connection_id: CLAUDE_CODE.id,
+          connection_name: CLAUDE_CODE.name,
+        },
+      }),
+      drafts: [
+        generationDraft({
+          id: "draft-9",
+          conversation_id: "conversation-9",
+          status: "ready",
+          checked_version: 1,
+          project: gestureProject({ name: "Salute" }),
+        }),
+      ],
+    });
+  /** End the poll in flight with what the backend has to say. */
+  const answerPoll = async (body: Record<string, unknown>) => {
+    await act(async () => {
+      server.polls.at(-1)!.answer(body);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    await settle();
+  };
+  const request = () => find("generate-request") as HTMLTextAreaElement;
+
+  it("holds no poll without a connection, and one for as long as the workspace shows with one", async () => {
+    await open();
+    expect(server.polls).toEqual([]);
+    mounted!.unmount();
+    mounted!.container.remove();
+
+    server.connections = [CLAUDE_CODE];
+    await open();
+    expect(server.polls.map(({ revision }) => revision)).toEqual(["-1"]);
+    // What an answer asks goes to the draft worker, whatever is on screen.
+    const waiting = generationDraft({
+      id: "draft-9",
+      conversation_id: "conversation-9",
+    });
+    const frames = [
+      { draft_id: "draft-8", version: 2, conversation_id: "conversation-9" },
+    ];
+    await answerPoll({ revision: 3, checks: [waiting], frames });
+    expect(fixture.workerInput!.conversationId).toBe("conversation-1");
+    expect(fixture.workerInput!.connectorWork).toEqual({
+      checks: [waiting],
+      frames,
+    });
+    expect(server.polls.map(({ revision }) => revision)).toEqual(["-1", "3"]);
+
+    // Model setup takes the workspace away, and the poll with it.
+    await click(find("generate-model-control"));
+    await click(find("generate-model-setup"));
+    expect(server.polls.at(-1)!.signal.aborted).toBe(true);
+    expect(server.polls).toHaveLength(2);
+    await click(find("generate-setup-done"));
+    await settle();
+    expect(server.polls).toHaveLength(3);
+    expect(server.polls.at(-1)!.signal.aborted).toBe(false);
+  });
+
+  it("shows the workspace without a model once a connection exists, with the request field off", async () => {
+    server.generation = {};
+    server.connections = [CLAUDE_CODE];
+    await open();
+    expect(find("generate-setup")).toBeNull();
+    // The conversation, its drafts and the preview are all there.
+    expect(find("generate-conversation")!.textContent).toContain(
+      "Here is a shy wave.",
+    );
+    expect(findAll("generate-draft-card")).toHaveLength(2);
+    expect(find("stage")!.dataset.draftId).toBe("draft-2");
+    expect(server.polls).toHaveLength(1);
+
+    expect(request().disabled).toBe(true);
+    expect((find("generate-send") as HTMLButtonElement).disabled).toBe(true);
+    expect(find("generate-requests-off")!.textContent).toContain(
+      "The assistant has no model yet, so it takes no request here. Drafts your connected clients write still appear.",
+    );
+    expect(find("generate-revision-target")).toBeNull();
+    expect(find("generate-references")).toBeNull();
+
+    // The one line's button opens Model setup, which leads back here.
+    await click(find("generate-requests-off-setup"));
+    expect(find("generate-setup")).not.toBeNull();
+    expect(find("generate-conversation")).toBeNull();
+    await click(find("generate-setup-done"));
+    await settle();
+    expect(find("generate-conversation")).not.toBeNull();
+    expect(server.runs).toEqual([]);
+  });
+
+  it("opens the Connections dialog from the header", async () => {
+    server.connections = [CLAUDE_CODE];
+    await open();
+    expect(find("generate-connections-dialog")).toBeNull();
+    await click(find("generate-connections"));
+    await settle();
+    const dialog = find("generate-connections-dialog")!;
+    expect(
+      [
+        ...dialog.querySelectorAll<HTMLElement>(
+          '[data-testid="generate-connection"]',
+        ),
+      ].map((row) => row.dataset.connectionId),
+    ).toEqual(["connection-1"]);
+    // The workspace stays behind it, and so does its poll.
+    expect(find("generate-conversation")).not.toBeNull();
+    expect(server.polls.at(-1)!.signal.aborted).toBe(false);
+  });
+
+  it("shows a client's conversation with its drafts, takes no request there and starts no run", async () => {
+    server.connections = [CLAUDE_CODE];
+    server.client = clientConversation();
+    await open();
+    // Written to most recently, so the page opens on it.
+    expect(fixture.workerInput!.conversationId).toBe("conversation-9");
+    expect(
+      findAll("generate-draft-card").map((card) => card.dataset.draftId),
+    ).toEqual(["draft-9"]);
+    expect(find("stage")!.dataset.draftId).toBe("draft-9");
+    expect(find("controls")!.dataset.playable).toBe("true");
+
+    // The request field is off, and says whose drafts these are.
+    expect(request().disabled).toBe(true);
+    expect((find("generate-send") as HTMLButtonElement).disabled).toBe(true);
+    expect(find("generate-requests-off")!.textContent).toBe(
+      "These drafts are written through the connection “Claude Code”. Revise them from that client, or in a creator after Save or Open in creator.",
+    );
+    expect(find("generate-conversation")!.textContent).toContain(
+      "Drafts from Claude Code",
+    );
+    // No choice of kind and no references: nothing is asked here.
+    expect(find("generate-kind-gesture")).toBeNull();
+    expect(find("generate-references")).toBeNull();
+    // Whatever is tried, no run is started on it.
+    type("make it sharper");
+    await click(find("generate-send"));
+    await act(async () => {
+      request().dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+      );
+    });
+    await settle();
+    expect(server.runs).toEqual([]);
+    expect(find("generate-progress")).toBeNull();
+
+    // Everything else is as on any conversation.
+    const card = findAll("generate-draft-card")[0]!;
+    for (const testId of ["generate-draft-save", "generate-draft-discard"])
+      expect(
+        card.querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)!
+          .disabled,
+      ).toBe(false);
+    const menu = find("generate-conversations-menu")!;
+    await act(async () => {
+      menu.focus();
+      menu.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+      );
+    });
+    const items = findAll("generate-conversation-item");
+    expect(items.map((item) => item.dataset.conversationId)).toEqual([
+      "conversation-9",
+      "conversation-1",
+    ]);
+    expect(
+      items[0]!.querySelector(
+        '[data-testid="generate-conversation-connection"]',
+      )!.textContent,
+    ).toBe("From Claude Code");
+    expect(
+      (find("generate-conversation-discard") as HTMLElement).getAttribute(
+        "aria-disabled",
+      ),
+    ).toBeNull();
+
+    // The page's own conversation still takes requests.
+    await click(items[1]);
+    await settle();
+    expect(request().disabled).toBe(false);
+    expect(find("generate-requests-off")).toBeNull();
+  });
+
+  it("opens the conversation a client has just written to while the one on screen is empty", async () => {
+    server.connections = [CLAUDE_CODE];
+    server.snapshot = generationSnapshot();
+    await open();
+    expect(find("generate-conversation")!.textContent).toContain(
+      "Describe a Gesture",
+    );
+    // What changed before the page was polling is not a reason to move.
+    await answerPoll({ revision: 4, conversations: ["conversation-7"] });
+    expect(fixture.workerInput!.conversationId).toBe("conversation-1");
+
+    // The client stores its first draft.
+    server.client = clientConversation();
+    await answerPoll({ revision: 5, conversations: ["conversation-9"] });
+    expect(fixture.workerInput!.conversationId).toBe("conversation-9");
+    expect(
+      findAll("generate-draft-card").map((card) => card.dataset.draftId),
+    ).toEqual(["draft-9"]);
+    expect(find("generate-requests-off")!.textContent).toContain(
+      "“Claude Code”",
+    );
+    expect(server.polls.at(-1)!.revision).toBe("5");
+  });
+
+  it("stays on a conversation that holds anything, and lists the client's new one and its new drafts", async () => {
+    server.connections = [CLAUDE_CODE];
+    await open();
+    await answerPoll({ revision: 4 });
+    server.client = clientConversation();
+    await answerPoll({ revision: 5, conversations: ["conversation-9"] });
+    // Not moved: the person's own conversation stays on screen.
+    expect(fixture.workerInput!.conversationId).toBe("conversation-1");
+    expect(find("generate-conversation")!.textContent).toContain(
+      "Here is a shy wave.",
+    );
+
+    // The new conversation is in the menu, under its connection's name.
+    const menu = find("generate-conversations-menu")!;
+    await act(async () => {
+      menu.focus();
+      menu.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+      );
+    });
+    const item = document.querySelector<HTMLElement>(
+      '[data-testid="generate-conversation-item"][data-conversation-id="conversation-9"]',
+    )!;
+    expect(item.textContent).toContain("From Claude Code");
+    await click(item);
+    await settle();
+    expect(
+      findAll("generate-draft-card").map((card) => card.dataset.draftId),
+    ).toEqual(["draft-9"]);
+
+    // The client writes a second draft into the conversation now on screen.
+    server.client = {
+      ...server.client,
+      drafts: [
+        ...server.client.drafts,
+        generationDraft({
+          id: "draft-10",
+          conversation_id: "conversation-9",
+          position: 1,
+          status: "checking",
+          project: gestureProject({ name: "Curtsy" }),
+        }),
+      ],
+    };
+    await answerPoll({ revision: 6, conversations: ["conversation-9"] });
+    expect(
+      findAll("generate-draft-card").map((card) => card.dataset.draftId),
+    ).toEqual(["draft-9", "draft-10"]);
   });
 });

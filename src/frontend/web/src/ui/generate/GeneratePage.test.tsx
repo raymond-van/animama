@@ -16,6 +16,8 @@ import type { GenerationModelChoice } from "./useGenerationModel";
 const fixture = vi.hoisted(() => ({
   model: null as unknown,
   conversations: null as unknown,
+  /** The connections query, as far as the page reads it. */
+  connections: null as unknown,
   openSettings: null as ((target: string) => void) | null,
   toastError: vi.fn(),
 }));
@@ -25,6 +27,15 @@ vi.mock("./useGenerationModel", () => ({
 }));
 vi.mock("./useGenerationConversationChoice", () => ({
   useGenerationConversationChoice: () => fixture.conversations,
+}));
+vi.mock("@/query/hooks/useGenerationConnections", () => ({
+  useGenerationConnections: () => fixture.connections,
+}));
+// The dialog reads and changes the connections itself; it has its own tests.
+vi.mock("./connections/GenerateConnectionsDialog", () => ({
+  GenerateConnectionsDialog: ({ open }: { open: boolean }) => (
+    <div data-testid="connections-dialog" data-open={open} />
+  ),
 }));
 vi.mock("@/stores/app-settings-request-store", () => ({
   useAppSettingsOpener: () => fixture.openSettings,
@@ -86,6 +97,25 @@ function modelChoice(
   };
 }
 
+/** The connections as the page reads them: how many there are, or still loading. */
+function connectionsQuery(count = 0, isLoading = false) {
+  return {
+    isLoading,
+    data: isLoading
+      ? undefined
+      : {
+          address: "http://127.0.0.1:8000/connector/mcp",
+          limit: 5,
+          connections: Array.from({ length: count }, (_, index) => ({
+            id: `connection-${index + 1}`,
+            name: "Claude Code",
+            created_at: "2026-12-13T10:00:00Z",
+            last_used_at: null,
+          })),
+        },
+  };
+}
+
 function conversationChoice(
   overrides: Partial<GenerationConversationChoice> = {},
 ): GenerationConversationChoice {
@@ -120,6 +150,7 @@ const button = (root: ParentNode, text: string) =>
 beforeEach(() => {
   fixture.model = modelChoice();
   fixture.conversations = conversationChoice();
+  fixture.connections = connectionsQuery();
   fixture.openSettings = vi.fn();
   fixture.toastError.mockClear();
 });
@@ -276,6 +307,51 @@ describe("the Generate page", () => {
     const root = page();
     expect(root.textContent).toContain("Opening Generate…");
     expect(find("generate-setup")).toBeNull();
+  });
+
+  it("offers Connections in setup, for a person's own agent client", async () => {
+    page();
+    const setup = find("generate-setup")!;
+    expect(setup.textContent).toContain("Your own agent client");
+    expect(setup.textContent).toContain(
+      "This needs a connection, and no model here.",
+    );
+    expect(find("connections-dialog")!.dataset.open).toBe("false");
+    await click(find("generate-setup-connections"));
+    expect(find("connections-dialog")!.dataset.open).toBe("true");
+  });
+
+  it("opens on the workspace without a model once a connection exists", () => {
+    fixture.connections = connectionsQuery(1);
+    const root = page();
+    expect(find("generate-setup")).toBeNull();
+    expect(root.textContent).toContain("Opening Generate…");
+  });
+
+  it("waits for the connections before it shows setup to a person without a model", () => {
+    fixture.connections = connectionsQuery(0, true);
+    const root = page();
+    expect(find("generate-setup")).toBeNull();
+    expect(root.textContent).toContain("Opening Generate…");
+
+    // None after all: setup comes first.
+    fixture.connections = connectionsQuery(0);
+    page();
+    expect(find("generate-setup")).not.toBeNull();
+  });
+
+  it("keeps the Connections dialog open while the first connection replaces setup with the workspace", async () => {
+    const root = page();
+    await click(find("generate-setup-connections"));
+    const dialog = find("connections-dialog")!;
+    // The connection is added in the dialog.
+    fixture.connections = connectionsQuery(1);
+    page();
+    expect(find("generate-setup")).toBeNull();
+    expect(root.textContent).toContain("Opening Generate…");
+    // The same dialog, still open: its one-time values are not lost.
+    expect(find("connections-dialog")).toBe(dialog);
+    expect(dialog.dataset.open).toBe("true");
   });
 
   it("takes every word of setup from the catalogs", async () => {

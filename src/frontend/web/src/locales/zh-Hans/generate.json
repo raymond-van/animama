@@ -7,6 +7,10 @@
     "kindLabel": "新草稿的类型",
     "label": "给助手的请求",
     "newDraftInstead": "改为写一份新草稿",
+    "off": {
+      "connector": "这些草稿通过连接“{{name}}”编写。请在该客户端中修改，或在保存或“在创作器中打开”之后在创作器中修改。",
+      "noModel": "助手还没有模型，因此这里不接受请求。已连接的客户端编写的草稿仍会显示。"
+    },
     "placeholder": "描述一个动作…",
     "placeholderReaction": "描述一个反应…",
     "revisePlaceholder": "说说要改什么…",
@@ -15,6 +19,75 @@
     "stop": "停止助手",
     "tooLong": "请将请求缩短到 {{max}} 个字符以内。",
     "writesNew": "下一条消息将写一份新草稿。"
+  },
+  "connections": {
+    "add": {
+      "action": "添加连接",
+      "adding": "正在添加…",
+      "failed": "无法添加连接。",
+      "limit": "你已有 {{limit}} 个连接，已达上限。请先解除一个，再添加新的。",
+      "nameInvalid": "请为连接取一个单行名称，最多 {{max}} 个字符。",
+      "nameLabel": "新连接的名称"
+    },
+    "copy": {
+      "action": "复制",
+      "done": "已复制。",
+      "failed": "无法复制。请选中文本后自行复制。"
+    },
+    "created": {
+      "claudeCode": {
+        "copy": "复制命令",
+        "steps": "在终端中运行此命令。然后开始一个新会话，请它为 Animama 编写动作或反应。",
+        "title": "Claude Code"
+      },
+      "desktop": {
+        "allow": "在对话中提出请求，并在 Claude 询问时允许使用这些工具。",
+        "codeLabel": "连接码",
+        "copy": "复制连接码",
+        "download": "下载扩展文件",
+        "install": "下载扩展文件，并在 Claude 设置的“扩展”页面中安装。",
+        "paste": "将连接码粘贴到该扩展唯一的设置项中。",
+        "title": "Claude 桌面应用"
+      },
+      "done": "完成",
+      "notes": {
+        "cloud": "Claude 在其云端运行的对话无法看到这台电脑上的扩展。",
+        "keepOpen": "客户端工作期间，请保持 Animama 的生成页面打开。检查的运行和帧的绘制都由该页面完成。",
+        "organization": "组织可能会禁止通过文件安装扩展。"
+      },
+      "once": "下面几行中的令牌只在此时显示。Animama 无法再次显示它，请在离开前复制客户端需要的内容。",
+      "other": {
+        "addressLabel": "地址",
+        "copyAddress": "复制地址",
+        "copyHeader": "复制标头",
+        "headerLabel": "标头",
+        "intro": "在客户端添加 HTTP MCP 服务器的位置，填入此地址和此标头。",
+        "title": "其他客户端"
+      },
+      "title": "已添加“{{name}}”"
+    },
+    "description": "通过连接，你自己的智能体客户端（例如 Claude Code 或 Claude 桌面应用）可以用该客户端的模型编写草稿。Animama 会检查这些草稿并在此页面列出，你可以在这里预览和保存。",
+    "list": {
+      "empty": "还没有连接。",
+      "lastUsed": "上次使用：{{date}}",
+      "made": "创建于 {{date}}",
+      "neverUsed": "尚未使用",
+      "revoke": "解除",
+      "revokeNamed": "解除“{{name}}”",
+      "title": "你的连接"
+    },
+    "loadFailed": "无法加载你的连接。",
+    "loading": "正在加载你的连接…",
+    "open": "连接",
+    "revoke": {
+      "confirm": "解除",
+      "description": "客户端将无法再通过此连接访问 Animama。它编写的草稿仍保留在各自的对话中。此操作无法撤销。",
+      "failed": "无法解除此连接。",
+      "title": "要解除“{{name}}”吗？"
+    },
+    "revoked": "已解除“{{name}}”。请同时在客户端中删除对应的条目或扩展。",
+    "title": "连接",
+    "unavailable": "连接要求 Animama 与客户端在同一台电脑上打开。此 Animama 是从另一台电脑打开的，因此无法在这里添加连接。"
   },
   "creator": {
     "appliesPose": "发送请求会切换到片段，结果将在那里播放。你修改过的关键帧姿势会先被应用。尚未保存的独立姿势需要先保存或丢弃。",
@@ -118,6 +191,7 @@
       "title": "要丢弃此对话吗？"
     },
     "discardConversation": "丢弃此对话…",
+    "fromConnection": "来自 {{name}}",
     "newConversation": "新对话",
     "untitled": "新对话",
     "waitForRun": "助手完成后可用。"
@@ -248,6 +322,8 @@
   },
   "setup": {
     "claudeNote": "Claude 的 API 密钥也可以使用。请在“应用设置 → 模型”的模型连接中添加它，或添加其他能够调用工具的模型。",
+    "clientNote": "使用 Claude Code、Claude 桌面应用或其他智能体客户端时，可以由该客户端的模型编写草稿，例如通过 Claude 订阅。这只需要一个连接，不需要在这里选择模型。",
+    "clientTitle": "你自己的智能体客户端",
     "description": "助手根据文字请求编写动作，然后进行检查和修复。它需要一个能够调用工具的模型。",
     "done": "返回生成",
     "modelsDescription": "助手无法使用的模型会连同原因一并列出。你的选择会被记住，并且可以随时更改。",
@@ -287,11 +363,15 @@
   },
   "transcript": {
     "answer": "{{question}} — {{answer}}",
+    "connectorDescription": "此对话的草稿由已配对的客户端编写。它的请求是在该客户端中提出的，不会显示在这里。",
+    "connectorTitle": "来自 {{name}} 的草稿",
     "emptyDescription": "说说虚拟形象该做什么，例如“害羞地轻轻挥手”。助手会写出草稿、进行检查，并在预览中播放。",
     "emptyTitle": "描述一个动作",
     "failed": "助手未能完成此请求。",
     "loadFailed": "无法加载此对话。",
     "loading": "正在加载对话…",
+    "noModelDescription": "要在这里向助手提出请求，请在“设置模型”中选择模型。已连接的客户端编写的草稿会显示在各自的对话中。",
+    "noModelTitle": "助手还没有模型",
     "references": {
       "examples": "感觉示例：{{names, list}}",
       "imagesUnused": "这些图片未发送给模型。",

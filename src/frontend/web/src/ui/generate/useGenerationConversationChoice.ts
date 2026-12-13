@@ -16,7 +16,10 @@ import {
 } from "@/query/mutations/useGenerationMutations";
 
 export type GenerationConversationChoice = {
-  /** The Generate page's own conversations, the most recently written to first. */
+  /**
+   * The conversations the Generate page lists, the most recently written to
+   * first: its own, and the ones paired clients started through a connection.
+   */
   conversations: PyGenerationConversation[];
   /** The conversation on screen; `null` until one is opened or started. */
   conversationId: string | null;
@@ -46,8 +49,10 @@ export type OpenGenerationConversation = [
 /**
  * Which assistant conversation the Generate page shows (R6.4). The page opens
  * on the conversation written to most recently, so a reload returns to it,
- * and starts the first one itself. Conversations started in a creator are
- * that creator's, and are not listed here.
+ * and starts the first one itself. A paired client's conversations (scope
+ * `connector`, decision D25) are listed with the page's own; the page cannot
+ * start one. Conversations started in a creator are that creator's, and are
+ * not listed here.
  *
  * The page holds the open conversation's id (`opened`), so the choice outlives
  * this hook: Model setup takes the workspace away, and the page comes back to
@@ -63,7 +68,10 @@ export function useGenerationConversationChoice(
   const [startFailed, setStartFailed] = useState(false);
   const starting = useRef(false);
   const conversations = useMemo(
-    () => (list.data ?? []).filter(({ scope }) => scope.kind === "page"),
+    () =>
+      (list.data ?? []).filter(
+        ({ scope }) => scope.kind === "page" || scope.kind === "connector",
+      ),
     [list.data],
   );
 

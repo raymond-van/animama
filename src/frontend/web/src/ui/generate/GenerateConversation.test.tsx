@@ -67,6 +67,7 @@ function conversation(
     framesStatus?: "idle" | "rendering" | "unavailable" | "failed";
     newDraftKind?: Parameters<typeof GenerateConversation>[0]["newDraftKind"];
     composerNote?: Parameters<typeof GenerateConversation>[0]["composerNote"];
+    requestsOff?: Parameters<typeof GenerateConversation>[0]["requestsOff"];
     references?: GenerateReferencesController;
   } = {},
 ) {
@@ -80,6 +81,7 @@ function conversation(
       framesStatus={options.framesStatus}
       newDraftKind={options.newDraftKind}
       composerNote={options.composerNote}
+      requestsOff={options.requestsOff}
       references={options.references}
     />
   );
@@ -304,6 +306,70 @@ describe("the conversation with the assistant", () => {
     expect(find("generate-request")!.getAttribute("placeholder")).toBe(
       "Say what to change…",
     );
+  });
+
+  describe("where the conversation takes no request", () => {
+    const OFF = {
+      note: <p>These drafts are written through a connection.</p>,
+      emptyTitle: "Drafts from Claude Code",
+      emptyDescription: "A paired client writes this conversation's drafts.",
+    };
+
+    it("turns the request field off, says why, and sends nothing", async () => {
+      const control = controller();
+      const root = conversation(control, {
+        requestsOff: OFF,
+        selectedDraft: generationDraft({ status: "ready" }),
+        snapshot: generationSnapshot({
+          drafts: [generationDraft({ status: "ready" })],
+        }),
+        newDraftKind: { value: "gesture", onChange: vi.fn() },
+        references: composerReferences(),
+      });
+      const field = find("generate-request") as HTMLTextAreaElement;
+      expect(field.disabled).toBe(true);
+      expect(field.getAttribute("placeholder")).toBeNull();
+      expect((find("generate-send") as HTMLButtonElement).disabled).toBe(true);
+      expect(find("generate-requests-off")!.textContent).toBe(
+        "These drafts are written through a connection.",
+      );
+      // Nothing about the next message: no draft to revise, no kind, no references.
+      expect(find("generate-revision-target")).toBeNull();
+      expect(find("generate-draft-kind")).toBeNull();
+      expect(find("generate-references")).toBeNull();
+      // The transcript says whose drafts these are, with no invitation to ask.
+      expect(root.textContent).toContain("Drafts from Claude Code");
+      expect(root.textContent).not.toContain("Describe a Gesture");
+      expect(find("generate-starters")).toBeNull();
+
+      // Even a request that got into the field is not sent.
+      type("make it bigger");
+      await click(find("generate-send"));
+      await act(async () => {
+        field.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+        );
+      });
+      expect(control.send).not.toHaveBeenCalled();
+    });
+
+    it("takes no answer to earlier questions and offers no retry", async () => {
+      const control = controller({
+        questions,
+        run: { failure: failure() },
+      });
+      conversation(control, { requestsOff: OFF, snapshot: askedSnapshot });
+      expect(
+        (find("generate-questions-submit") as HTMLButtonElement).disabled,
+      ).toBe(true);
+      expect(
+        (find("generate-questions-skip") as HTMLButtonElement).disabled,
+      ).toBe(true);
+      expect(find("generate-retry")).toBeNull();
+      await click(find("generate-questions-skip"));
+      expect(control.answer).not.toHaveBeenCalled();
+      expect(control.retry).not.toHaveBeenCalled();
+    });
   });
 
   it("shows the references row only where the page gives it references", () => {

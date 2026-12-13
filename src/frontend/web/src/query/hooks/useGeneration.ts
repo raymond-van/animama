@@ -5,6 +5,7 @@ import { useQuery, type QueryClient } from "@tanstack/react-query";
 import {
   getGenerationConversationV1GenerationConversationsConversationIdGet,
   listGenerationConversationsV1GenerationConversationsGet,
+  type Client,
 } from "@animama/runtime-contracts/sdk";
 import type {
   PyGenerationConversation,
@@ -77,6 +78,27 @@ export function useGenerationConversations() {
 }
 
 /**
+ * Read one conversation with its messages and drafts from the backend: the
+ * read behind `useGenerationConversation`, and behind a caller outside React
+ * that needs a conversation which is not on screen.
+ */
+export async function fetchGenerationConversation(
+  apiClient: Client,
+  conversationId: string,
+  signal?: AbortSignal,
+): Promise<PyGenerationConversationSnapshot> {
+  const { data } =
+    await getGenerationConversationV1GenerationConversationsConversationIdGet({
+      client: apiClient,
+      path: { conversation_id: conversationId },
+      signal,
+      responseValidator: undefined,
+      throwOnError: true,
+    });
+  return data;
+}
+
+/**
  * One conversation with its messages and drafts.
  *
  * A run's stream and the page's own actions write drafts into this cache
@@ -100,19 +122,8 @@ export function useGenerationConversation(conversationId: string | null) {
     refetchOnMount: "always",
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
-    queryFn: async ({ signal }) => {
-      const { data } =
-        await getGenerationConversationV1GenerationConversationsConversationIdGet(
-          {
-            client: apiClient,
-            path: { conversation_id: conversationId! },
-            signal,
-            responseValidator: undefined,
-            throwOnError: true,
-          },
-        );
-      return data;
-    },
+    queryFn: ({ signal }) =>
+      fetchGenerationConversation(apiClient, conversationId!, signal),
   });
 }
 

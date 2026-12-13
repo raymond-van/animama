@@ -7,6 +7,10 @@
     "kindLabel": "Kind of new draft",
     "label": "Request to the assistant",
     "newDraftInstead": "Write a new draft instead",
+    "off": {
+      "connector": "These drafts are written through the connection “{{name}}”. Revise them from that client, or in a creator after Save or Open in creator.",
+      "noModel": "The assistant has no model yet, so it takes no request here. Drafts your connected clients write still appear."
+    },
     "placeholder": "Describe a Gesture…",
     "placeholderReaction": "Describe a Reaction…",
     "revisePlaceholder": "Say what to change…",
@@ -15,6 +19,75 @@
     "stop": "Stop the assistant",
     "tooLong": "Shorten your request to {{max}} characters or fewer.",
     "writesNew": "Your next message writes a new draft."
+  },
+  "connections": {
+    "add": {
+      "action": "Add a connection",
+      "adding": "Adding…",
+      "failed": "The connection could not be added.",
+      "limit": "You have {{limit}} connections, which is the most there can be. Revoke one to add another.",
+      "nameInvalid": "Give the connection a name of one line, with at most {{max}} characters.",
+      "nameLabel": "Name of the new connection"
+    },
+    "copy": {
+      "action": "Copy",
+      "done": "Copied.",
+      "failed": "Could not copy. Select the text and copy it yourself."
+    },
+    "created": {
+      "claudeCode": {
+        "copy": "Copy the command",
+        "steps": "Run this command in a terminal. Then start a new session and ask for a Gesture or a Reaction for Animama.",
+        "title": "Claude Code"
+      },
+      "desktop": {
+        "allow": "Ask in a conversation, and allow the tools when Claude asks.",
+        "codeLabel": "Connection code",
+        "copy": "Copy the connection code",
+        "download": "Download the extension file",
+        "install": "Download the extension file and install it on the Extensions page of Claude's Settings.",
+        "paste": "Paste the connection code into the extension's one setting.",
+        "title": "Claude desktop app"
+      },
+      "done": "Done",
+      "notes": {
+        "cloud": "A conversation that Claude runs in its cloud cannot see an extension on this computer.",
+        "keepOpen": "Keep Animama's Generate page open while the client works. The page runs the checks and draws the frames.",
+        "organization": "An organization can block installing an extension from a file."
+      },
+      "once": "The token in the lines below is shown only now. Copy what your client needs before you leave, because Animama cannot show it again.",
+      "other": {
+        "addressLabel": "Address",
+        "copyAddress": "Copy the address",
+        "copyHeader": "Copy the header",
+        "headerLabel": "Header",
+        "intro": "Add an HTTP MCP server with this address and this header, wherever your client takes one.",
+        "title": "Another client"
+      },
+      "title": "“{{name}}” is added"
+    },
+    "description": "A connection lets your own agent client, such as Claude Code or the Claude desktop app, write drafts with that client's model. Animama checks the drafts and lists them on this page, where you preview and save them.",
+    "list": {
+      "empty": "No connections yet.",
+      "lastUsed": "Last used {{date}}",
+      "made": "Made {{date}}",
+      "neverUsed": "Not used yet",
+      "revoke": "Revoke",
+      "revokeNamed": "Revoke “{{name}}”",
+      "title": "Your connections"
+    },
+    "loadFailed": "Your connections could not be loaded.",
+    "loading": "Loading your connections…",
+    "open": "Connections",
+    "revoke": {
+      "confirm": "Revoke",
+      "description": "The client can no longer reach Animama through this connection. The drafts it wrote stay in their conversations. This cannot be undone.",
+      "failed": "The connection could not be revoked.",
+      "title": "Revoke “{{name}}”?"
+    },
+    "revoked": "“{{name}}” is revoked. Also remove its entry or its extension in the client.",
+    "title": "Connections",
+    "unavailable": "A connection needs Animama opened on the same computer as the client. This Animama is opened from another computer, so no connection can be added here."
   },
   "creator": {
     "appliesPose": "Sending a request switches to Clip, where the result plays. A keyframe's pose you changed is applied first. An unsaved pose of its own has to be saved or discarded before.",
@@ -124,6 +197,7 @@
       "title": "Discard this conversation?"
     },
     "discardConversation": "Discard this conversation…",
+    "fromConnection": "From {{name}}",
     "newConversation": "New conversation",
     "untitled": "New conversation",
     "waitForRun": "Available when the assistant has finished."
@@ -254,6 +328,8 @@
   },
   "setup": {
     "claudeNote": "A Claude API key works too. Add it, or any other model that can call tools, under model connections in App Settings → Models.",
+    "clientNote": "With Claude Code, the Claude desktop app or another agent client, that client's model can write drafts, for example on a Claude subscription. This needs a connection, and no model here.",
+    "clientTitle": "Your own agent client",
     "description": "The assistant writes Gestures from a request in words, then checks and repairs them. It needs a model that can call tools.",
     "done": "Back to Generate",
     "modelsDescription": "Models the assistant cannot use are listed with the reason. Your choice is remembered, and you can change it at any time.",
@@ -293,11 +369,15 @@
   },
   "transcript": {
     "answer": "{{question}} — {{answer}}",
+    "connectorDescription": "A paired client writes this conversation's drafts. Its requests are made in that client and are not shown here.",
+    "connectorTitle": "Drafts from {{name}}",
     "emptyDescription": "Say what the Avatar should do, such as “a shy little wave”. The assistant writes a draft, checks it and plays it in the preview.",
     "emptyTitle": "Describe a Gesture",
     "failed": "The assistant could not finish this request.",
     "loadFailed": "This conversation could not be loaded.",
     "loading": "Loading the conversation…",
+    "noModelDescription": "Choose a model in Model setup to ask the assistant here. Drafts your connected clients write appear in conversations of their own.",
+    "noModelTitle": "No model for the assistant yet",
     "references": {
       "examples": "Examples of the feel: {{names, list}}",
       "imagesUnused": "These images were not sent to the model.",

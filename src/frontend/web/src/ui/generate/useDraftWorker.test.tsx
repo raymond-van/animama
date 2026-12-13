@@ -114,6 +114,10 @@ const server = {
   refuseReport: null as (() => Response) | null,
   refuseFrames: null as (() => Response) | null,
   drafts: new Map<string, PyGenerationDraft>(),
+  /** Conversations that are not on screen, as the backend returns them. */
+  conversations: new Map<string, PyGenerationConversationSnapshot>(),
+  /** The conversations read from the backend, in order. */
+  conversationReads: [] as string[],
 };
 
 async function fetch(request: Request): Promise<Response> {
@@ -148,6 +152,13 @@ async function fetch(request: Request): Promise<Response> {
       files: form.getAll("frames") as File[],
     });
     return jsonResponse(null, 204);
+  }
+  if (request.method === "GET" && url.pathname.includes("/conversations/")) {
+    server.conversationReads.push(draftId);
+    const snapshot = server.conversations.get(draftId);
+    return snapshot
+      ? jsonResponse(snapshot)
+      : jsonResponse({ detail: { code: "generation_not_found" } }, 404);
   }
   throw new Error(`Unexpected request: ${request.method} ${url.pathname}`);
 }
@@ -200,6 +211,8 @@ beforeEach(() => {
   server.refuseReport = null;
   server.refuseFrames = null;
   server.drafts = new Map();
+  server.conversations = new Map();
+  server.conversationReads = [];
 });
 
 afterEach(() => {
@@ -1188,5 +1201,362 @@ describe("useDraftWorker", () => {
     expect(checks.clients[0]!.disposed).toBe(false);
     unmount();
     expect(checks.clients[0]!.disposed).toBe(true);
+  });
+});
+
+describe("useDraftWorker, for paired clients", () => {
+  const OTHER = "conversation-2";
+  /** A client's draft in a conversation that is not on screen. */
+  const outside = (overrides: Partial<PyGenerationDraft> = {}) => {
+    const draft = generationDraft({
+      id: "draft-9",
+      conversation_id: OTHER,
+      ...overrides,
+    });
+    server.drafts.set(draft.id, draft);
+    return draft;
+  };
+  /** The poll's answer as the page hands it on: new lists every time. */
+  const asked = (
+    checks: PyGenerationDraft[] = [],
+    frames: {
+      draft_id: string;
+      version: number;
+      conversation_id: string;
+    }[] = [],
+  ) => ({ checks, frames });
+  const sheet = (avatar: IncludedAvatarId) => ({
+    avatar,
+    blob: new Blob(["sheet"], { type: "image/jpeg" }),
+    width: 944,
+    height: 2008,
+  });
+  const base = (drafts: PyGenerationDraft[]): HookProps => ({
+    conversationId: CONVERSATION,
+    drafts,
+    avatarExpressionNames: ["happy", "blink"],
+  });
+
+  describe("checks", () => {
+    it("checks a draft of a conversation that is not on screen, and reports it once", async () => {
+      const draft = outside();
+      const { result, rerender } = await mount([], {
+        connectorWork: asked([draft]),
+      });
+
+      // The same check as a draft on screen gets: both Included Avatars, the
+      // names compared with the preview Avatar, one report.
+      expect(checks.clients[0]!.avatarIds).toEqual(["Andrew", "Annie"]);
+      expect(checks.checked).toEqual([validateDraft(draft).sequence]);
+      expect(server.reports).toEqual([
+        {
+          draftId: "draft-9",
+          body: {
+            version: 1,
+            loadable: true,
+            issues: [],
+            findings: [],
+            expression_names: { missing: [], avatar_only: [] },
+          },
+        },
+      ]);
+      expect(result().failures).toEqual({});
+
+      // Every answer lists the draft again until the backend has settled it.
+      for (let answer = 0; answer < 3; answer += 1) {
+        rerender({ ...base([]), connectorWork: asked([draft]) });
+        await settle();
+      }
+      expect(checks.checked).toHaveLength(1);
+      expect(server.reports).toHaveLength(1);
+    });
+
+    it("checks each version once, and never an earlier one that an answer lists late", async () => {
+      const first = outside();
+      const { rerender } = await mount([], { connectorWork: asked([first]) });
+      const second = outside({ version: 2 });
+      rerender({ ...base([]), connectorWork: asked([second]) });
+      await settle();
+      expect(server.reports.map(({ body }) => body.version)).toEqual([1, 2]);
+
+      // An answer from before the revision arrives after it.
+      rerender({ ...base([]), connectorWork: asked([first]) });
+      await settle();
+      rerender({ ...base([]), connectorWork: asked([second]) });
+      await settle();
+      expect(server.reports).toHaveLength(2);
+    });
+
+    it("does not check twice a draft the list on screen also holds", async () => {
+      const draft = generationDraft();
+      const { rerender } = await mount([draft], {
+        connectorWork: asked([draft]),
+      });
+      rerender({ ...base([draft]), connectorWork: asked([draft]) });
+      await settle();
+      expect(checks.checked).toHaveLength(1);
+      expect(server.reports).toHaveLength(1);
+      expect(cachedDrafts()[0]!.status).toBe("ready");
+    });
+
+    it("checks a draft of the open conversation that its list has not read yet, once", async () => {
+      // The client has just stored it: the poll lists it before the
+      // conversation was read again.
+      const draft = generationDraft({ id: "draft-2", position: 1 });
+      server.drafts.set(draft.id, draft);
+      const { rerender } = await mount([], { connectorWork: asked([draft]) });
+      expect(server.reports.map(({ draftId }) => draftId)).toEqual(["draft-2"]);
+      // Its report put it into the conversation on screen.
+      expect(cachedDrafts().map(({ id, status }) => [id, status])).toEqual([
+        ["draft-2", "ready"],
+      ]);
+
+      // The list catches up, still holding it as it was stored.
+      rerender({ ...base([draft]), connectorWork: asked([draft]) });
+      await settle();
+      expect(server.reports).toHaveLength(1);
+    });
+
+    it("does not try a failed check again with each answer", async () => {
+      checks.fail = true;
+      const draft = outside();
+      const { result, rerender } = await mount([], {
+        connectorWork: asked([draft]),
+      });
+      expect(result().failures).toEqual({
+        "draft-9": { version: 1, kind: "checks_unavailable", code: null },
+      });
+      for (let answer = 0; answer < 3; answer += 1) {
+        rerender({ ...base([]), connectorWork: asked([draft]) });
+        await settle();
+      }
+      expect(checks.checked).toHaveLength(1);
+      expect(server.reports).toEqual([]);
+    });
+
+    it("does not send a refused report again with each answer", async () => {
+      server.refuseReport = () =>
+        jsonResponse(
+          { detail: { code: "generation_check_report_too_large" } },
+          413,
+        );
+      const draft = outside();
+      const { rerender } = await mount([], { connectorWork: asked([draft]) });
+      rerender({ ...base([]), connectorWork: asked([draft]) });
+      await settle();
+      expect(server.reports).toHaveLength(1);
+    });
+
+    it("checks the drafts on screen first, then the ones outside, one at a time", async () => {
+      let release!: () => void;
+      checks.hold = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const shown = generationDraft();
+      const other = outside();
+      const { result } = await mount([shown], {
+        connectorWork: asked([other]),
+      });
+      expect(result().checkingDraftId).toBe("draft-1");
+      expect(checks.checked).toHaveLength(1);
+
+      checks.hold = null;
+      await act(async () => {
+        release();
+      });
+      await settle();
+      expect(server.reports.map(({ draftId }) => draftId)).toEqual([
+        "draft-1",
+        "draft-9",
+      ]);
+      expect(result().checkingDraftId).toBeNull();
+    });
+  });
+
+  describe("review sheets", () => {
+    const checked = (overrides: Partial<PyGenerationDraft> = {}) =>
+      outside({ status: "ready", checked_version: 1, ...overrides });
+    const wanted = (draft: PyGenerationDraft) => ({
+      draft_id: draft.id,
+      version: draft.version,
+      conversation_id: draft.conversation_id,
+    });
+
+    it("are drawn and uploaded for a draft that is not on screen, though no run is in flight", async () => {
+      const render = vi.fn<PreviewSheetRenderer>(async () => [
+        sheet("Andrew"),
+        sheet("Annie"),
+      ]);
+      preview.render = render;
+      const draft = checked();
+      server.conversations.set(OTHER, generationSnapshot({ drafts: [draft] }));
+      const { result } = await mount([], {
+        connectorWork: asked([], [wanted(draft)]),
+      });
+
+      // Read from its own conversation, validated here, then drawn.
+      expect(server.conversationReads).toEqual([OTHER]);
+      expect(render).toHaveBeenCalledTimes(1);
+      const request = render.mock.calls[0]![0];
+      expect(request.clip).toEqual(validateDraft(draft).sequence);
+      expect(request.times).toEqual([0, 0.5, 0.9, 2, 2.5]);
+      expect(request.view).toBe("body");
+      expect(
+        new TextDecoder().decode(
+          (await request.avatarFile("Andrew")) as ArrayBuffer,
+        ),
+      ).toBe("bytes of Andrew");
+      expect(server.frames).toHaveLength(1);
+      expect(server.frames[0]).toMatchObject({
+        draftId: "draft-9",
+        version: "1",
+      });
+      expect(server.frames[0]!.files.map(({ name }) => name)).toEqual([
+        "Andrew.jpg",
+        "Annie.jpg",
+      ]);
+      // No run asked: the run's own frame status says nothing.
+      expect(generationRunState(CONVERSATION).running).toBe(false);
+      expect(result().frames).toEqual({ status: "idle", draftId: null });
+    });
+
+    it("show only the face for a Reaction", async () => {
+      const render = vi.fn<PreviewSheetRenderer>(async () => [sheet("Annie")]);
+      preview.render = render;
+      const draft = checked({ intent: "reaction", project: reactionProject() });
+      server.conversations.set(OTHER, generationSnapshot({ drafts: [draft] }));
+      await mount([], { connectorWork: asked([], [wanted(draft)]) });
+      expect(render.mock.calls[0]![0].view).toBe("face");
+      expect(render.mock.calls[0]![0].times).toEqual([0, 0.25]);
+      expect(server.frames).toHaveLength(1);
+    });
+
+    it("are drawn from the conversation on screen without reading it again", async () => {
+      const render = vi.fn<PreviewSheetRenderer>(async () => [sheet("Andrew")]);
+      preview.render = render;
+      const draft = generationDraft({ status: "ready", checked_version: 1 });
+      await mount([draft], { connectorWork: asked([], [wanted(draft)]) });
+      expect(server.conversationReads).toEqual([]);
+      expect(server.frames.map(({ draftId }) => draftId)).toEqual(["draft-1"]);
+    });
+
+    it("are drawn once for a request, and again only when a later answer still asks", async () => {
+      let release!: () => void;
+      const hold = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const render = vi.fn<PreviewSheetRenderer>(async () => {
+        await hold;
+        return [sheet("Andrew")];
+      });
+      preview.render = render;
+      const draft = checked();
+      server.conversations.set(OTHER, generationSnapshot({ drafts: [draft] }));
+      const { rerender } = await mount([], {
+        connectorWork: asked([], [wanted(draft)]),
+      });
+      // The next answer lists the request while its sheets are being drawn.
+      rerender({ ...base([]), connectorWork: asked([], [wanted(draft)]) });
+      await settle();
+      expect(render).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        release();
+      });
+      await settle();
+      expect(server.frames).toHaveLength(1);
+
+      // The client asks once more, later: a new request is drawn anew.
+      rerender({ ...base([]), connectorWork: asked([], [wanted(draft)]) });
+      await settle();
+      expect(render).toHaveBeenCalledTimes(2);
+      expect(server.frames).toHaveLength(2);
+    });
+
+    it("are not drawn again for the same answer when only the preview canvas changes", async () => {
+      const first = vi.fn<PreviewSheetRenderer>(async () => [sheet("Andrew")]);
+      preview.render = first;
+      const draft = checked();
+      server.conversations.set(OTHER, generationSnapshot({ drafts: [draft] }));
+      const props = {
+        ...base([]),
+        connectorWork: asked([], [wanted(draft)]),
+      };
+      const { rerender } = await mount([], props);
+      expect(server.frames).toHaveLength(1);
+
+      // Another Avatar is chosen: the canvas, and its renderer, are new.
+      const second = vi.fn<PreviewSheetRenderer>(async () => [sheet("Andrew")]);
+      preview.render = second;
+      rerender(props);
+      await settle();
+      expect(second).not.toHaveBeenCalled();
+      expect(server.frames).toHaveLength(1);
+    });
+
+    it("are skipped while no preview canvas is mounted, and drawn once one is", async () => {
+      const draft = checked();
+      server.conversations.set(OTHER, generationSnapshot({ drafts: [draft] }));
+      const props = {
+        ...base([]),
+        connectorWork: asked([], [wanted(draft)]),
+      };
+      const { rerender } = await mount([], props);
+      expect(server.conversationReads).toEqual([]);
+      expect(server.frames).toEqual([]);
+
+      // The canvas mounts while the same answer still asks.
+      const render = vi.fn<PreviewSheetRenderer>(async () => [sheet("Andrew")]);
+      preview.render = render;
+      rerender(props);
+      await settle();
+      expect(render).toHaveBeenCalledTimes(1);
+      expect(server.frames).toHaveLength(1);
+    });
+
+    it("are skipped when drawing fails or the backend no longer waits, without another try", async () => {
+      const render = vi.fn<PreviewSheetRenderer>(async () => {
+        throw new Error("The preview renderer is not available.");
+      });
+      preview.render = render;
+      const draft = checked();
+      server.conversations.set(OTHER, generationSnapshot({ drafts: [draft] }));
+      await mount([], { connectorWork: asked([], [wanted(draft)]) });
+      await settle();
+      expect(render).toHaveBeenCalledTimes(1);
+      expect(server.frames).toEqual([]);
+      mounted.unmount();
+
+      // The tool call ended before the sheets arrived.
+      const drawn = vi.fn<PreviewSheetRenderer>(async () => [sheet("Andrew")]);
+      preview.render = drawn;
+      server.refuseFrames = () =>
+        jsonResponse(
+          { detail: { code: "generation_frames_not_requested" } },
+          409,
+        );
+      await mount([], { connectorWork: asked([], [wanted(draft)]) });
+      await settle();
+      expect(drawn).toHaveBeenCalledTimes(1);
+    });
+
+    it("are not drawn for a version that has moved on, or for a clip that does not load", async () => {
+      const render = vi.fn<PreviewSheetRenderer>(async () => [sheet("Andrew")]);
+      preview.render = render;
+      const moved = checked({ version: 2, checked_version: 2 });
+      const broken = checked({ id: "draft-8", project: brokenProject() });
+      server.conversations.set(
+        OTHER,
+        generationSnapshot({ drafts: [moved, broken] }),
+      );
+      await mount([], {
+        connectorWork: asked(
+          [],
+          [{ ...wanted(moved), version: 1 }, wanted(broken)],
+        ),
+      });
+      expect(render).not.toHaveBeenCalled();
+      expect(server.frames).toEqual([]);
+    });
   });
 });

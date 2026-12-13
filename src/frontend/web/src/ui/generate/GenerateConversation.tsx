@@ -514,6 +514,7 @@ export function GenerateConversation({
   autoFocus = false,
   newDraftKind,
   composerNote,
+  requestsOff,
   references,
   style,
 }: {
@@ -550,6 +551,19 @@ export function GenerateConversation({
    * work on.
    */
   composerNote?: ReactNode;
+  /**
+   * Set where this conversation takes no request: a paired client's
+   * conversation, whose drafts that client writes, or a page whose assistant
+   * has no model. The request field is off and nothing can be sent, answered
+   * or retried. `note` says why, above the field in place of the line about
+   * the next message; `emptyTitle` and `emptyDescription` stand in an empty
+   * transcript in place of the invitation to ask.
+   */
+  requestsOff?: {
+    note: ReactNode;
+    emptyTitle: string;
+    emptyDescription: string;
+  };
   /**
    * The references the next message carries (R8), with their row above the
    * request field. Only the Generate page passes them, and with them it
@@ -628,17 +642,19 @@ export function GenerateConversation({
       ?.focus();
   }, []);
 
-  const hold = references?.hold ?? "none";
+  // Where no request is taken, the composer offers no references either.
+  const offered = requestsOff ? undefined : references;
+  const hold = offered?.hold ?? "none";
   // A typed message its images hold: Send says why instead of sending.
   const held = hold !== "none" && input.trim().length > 0;
 
   const submit = () => {
     const message = input.trim();
-    if (!message || overLimit || run.running || !ready) return;
+    if (requestsOff || !message || overLimit || run.running || !ready) return;
     // Held as chat holds a message: an image still uploads, or one failed.
-    if (references && references.getHold() !== "none") return;
+    if (offered && offered.getHold() !== "none") return;
     // The message takes the composer's references with it.
-    const taken = references?.take() ?? null;
+    const taken = offered?.take() ?? null;
     setInput("");
     void controller
       .send(message, {
@@ -684,7 +700,13 @@ export function GenerateConversation({
               {t("transcript.loading")}
             </p>
           ) : messages.length === 0 && !run.running ? (
-            references ? (
+            requestsOff ? (
+              <ChatTranscriptEmptyState
+                className="px-2 py-8"
+                title={requestsOff.emptyTitle}
+                description={requestsOff.emptyDescription}
+              />
+            ) : references ? (
               // The Generate page's empty conversation offers starters.
               <div className="flex min-h-full flex-col justify-center gap-3 px-2 py-6">
                 <ChatTranscriptEmptyState
@@ -754,6 +776,7 @@ export function GenerateConversation({
               noticeShown={failureShown}
               // A run that kept a draft is not run a second time.
               onRetry={
+                requestsOff ||
                 failedRunStoredDraft(run, entries, snapshot?.drafts)
                   ? undefined
                   : () => void controller.retry()
@@ -767,7 +790,7 @@ export function GenerateConversation({
               // A new set of questions starts with no answers.
               key={JSON.stringify(questions.questions)}
               pending={questions}
-              disabled={run.running}
+              disabled={run.running || Boolean(requestsOff)}
               onAnswer={(answers) => void controller.answer(answers)}
             />
           ) : null}
@@ -778,7 +801,14 @@ export function GenerateConversation({
       </ChatTranscript>
 
       <div ref={composer} className="shrink-0 space-y-1.5 p-3 pt-2">
-        {composerNote !== undefined ? (
+        {requestsOff ? (
+          <div
+            className="text-muted-foreground px-1 text-xs"
+            data-testid="generate-requests-off"
+          >
+            {requestsOff.note}
+          </div>
+        ) : composerNote !== undefined ? (
           composerNote
         ) : (
           <GenerateComposerTarget
@@ -789,9 +819,9 @@ export function GenerateConversation({
             disabled={run.running}
           />
         )}
-        {references ? (
+        {offered ? (
           <GenerateReferencesRow
-            references={references}
+            references={offered}
             disabled={run.running || !ready}
             ready={ready}
             style={style}
@@ -808,7 +838,7 @@ export function GenerateConversation({
           // The chat's submit control offers Stop only in its voice-capable
           // mode; without a run this composer sends text and nothing else.
           submitMode={run.running ? "text-or-voice" : "text-only"}
-          disabled={!ready}
+          disabled={!ready || Boolean(requestsOff)}
           className="border-border/70"
           actions={
             <ChatInputSubmit
@@ -821,7 +851,11 @@ export function GenerateConversation({
                     : t("composer.send")
               }
               data-testid={run.running ? "generate-stop" : "generate-send"}
-              disabled={run.running ? false : !ready || overLimit}
+              disabled={
+                run.running
+                  ? false
+                  : !ready || overLimit || Boolean(requestsOff)
+              }
               attachmentHold={hold}
             />
           }
@@ -830,8 +864,10 @@ export function GenerateConversation({
             autoFocus={autoFocus}
             className="bg-transparent"
             aria-label={t("composer.label")}
+            // Off where no request is taken: nothing can be typed either.
+            disabled={Boolean(requestsOff)}
             onPaste={(event) => {
-              const images = references?.images;
+              const images = offered?.images;
               if (!images || run.running || !ready) return;
               // Images on the clipboard attach; text pastes as usual.
               const pasted = pastedImageFiles(event.clipboardData);
@@ -840,11 +876,14 @@ export function GenerateConversation({
               images.add(pasted);
             }}
             placeholder={
-              revisedDraft || composerNote !== undefined
-                ? t("composer.revisePlaceholder")
-                : writesKind === "reaction"
-                  ? t("composer.placeholderReaction")
-                  : t("composer.placeholder")
+              requestsOff
+                ? // The note above says why nothing can be typed.
+                  undefined
+                : revisedDraft || composerNote !== undefined
+                  ? t("composer.revisePlaceholder")
+                  : writesKind === "reaction"
+                    ? t("composer.placeholderReaction")
+                    : t("composer.placeholder")
             }
             data-testid="generate-request"
           />

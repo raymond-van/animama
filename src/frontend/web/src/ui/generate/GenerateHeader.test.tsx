@@ -113,6 +113,36 @@ describe("the conversation menu", () => {
     expect(selected.open).toHaveBeenCalledWith("older");
   });
 
+  it("lists a paired client's conversation under its connection's name", async () => {
+    const selected = choice({
+      conversations: [
+        generationConversation({
+          id: "from-client",
+          title: "Shy Wave",
+          scope: {
+            kind: "connector",
+            connection_id: "connection-1",
+            connection_name: "Claude Code",
+          },
+        }),
+        generationConversation({ id: "older", title: "a bow" }),
+      ],
+      conversationId: "older",
+    });
+    menu(selected);
+    await openMenu();
+    const items = findAll("generate-conversation-item");
+    const label = (item: HTMLElement) =>
+      item.querySelector('[data-testid="generate-conversation-connection"]');
+    expect(items[0]!.textContent).toContain("Shy Wave");
+    expect(label(items[0]!)!.textContent).toBe("From Claude Code");
+    // The page's own conversations carry no such line.
+    expect(label(items[1]!)).toBeNull();
+
+    await click(items[0]);
+    expect(selected.open).toHaveBeenCalledWith("from-client");
+  });
+
   it("discards the open conversation only after the person confirms", async () => {
     const selected = choice();
     menu(selected);
@@ -208,5 +238,29 @@ describe("the conversation menu", () => {
     } finally {
       await leave();
     }
+  });
+});
+
+describe("the Generate page's header", () => {
+  it("opens Connections, beside the assistant's model", async () => {
+    const onOpenConnections = vi.fn();
+    mounted = mountInDocument(
+      <GenerateHeader
+        conversationMenu={null}
+        modelControl={<button type="button">model</button>}
+        onOpenConnections={onOpenConnections}
+      />,
+    );
+    const connections = find("generate-connections")!;
+    expect(connections.getAttribute("aria-label")).toBe("Connections");
+    await click(connections);
+    expect(onOpenConnections).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows no way to Connections where the page gives none", () => {
+    mounted = mountInDocument(
+      <GenerateHeader conversationMenu={null} modelControl={null} />,
+    );
+    expect(find("generate-connections")).toBeNull();
   });
 });

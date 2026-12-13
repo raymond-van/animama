@@ -18,15 +18,25 @@ const SEARCHABLE_MODEL_COUNT = 8;
  * (where the plan connection offers it), every visible chat model (the ones
  * the assistant cannot use disabled, with the reason), what to expect from a
  * smaller model, and the way to Model connections for any other, such as a
- * Claude API key.
+ * Claude API key. Its last card is the way in for a person's own agent
+ * client, which needs a connection and no model here.
  */
 export function GenerateSetup({
   choice,
   onDone,
+  canLeave = Boolean(choice.model),
+  onOpenConnections,
 }: {
   choice: GenerationModelChoice;
-  /** Leave setup for the page; offered once a model is chosen. */
+  /** Leave setup for the page. */
   onDone: () => void;
+  /**
+   * The page has a workspace to go back to: a model is chosen, or a
+   * connection exists whose drafts the page shows without one.
+   */
+  canLeave?: boolean;
+  /** Open the Connections dialog, where an outside agent client is paired. */
+  onOpenConnections?: () => void;
 }) {
   const { t } = useTranslation("generate");
   const openSettings = useAppSettingsOpener();
@@ -110,9 +120,31 @@ export function GenerateSetup({
             </Button>
           ) : null}
         </div>
+
+        {onOpenConnections ? (
+          <div className="border-border/60 space-y-3 rounded-xl border p-4">
+            <div className="space-y-1">
+              <h3 className="text-sm font-semibold">
+                {t("setup.clientTitle")}
+              </h3>
+              <p className="text-muted-foreground text-sm">
+                {t("setup.clientNote")}
+              </p>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              data-testid="generate-setup-connections"
+              onClick={onOpenConnections}
+            >
+              {t("connections.open")}
+            </Button>
+          </div>
+        ) : null}
       </section>
 
-      {model ? (
+      {canLeave ? (
         <div>
           <Button
             type="button"

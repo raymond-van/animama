@@ -4,8 +4,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   recordGenerationCheckReportV1GenerationDraftsDraftIdCheckReportPut,
   uploadGenerationReviewFramesV1GenerationDraftsDraftIdReviewFramesPut,
+  type Client,
 } from "@animama/runtime-contracts/sdk";
-import type { PyGenerationDraft } from "@animama/runtime-contracts/api-types";
+import type {
+  PyGenerationConversationSnapshot,
+  PyGenerationDraft,
+  PyGenerationFramesWanted,
+} from "@animama/runtime-contracts/api-types";
 
 import { useRuntimeCacheKey } from "@/app/runtime/RuntimeOwnerContext";
 import type { DraftCheckReport } from "@/lib/avatar/motion-authoring/draftChecks";
@@ -26,7 +31,11 @@ import {
 import { readApiError } from "@/lib/errors/apiError";
 import { createLogger } from "@/lib/logger";
 import { isRecord } from "@/lib/records";
-import { writeGenerationDraft } from "@/query/hooks/useGeneration";
+import {
+  fetchGenerationConversation,
+  writeGenerationDraft,
+} from "@/query/hooks/useGeneration";
+import { queryKeys } from "@/query/keys";
 import {
   clearGenerationFramesRequest,
   generationRunState,
@@ -35,6 +44,10 @@ import {
   type GenerationFramesRequest,
 } from "@/stores/generation-store";
 import { buildCheckReport } from "./checkReport";
+import {
+  NO_CONNECTOR_WORK,
+  type ConnectorWork,
+} from "./connections/useConnectorWork";
 import {
   draftAwaitsCheck,
   draftLeftUnchecked,
@@ -45,6 +58,7 @@ import { createIncludedAvatarFiles } from "./includedAvatarFiles";
 import {
   reviewSheetTimes,
   usePreviewSheetRenderer,
+  type PreviewSheetRenderer,
 } from "./previewSheetRenderer";
 
 const logger = createLogger("GenerationDrafts");
@@ -149,6 +163,57 @@ export function draftExpressionNames(
 const framesKey = ({ draftId, version }: GenerationFramesRequest) =>
   `${draftId}:${version}`;
 
+/**
+ * Draw one draft version's review sheets on the preview's renderer and
+ * upload them: what a run's frame review and a paired client's tool call
+ * both wait for. A Gesture's sheets show the body and the face (`body`), a
+ * Reaction's the face only (`face`). `sequence` is a clip this page
+ * validated. Rejects when no sheet could be drawn, or when the backend
+ * refuses them (`generation_frames_not_requested` once nothing waits for
+ * that version any more).
+ */
+async function sendReviewSheets(input: {
+  apiClient: Client;
+  render: PreviewSheetRenderer;
+  avatarFile: IncludedAvatarBytes;
+  draftId: string;
+  version: number;
+  sequence: Record<string, unknown>;
+  view: "body" | "face";
+}): Promise<{ sheets: number; bytes: number }> {
+  const sheets = await input.render({
+    clip: input.sequence,
+    times: reviewSheetTimes(input.sequence),
+    avatarFile: input.avatarFile,
+    view: input.view,
+  });
+  const frames = sheets
+    .filter(({ blob }) => blob.size > 0 && blob.size <= MAX_REVIEW_SHEET_BYTES)
+    .map(
+      ({ avatar, blob }) =>
+        new File(
+          [blob],
+          `${avatar}.${blob.type === "image/png" ? "png" : "jpg"}`,
+          { type: blob.type },
+        ),
+    );
+  if (frames.length === 0) throw new Error("No sheet could be sent.");
+  await uploadGenerationReviewFramesV1GenerationDraftsDraftIdReviewFramesPut({
+    client: input.apiClient,
+    path: { draft_id: input.draftId },
+    query: { version: input.version },
+    body: { frames },
+    // The generated validator expects text where the route takes files.
+    requestValidator: undefined,
+    responseValidator: undefined,
+    throwOnError: true,
+  });
+  return {
+    sheets: frames.length,
+    bytes: frames.reduce((total, frame) => total + frame.size, 0),
+  };
+}
+
 /** How outstanding requests for sheets read together, worst first. */
 const FRAMES_STATUS_ORDER: readonly DraftFramesStatus[] = [
   "failed",
@@ -157,8 +222,9 @@ const FRAMES_STATUS_ORDER: readonly DraftFramesStatus[] = [
 ];
 
 /**
- * The page's side of a run: validates every draft, checks the ones the
- * backend waits on, and draws review sheets when a run asks.
+ * The page's side of a run and of a paired client's tool calls: validates
+ * every draft, checks the ones the backend waits on, and draws review sheets
+ * when a run or a client asks.
  *
  * - Every draft's current version is validated here. A clip that does not
  *   load is reported as such and never handed to the preview.
@@ -181,6 +247,15 @@ const FRAMES_STATUS_ORDER: readonly DraftFramesStatus[] = [
  *   a time, so requests for several drafts are answered one after another,
  *   each with its own draft's clip and uploaded under its own draft id and
  *   version.
+ * - `connectorWork` is what paired clients need of the page (decision D26),
+ *   whichever conversation is on screen. Its drafts get the same check and
+ *   the same one report as any waiting draft, through the same worker and
+ *   the same once-a-version rule, so a draft the list also holds is never
+ *   checked twice. Its review sheets are drawn and uploaded as a run's are,
+ *   although no run is in flight; a draft that is not on screen is read from
+ *   its conversation. A request that cannot be answered (no preview canvas,
+ *   a draw that fails, a version that has moved on) is skipped: the client's
+ *   tool call ends at its own time limit and says so.
  *
  * The checks worker is stopped on unmount and when the runtime session is
  * replaced.
@@ -195,8 +270,15 @@ export function useDraftWorker(input: {
    * shown (names are then not compared).
    */
   avatarExpressionNames: readonly string[] | null | undefined;
+  /**
+   * What paired clients need of the page: the last answer of its long poll
+   * (`useConnectorWork`). Only the Generate page passes it.
+   */
+  connectorWork?: ConnectorWork;
 }): DraftWorker {
   const { conversationId, drafts, avatarExpressionNames } = input;
+  const { checks: connectorChecks, frames: connectorFrames } =
+    input.connectorWork ?? NO_CONNECTOR_WORK;
   const apiClient = useProductApiClient();
   const queryClient = useQueryClient();
   const ownerKey = useRuntimeCacheKey() ?? "__anon__";
@@ -371,7 +453,7 @@ export function useDraftWorker(input: {
 
   useEffect(() => {
     if (checkingDraftId !== null) return;
-    const next = drafts.find(
+    const listed = drafts.find(
       (draft) =>
         // A version left unchecked waits for the run to end: until then its
         // checks are the run's to ask for.
@@ -379,7 +461,24 @@ export function useDraftWorker(input: {
         attempted.current.get(draft.id) !== draft.version &&
         validations[draft.id]?.version === draft.version,
     );
+    // A paired client's draft that the list does not hold at that version:
+    // one of another conversation, or of this one before it was read again.
+    // A version below one already attempted is an answer that arrived late.
+    const outside = listed
+      ? undefined
+      : connectorChecks.find(
+          (draft) =>
+            draftAwaitsCheck(draft) &&
+            (attempted.current.get(draft.id) ?? 0) < draft.version &&
+            !drafts.some(
+              ({ id, version }) => id === draft.id && version >= draft.version,
+            ),
+        );
+    const next = listed ?? outside;
     if (!next) return;
+    // The list's validations cover the open conversation; a draft from
+    // outside it is validated here, by the same rule.
+    const validation = listed ? validations[next.id]! : validateDraft(next);
     attempted.current.set(next.id, next.version);
     setCheckingDraftId(next.id);
     // A failure of an earlier version no longer describes the draft.
@@ -390,13 +489,21 @@ export function useDraftWorker(input: {
           )
         : current,
     );
-    void checkDraft(next, validations[next.id]!).then((failed) => {
+    void checkDraft(next, validation).then((failed) => {
       if (!mounted.current) return;
       if (failed) setFailures((current) => ({ ...current, [next.id]: failed }));
       setCheckingDraftId(null);
       setTurn((value) => value + 1);
     });
-  }, [checkDraft, checkingDraftId, drafts, running, turn, validations]);
+  }, [
+    checkDraft,
+    checkingDraftId,
+    connectorChecks,
+    drafts,
+    running,
+    turn,
+    validations,
+  ]);
 
   const retryCheck = useCallback((draftId: string) => {
     attempted.current.delete(draftId);
@@ -469,42 +576,19 @@ export function useDraftWorker(input: {
     void (async () => {
       let failed = false;
       try {
-        const sheets = await renderSheets({
-          clip: sequence,
-          times: reviewSheetTimes(sequence),
+        const sent = await sendReviewSheets({
+          apiClient,
+          render: renderSheets,
           avatarFile: avatarBytes,
+          draftId: request.draftId,
+          version: request.version,
+          sequence,
           view,
         });
-        const frames = sheets
-          .filter(
-            ({ blob }) => blob.size > 0 && blob.size <= MAX_REVIEW_SHEET_BYTES,
-          )
-          .map(
-            ({ avatar, blob }) =>
-              new File(
-                [blob],
-                `${avatar}.${blob.type === "image/png" ? "png" : "jpg"}`,
-                { type: blob.type },
-              ),
-          );
-        if (frames.length === 0) throw new Error("No sheet could be sent.");
-        await uploadGenerationReviewFramesV1GenerationDraftsDraftIdReviewFramesPut(
-          {
-            client: apiClient,
-            path: { draft_id: request.draftId },
-            query: { version: request.version },
-            body: { frames },
-            // The generated validator expects text where the route takes files.
-            requestValidator: undefined,
-            responseValidator: undefined,
-            throwOnError: true,
-          },
-        );
         logger.info("Frames", "Review sheets uploaded", {
           draftId: request.draftId,
           version: request.version,
-          sheets: frames.length,
-          bytes: frames.reduce((total, frame) => total + frame.size, 0),
+          ...sent,
         });
         clearGenerationFramesRequest(conversationId, request);
       } catch (error) {
@@ -542,6 +626,111 @@ export function useDraftWorker(input: {
     renderSheets,
     validations,
   ]);
+
+  // --- A paired client's review sheets ----------------------------------------
+  /** The clients' requests being answered now, so each is drawn once at a time. */
+  const connectorFramesBusy = useRef(new Set<string>());
+  /**
+   * The requests of the poll's last answer whose sheets were sent. That
+   * answer stands until the next one, so a new preview canvas meanwhile is
+   * no reason to draw them a second time.
+   */
+  const connectorFramesSent = useRef<{
+    asked: readonly PyGenerationFramesWanted[];
+    keys: Set<string>;
+  }>({ asked: connectorFrames, keys: new Set() });
+  /** The list on screen, read when a request is answered and not a reason to answer one. */
+  const shownDrafts = useRef(drafts);
+  shownDrafts.current = drafts;
+  useEffect(() => {
+    if (!renderSheets || connectorFrames.length === 0) return;
+    const avatarBytes = tools.current?.avatarBytes;
+    if (!avatarBytes) return;
+    /**
+     * The draft at the version asked for: from the list on screen, else from
+     * its conversation as cached, else read from the backend.
+     */
+    const readDraft = async (wanted: PyGenerationFramesWanted) => {
+      const queryKey = queryKeys.generation.conversation(
+        ownerKey,
+        wanted.conversation_id,
+      );
+      const find = (listed: readonly PyGenerationDraft[] | undefined) =>
+        listed?.find(
+          ({ id, version }) =>
+            id === wanted.draft_id && version === wanted.version,
+        );
+      return (
+        find(shownDrafts.current) ??
+        find(
+          queryClient.getQueryData<PyGenerationConversationSnapshot>(queryKey)
+            ?.drafts,
+        ) ??
+        find(
+          (
+            await queryClient.fetchQuery({
+              queryKey,
+              queryFn: ({ signal }) =>
+                fetchGenerationConversation(
+                  apiClient,
+                  wanted.conversation_id,
+                  signal,
+                ),
+            })
+          ).drafts,
+        )
+      );
+    };
+    // Each answer of the poll lists what is still asked, so a request whose
+    // sheets could not be sent is tried again with the next answer, or once
+    // a preview canvas appears, and never while it is still being drawn.
+    if (connectorFramesSent.current.asked !== connectorFrames)
+      connectorFramesSent.current = { asked: connectorFrames, keys: new Set() };
+    const sentKeys = connectorFramesSent.current.keys;
+    for (const wanted of connectorFrames) {
+      const key = `${wanted.draft_id}:${wanted.version}`;
+      if (connectorFramesBusy.current.has(key) || sentKeys.has(key)) continue;
+      connectorFramesBusy.current.add(key);
+      const ids = { draftId: wanted.draft_id, version: wanted.version };
+      void (async () => {
+        try {
+          const draft = await readDraft(wanted);
+          // Only a clip this page validated itself is drawn (threat T1).
+          const sequence = draft ? validateDraft(draft).sequence : null;
+          if (!draft || !sequence) {
+            logger.warn("Frames", "Client review sheets were not drawn", {
+              ...ids,
+              reason: draft ? "unloadable" : "version_gone",
+            });
+            return;
+          }
+          const sent = await sendReviewSheets({
+            apiClient,
+            render: renderSheets,
+            avatarFile: avatarBytes,
+            ...ids,
+            sequence,
+            // A Reaction moves no body: its sheets hold face views only.
+            view: draft.intent === "reaction" ? "face" : "body",
+          });
+          sentKeys.add(key);
+          logger.info("Frames", "Client review sheets uploaded", {
+            ...ids,
+            ...sent,
+          });
+        } catch (error) {
+          // The client's tool call ends at its own limit; nothing is retried here.
+          logger.warn("Frames", "Client review sheets were not uploaded", {
+            ...ids,
+            code: readApiError(error).code,
+            reason: error instanceof Error ? error.name : "unknown",
+          });
+        } finally {
+          connectorFramesBusy.current.delete(key);
+        }
+      })();
+    }
+  }, [apiClient, connectorFrames, ownerKey, queryClient, renderSheets]);
 
   const frames = useMemo<DraftWorker["frames"]>(() => {
     const states = framesRequests.map((request) => ({
