@@ -86,7 +86,7 @@ The explicit allowlist selects `accountless-library`, `accountless-journeys`,
 `accountless-effect-template-picker`,
 `accountless-avatar-effect-direct-manipulation`,
 `accountless-creator-generated-gesture`, `accountless-creator-generate-panel`,
-`accountless-generate-gesture`,
+`accountless-generate-gesture`, `accountless-generate-connector`,
 `accountless-particle-texture-import` and `accountless-scene-layers` specs.
 They cover Library, companion
 selection, chat Stop/recovery, creator JSON import/preview, Save/reload revision
@@ -108,7 +108,14 @@ drawn for the run, which needs an assistant model that accepts images and
 checks that the image is shown with its turn and deleted with the
 conversation), and the creators' Generate control (a Local Gesture and a Local
 Reaction written on Generate, revised through the panel in their creators,
-saved with their identity, and the item's conversation found after a reload).
+saved with their identity, and the item's conversation found after a reload),
+and the connector (`generate-connector-authoring`: a connection paired on the
+page, a draft written through the connector by the test's own client, checked
+by the page, read back with its review frames, revised, and refused after
+Revoke). That journey presents the connection's token to the connector's own
+path, the one local route admitted by a credential
+([ADR 0044](../../adr/0044-paired-connector-admission.md)); no journey sends a
+credential to a page route.
 The separate `pseudo` project runs only through
 `pnpm e2e:test:pseudo`; see [Pseudo-locale smoke](#pseudo-locale-smoke).
 The separate `local:verify:accountless` API journey covers bootstrap, settings,

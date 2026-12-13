@@ -18,6 +18,8 @@ const fixture = vi.hoisted(() => ({
   conversations: null as unknown,
   /** The connections query, as far as the page reads it. */
   connections: null as unknown,
+  /** The conversations query, as far as the page reads it. */
+  conversationList: null as unknown,
   openSettings: null as ((target: string) => void) | null,
   toastError: vi.fn(),
 }));
@@ -30,6 +32,10 @@ vi.mock("./useGenerationConversationChoice", () => ({
 }));
 vi.mock("@/query/hooks/useGenerationConnections", () => ({
   useGenerationConnections: () => fixture.connections,
+}));
+vi.mock("@/query/hooks/useGeneration", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/query/hooks/useGeneration")>()),
+  useGenerationConversations: () => fixture.conversationList,
 }));
 // The dialog reads and changes the connections itself; it has its own tests.
 vi.mock("./connections/GenerateConnectionsDialog", () => ({
@@ -116,6 +122,33 @@ function connectionsQuery(count = 0, isLoading = false) {
   };
 }
 
+/** The stored conversations as the page reads them: by where each was started, or still loading. */
+function conversationListQuery(
+  kinds: readonly ("page" | "connector")[] = [],
+  isLoading = false,
+) {
+  return {
+    isLoading,
+    data: isLoading
+      ? undefined
+      : kinds.map((kind, index) => ({
+          id: `conversation-${index + 1}`,
+          title: "Shy Wave",
+          scope:
+            kind === "connector"
+              ? {
+                  kind,
+                  connection_id: "revoked",
+                  connection_name: "Claude Code",
+                }
+              : { kind },
+          style_preset: null,
+          created_at: "2026-12-13T10:00:00Z",
+          updated_at: "2026-12-13T10:00:00Z",
+        })),
+  };
+}
+
 function conversationChoice(
   overrides: Partial<GenerationConversationChoice> = {},
 ): GenerationConversationChoice {
@@ -151,6 +184,7 @@ beforeEach(() => {
   fixture.model = modelChoice();
   fixture.conversations = conversationChoice();
   fixture.connections = connectionsQuery();
+  fixture.conversationList = conversationListQuery();
   fixture.openSettings = vi.fn();
   fixture.toastError.mockClear();
 });
@@ -323,6 +357,27 @@ describe("the Generate page", () => {
 
   it("opens on the workspace without a model once a connection exists", () => {
     fixture.connections = connectionsQuery(1);
+    const root = page();
+    expect(find("generate-setup")).toBeNull();
+    expect(root.textContent).toContain("Opening Generate…");
+  });
+
+  it("keeps the workspace for what a client wrote, after its connection is revoked", () => {
+    // No model and no connection, but a conversation a client wrote: its
+    // drafts are still the person's to preview, save or discard.
+    fixture.conversationList = conversationListQuery(["page", "connector"]);
+    const root = page();
+    expect(find("generate-setup")).toBeNull();
+    expect(root.textContent).toContain("Opening Generate…");
+
+    // The page's own conversations alone do not: the assistant needs a model.
+    fixture.conversationList = conversationListQuery(["page"]);
+    page();
+    expect(find("generate-setup")).not.toBeNull();
+  });
+
+  it("waits for the conversations before it shows setup to a person without a model", () => {
+    fixture.conversationList = conversationListQuery([], true);
     const root = page();
     expect(find("generate-setup")).toBeNull();
     expect(root.textContent).toContain("Opening Generate…");

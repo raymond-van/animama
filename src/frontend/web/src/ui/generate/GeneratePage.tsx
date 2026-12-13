@@ -5,7 +5,10 @@ import type {
   PyGenerationMessage,
 } from "@animama/runtime-contracts/api-types";
 
-import { useGenerationConversation } from "@/query/hooks/useGeneration";
+import {
+  useGenerationConversation,
+  useGenerationConversations,
+} from "@/query/hooks/useGeneration";
 import { useGenerationConnections } from "@/query/hooks/useGenerationConnections";
 import {
   generationRunDraftIds,
@@ -393,7 +396,8 @@ function GenerateConversations({
  * Avatar preview and the conversation's drafts. With neither a usable model
  * nor a connection it shows setup instead (R1.4), which the model control
  * reopens later. A connection alone is enough for the workspace: a paired
- * client's drafts are checked, previewed and saved there without a model.
+ * client's drafts are checked, previewed and saved there without a model. So
+ * is a conversation a client wrote, after its connection was revoked.
  *
  * The Connections dialog is the page's own, above setup and the workspace:
  * adding the first connection replaces setup with the workspace, and the
@@ -410,12 +414,24 @@ export function GeneratePage() {
   // is the one they return to from Model setup.
   const openConversation = useState<string | null>(null);
   const hasConnections = (connections.data?.connections.length ?? 0) > 0;
-  const hasWorkspace = Boolean(modelChoice.model) || hasConnections;
+  // A client's conversations outlive its connection. Their drafts stay the
+  // person's to preview, save or discard, so they keep the workspace too.
+  const conversationList = useGenerationConversations();
+  const hasClientConversations = (conversationList.data ?? []).some(
+    ({ scope }) => scope.kind === "connector",
+  );
+  const hasWorkspace =
+    Boolean(modelChoice.model) || hasConnections || hasClientConversations;
   const openConnections = () => setConnectionsOpen(true);
 
   let content: ReactNode;
-  // Without a model, the connections decide between setup and the workspace.
-  if (modelChoice.isPending || (!modelChoice.model && connections.isLoading))
+  // Without a model, the connections and what they wrote decide between
+  // setup and the workspace.
+  if (
+    modelChoice.isPending ||
+    (!modelChoice.model &&
+      (connections.isLoading || conversationList.isLoading))
+  )
     content = (
       <AppShellPage {...STAGE_PAGE}>
         <CreatorLoading message={t("page.loading")} />

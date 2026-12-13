@@ -639,7 +639,8 @@ name. The person previews, restores, discards, saves and opens them in a
 creator as any draft. The request field is off there: such a conversation is
 written from the client, and the assistant's own model never runs on it.
 With a connection, the page shows its workspace even when no model is chosen
-for the assistant.
+for the assistant, and it keeps the workspace for the conversations a revoked
+connection left, so their drafts can still be saved or discarded.
 
 The open Generate page does the checking. While it is open it holds a long
 poll (`useConnectorWork`), through which it learns of connector drafts to
