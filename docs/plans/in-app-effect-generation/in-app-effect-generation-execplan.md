@@ -2,7 +2,8 @@
 
 Source agreement: [#998](https://github.com/raymond-van/animama/issues/998),
 published on 2026-12-13 from the agreed [spec](in-app-effect-generation-spec.md)
-and captured at 2026-12-13T20:19:52Z. The owner accepted the spec on
+and last captured at 2026-12-13T21:22:34Z, after the owner's decisions 12
+to 14. The owner accepted the spec on
 2026-11-28, including decisions 1 to 11 and P1 to P13, and approved it again
 on 2026-12-13.
 Authorized scope: workspace setup and Phase 0. The owner approved this plan
@@ -195,8 +196,8 @@ This is the design the phases build (D1 to D9). Names are proposals.
    are the person's actions.
 
 A draft version therefore costs at most six chat passes (one write, one art
-review, three repairs, one frame review) and at most eight image requests
-(four images, each made again once).
+review, three repairs, one frame review) and at most sixteen image requests
+(eight images, each made again once).
 
 ## Threat model
 
@@ -235,8 +236,8 @@ an attached image only when the person offered it as art to work from.
   set to `triage:ready-for-agent` (G8).
 - [x] Phase 0: feasibility trial (2026-12-13). C1 to C4 are answered; D9 to
   D13 are confirmed or revised. G1 used 19 of 30 requests and G2 about
-  US$0.46 of US$2. Code Review #2 passed after one repair round. Five
-  decisions and one note wait for the owner (G5).
+  US$0.46 of US$2. Code Review #2 passed after one repair round. The owner
+  decided the G5 items the same day.
 - [ ] #942 Phases 4 to 7 merged to `main` (needed from Phase 1 on).
 - [ ] Phase 1: art fixes, effect checks, sheets and guidance in app source.
 - [ ] Phase 2: image models.
@@ -484,7 +485,8 @@ reverse any):
   quality, transparent PNG. Whether the style's reference image is attached
   stays as D4 and T15 have it until the owner decides (G5, item 5).
 
-For the owner (G5):
+For the owner (G5). Decided on 2026-12-13: items 1, 3, 4 and 5 as
+proposed, and item 2 with the limits doubled (Decision Log).
 
 1. **Frame-by-frame flipbooks (R2.8, P4).** Two edited frames kept their
    look but barely followed the change. Proposed: not in this plan's
@@ -529,6 +531,16 @@ For the owner (G5):
   phase is authorized yet.
 - 2026-12-13, owner: workspace setup and Phase 0 are authorized, including
   publishing the spec and pushing the task branch. G1 and G2 stay open.
+- 2026-12-13, owner, after Phase 0 (G5; the spec's decisions 12 to 14):
+  frame-by-frame flipbooks are out of this work; the image limits are
+  doubled to eight generated images an effect and eighty a request; the SVG
+  fallback's promise and the provider reach stay as written; the style
+  reference image stays attached as D4 has it and is compared with and
+  without at Phase 4's manual check. The owner said "double the image
+  limits"; the agent reads that as the two counts of images and leaves one
+  regeneration an image, which keeps the worst case at twice the earlier
+  one (about US$0.70 for an effect and US$3.50 for a request at the
+  trial's medium price). #998 and the snapshot carry the change.
 - 2026-12-13, agent proposals, approved by the owner at G0. D19 departs from
   the default of one pull request a plan. D20 answers a question the spec left to the
   plan. D21 narrows what the assistant writes. The rest are implementation
@@ -570,9 +582,9 @@ For the owner (G5):
     there, as the chat model is. With none chosen the other two routes
     apply; nothing falls back to another model.
   - **D8. Passes and limits for one draft version**: as "How an effect run
-    works" states. Image limits are P6's: four images an effect, one
-    regeneration an image, forty images a request, two image requests at a
-    time.
+    works" states. Image limits are P6's as the owner set them on
+    2026-12-13: eight images an effect, one regeneration an image, eighty
+    images a request, two image requests at a time.
   - **D9. Tool shapes follow C1's result.** The starting proposal is
     `submit_effect` (the whole project), `edit_effect` (set and remove by
     JSON Pointer), `accept_art`, `redo_art`, `accept_effect`,
@@ -1236,6 +1248,7 @@ request.
   effect drafts on the Generate page and of the control in the effect
   creators.
 - **G5.** The owner's decisions after Phase 0, listed under that phase.
+  Passed on 2026-12-13.
 - **G6.** Owner approval of new shipped material: the effect guidance, the
   style reference images with their licence entries, and the packaged
   example effects and image.

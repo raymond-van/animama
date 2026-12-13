@@ -3,9 +3,10 @@
 Status: Agreed
 Owner decision: accepted as written by the owner on 2026-11-28, including
 decisions 1 to 11 and the choices this draft proposed (P1 to P13), and
-approved again on 2026-12-13.
+approved again on 2026-12-13. Revised by the owner on 2026-12-13 after the
+feasibility trial (decisions 12 to 14).
 Authority: [#998](https://github.com/raymond-van/animama/issues/998). This
-file is a snapshot of that issue captured 2026-12-13T20:19:52Z; change the
+file is a snapshot of that issue captured 2026-12-13T21:22:34Z; change the
 issue, not this file.
 
 ## Problem and intended users
@@ -136,7 +137,7 @@ sheet, a Scene tile or item.
   effect's images do.
 - **R2.8** An Avatar Effect's art may be a line-boil flipbook that the app
   derives from one key image, with no further generation. A flipbook drawn
-  frame by frame stands only if check C2 passes.
+  frame by frame is not part of this work (decision 12).
 - **R2.9** The person can replace any image of a draft with their own file,
   or ask the assistant to make it again.
 
@@ -398,6 +399,19 @@ Decided by the owner (2026-11-28):
 11. **Placement.** The Generate page first; the effect creators get the
     Generate control in a later phase (R9).
 
+Decided by the owner after the feasibility trial (2026-12-13):
+
+12. **Frame-by-frame flipbooks are out.** In the trial, frames edited from
+    the previous one kept their look but barely followed the change asked
+    for. Line-boil flipbooks stay (R2.8).
+13. **Image limits are doubled** to eight generated images an effect and
+    eighty a request, with one regeneration an image (P6, R3.7).
+14. **The rest stays as written.** The SVG fallback promises simple drawn
+    shapes and never a hand-drawn style (R2.2). Image models are reached
+    through any image-capable Model connection, with no provider added or
+    removed (R3.1). The style reference image is attached as planned and
+    is compared with and without at the first live check.
+
 Proposed by this draft and accepted by the owner on 2026-11-28:
 
 - **P1** Phase order: art with Avatar Effects on the Generate page; Scene and
@@ -405,12 +419,13 @@ Proposed by this draft and accepted by the owner on 2026-11-28:
   creators (R9).
 - **P2** Generated effects are silent (non-goal: sounds).
 - **P3** Whole-part face art over a UV layout is not generated; decals are.
-- **P4** Line-boil flipbooks are in scope; frame-by-frame flipbooks depend
-  on C2 (R2.8).
+- **P4** Line-boil flipbooks are in scope; frame-by-frame flipbooks are not
+  (decision 12, R2.8).
 - **P5** Ten effects a request (R1.7) and three new effects a Gesture or
   Reaction draft (R8.4).
-- **P6** Image limits: four generated images an effect, one regeneration an
-  image, forty images a request. The plan may lower them after C2.
+- **P6** Image limits: eight generated images an effect, one regeneration
+  an image, eighty images a request. The owner doubled the first and last
+  on 2026-12-13 (decision 13); the draft proposed four and forty.
 - **P7** The image model is its own remembered choice (R3.2).
 - **P8** Frames and art shown to any model use the Included Avatars only.
 - **P9** An attached image reaches the chat model as reference images do,
@@ -423,24 +438,21 @@ Proposed by this draft and accepted by the owner on 2026-11-28:
   to the assistant's chat requests in #942. A refusal is reported, not
   retried.
 
-Open checks, each a bounded task that blocks the work named:
+Checks, all answered by the feasibility trial on 2026-12-13. The numbers
+are in the plan.
 
-- **C1** Whether a chat model writes usable definitions: an Avatar Effect
-  definition, a Scene definition, and a three.quarks manifest the creator
-  saves as written. A small trial on a named model and a few briefs decides
-  whether the model writes a manifest whole, starts from an Included effect
-  or the creator's emitter templates, or works through narrower tools.
-  Blocks R6 and R7.
-- **C2** Which image models give usable art: transparency, the hand-drawn
-  styles from a style reference, edits from a reference image for
-  frame-by-frame flipbooks, and whether a local image server and a Google
-  model can be reached through a Model connection. Needs spend the owner
-  approves first. Blocks R3, R2.8 and P6.
-- **C3** Whether the art fixes, turning SVG into PNG, the visible-art check
-  and the review sheets run in the app with the scripts' results, and how
-  long they take. Blocks R2.6, R4.2 and R4.6.
-- **C4** Whether a chat model draws SVG that reads at chat size for Scene
-  items and simple sprites. Blocks what R2.2's fallback can promise.
+- **C1** Resolved: a chat model writes valid Avatar Effect and Scene
+  definitions on the first call, and whole three.quarks manifests that the
+  creator's rules accept. The assistant writes a manifest whole.
+- **C2** Resolved: OpenAI's image model returns real transparency and the
+  requested styles. Frame-by-frame edits did not follow the change asked
+  for (decision 12). From documentation, Google's OpenAI-compatible
+  endpoint lacks edits and transparency, and a local server's support
+  varies; neither was sent a request.
+- **C3** Resolved: the art checks and fixes, turning SVG into PNG, the
+  visible-art check and the Scene pictures all run from page code with the
+  scripts' verdicts.
+- **C4** Resolved: model-written SVG reads at chat size as simple shapes.
 
 Related work: #942 (the assistant, ADR 0041), chat image input (#904, ADR
 0038) and the ChatGPT plan connection (#919, ADR 0039).
