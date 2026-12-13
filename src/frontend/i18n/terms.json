@@ -31,6 +31,7 @@
     { "en": "assistant", "ja": "アシスタント", "ko": "어시스턴트", "zh-Hans": "助手", "zh-Hant": "助理", "note": "The AI that writes content drafts on the Generate page; it has no persona and is not an Anima." },
     { "en": "draft", "ja": "下書き", "ko": "초안", "zh-Hans": "草稿", "zh-Hant": "草稿", "note": "Content the assistant wrote that the person has not saved yet; also an unsaved creator document." },
     { "en": "Generate", "ja": "生成", "ko": "생성", "zh-Hans": "生成", "zh-Hant": "生成", "note": "The page where a request in words becomes content to preview, revise and save; also its menu label." },
+    { "en": "connection", "ja": "接続", "ko": "연결", "zh-Hans": "连接", "zh-Hant": "連線", "note": "A pairing between Animama and the person's own agent client, made on the Generate page, that lets the client write drafts; plural \"Connections\" names its dialog. A Model connection is a different thing." },
     { "en": "Library", "ja": "ライブラリ", "ko": "라이브러리", "zh-Hans": "资源库", "zh-Hant": "資源庫" },
     { "en": "Loadout", "ja": "ロードアウト", "ko": "로드아웃", "zh-Hans": "装备", "zh-Hant": "裝備", "note": "The content selected for one Anima." },
     { "en": "Included content", "ja": "同梱コンテンツ", "ko": "기본 제공 콘텐츠", "zh-Hans": "内置内容", "zh-Hant": "內建內容" },
