@@ -56,9 +56,8 @@ under `src/frontend/web/src` unless they start with `src/`, `scripts`,
   `pnpm -s effects check`, read `effects:render` sheets, and save through the
   creator in a headless browser (`effects save`).
 - **Art tooling is Node-only today.** `src/frontend/web/scripts/effect-assets.mjs`
-  (1,633 lines) holds the budgets (`BUDGETS`, L60), `checkImage` (L367),
-  `fixImage` (L581), `assembleFlipbook` (L712), `deriveFrames` (L1064) and
-  `previewImage` (L1162). Background detection and removal, alpha settling,
+  holds the budgets (`BUDGETS`), `checkImage`, `fixImage`,
+  `assembleFlipbook`, `deriveFrames` and `previewImage`. Background detection and removal, alpha settling,
   the interior and padding measures, edge bleed and the line-boil frames are
   plain loops over an RGBA buffer. Decoding, cropping, resizing (Lanczos3),
   padding, compositing and PNG encoding go through `sharp`.
@@ -234,7 +233,10 @@ an attached image only when the person offered it as art to work from.
   back, the snapshot refreshed, branch `feat/in-app-effect-generation`
   created and pushed, this plan linked in #998 at `f31f19b8d`, the issue
   set to `triage:ready-for-agent` (G8).
-- [ ] Phase 0: feasibility trial (C1 to C4). Needs G1 and G2.
+- [x] Phase 0: feasibility trial (2026-12-13). C1 to C4 are answered; D9 to
+  D13 are confirmed or revised. G1 used 19 of 30 requests and G2 about
+  US$0.46 of US$2. Code Review #2 passed after one repair round. Five
+  decisions and one note wait for the owner (G5).
 - [ ] #942 Phases 4 to 7 merged to `main` (needed from Phase 1 on).
 - [ ] Phase 1: art fixes, effect checks, sheets and guidance in app source.
 - [ ] Phase 2: image models.
@@ -284,6 +286,233 @@ From the planning surveys (2026-12-13):
   branch each add a revision `0005` with the same parent, and both set
   `local-http` to `28.0.0`. That is for the #942 pull request to resolve;
   this plan's revisions come after it.
+
+### Page trial, 2026-12-13
+
+Phase 0 step 1, in headless Chromium 145 on an Apple M5, on the software
+renderer and on the GPU (ANGLE Metal). The Scene and SVG parts also ran in
+Playwright's Firefox 146 and WebKit 26.
+
+**Art checks and fixes (C3, D12).** The pure pixel rules of
+`effect-assets.mjs` moved into `scripts/effect-art-pixels.mjs`, which a page
+and a worker load unchanged; the art tool's own tests are unchanged (41 and
+34 pass).
+
+- The pixel findings are identical on the command line, in a page and in a
+  worker for 18 images (12 Included Avatar Effect images spread by size, a
+  clean seeded image and 5 with seeded faults), messages included, although
+  the page read its pixels through a canvas. The size and byte findings
+  stay in `effect-assets.mjs` and were not compared in the page. Fixed
+  pixels are byte-identical across the three for every seeded fault.
+- Time: checking takes up to 15 ms at 1,024 px and about 95 ms at 2,048 px.
+  Removing a background, settling alpha and bleeding edges takes 100 to
+  145 ms at 1,024 px and 320 to 540 ms at 2,048 px. While the worker runs,
+  the main thread's longest gap is 6 ms.
+- **A 2D canvas cannot decode or encode art exactly.** Decoded through a
+  canvas, alpha is exact but colour shifts in translucent pixels (by up to
+  32 at alpha 4 to 127) and is zeroed under alpha 0. Encoded through a
+  canvas, the edge colour the fix bleeds into transparent pixels is lost.
+  WebCodecs' `ImageDecoder` decodes exactly when the frame is copied in its
+  own format; a WebGL canvas without premultiplied alpha encodes exactly,
+  but only on the main thread as measured.
+- **Chromium's PNG encoder is 22 to 23% larger than `sharp`'s** on the same
+  pixels. One of the 12 Included images, a flipbook sheet, goes over its
+  byte budget with it (1,077,536 bytes against 1,048,576).
+- Downscaling with a canvas differs from Lanczos3 by up to about 30 levels
+  at hard edges and about 2 on soft art.
+
+**Effect checks without a screenshot (C3, D10).** One Included Avatar
+Effect of each attachment kind and one Particle Effect, on both Included
+Avatars, two times and three views, effect against baseline.
+
+- A page that reads frames back from a renderer of its own gets the
+  screenshot path's changed-pixel counts exactly on the software renderer
+  (16 of 16 cases) and the same verdict for every frame on the GPU. The
+  GPU frames are compared with screenshots from the software renderer,
+  where `effects check` runs.
+- A render target on an existing renderer gets the same verdict for every
+  frame, with counts within a median 0.5% (at most 9%). Its picture differs
+  from the chat's by a mean of about 7 levels, because a render target is
+  not tone-mapped.
+- A check of one Avatar (effect and baseline) takes 0.7 to 1.2 s on the GPU
+  and 3.3 to 4.9 s on the software renderer. The longest main-thread block
+  is 0.2 to 0.55 s on the GPU and 1.5 to 2.4 s on the software renderer.
+  The trial does not say which step blocks; loading an Avatar is the
+  likely one. No geometry or texture stays on the shared renderer after the
+  render-target path.
+- Body art on a hand shows nothing in the rest pose on either path, as the
+  skill warns; a check needs the pose the art is used in.
+
+**Scenes as pixels (C3, D11).** Five Scenes at 960 × 600, two times each.
+
+- A page can picture the real layers: a copy of the layer elements with the
+  stylesheet embedded, animations paused at the sought time and images
+  inlined, wrapped in an SVG `foreignObject` and drawn to a canvas. It reads
+  back in all three engines when the SVG is loaded from a `data:` URL. From
+  a `blob:` URL the canvas is tainted in Chromium and WebKit.
+- Against the screenshot, 0.1 to 6.6% of pixels differ by more than 8 in
+  Chromium, up to 9.9% in Firefox and up to 5.4% in WebKit, all on resampled
+  images and antialiased edges; the mean difference is at most 1.2 levels.
+  A snapshot takes 5 to 30 ms in Chromium and up to 175 ms in Firefox.
+- WebKit draws the first snapshot of a fresh page without its images. Two
+  draws 50 ms apart are correct; decoding the image first, or drawing twice
+  with no wait, is not. Only 0, 50 and 100 ms were tried, on one machine,
+  so Phase 5 looks for a signal that does not depend on a delay.
+- It works under the app's Content Security Policy.
+- A canvas painter for the gradient and rays alone took about 85 lines and
+  matched within 0.2%. A full painter is estimated at 400 to 500 lines and
+  would repeat the CSS timings; it is not needed.
+
+**SVG as an image (D13, T11).** Restricted SVG drawn through an `<img>`
+reads back untainted in all three engines. A hostile document with outside
+image references and a script made no request and ran nothing. Without an
+explicit width and height the engines disagree on size and aspect, so
+model-written SVG must carry both.
+
+Not tried: Electron's Chromium, real Safari, device pixel ratios above 1,
+the app's full stylesheet in a Scene snapshot, and Linux or Windows.
+
+### Image trial, 2026-12-13
+
+Phase 0 step 3 on the built-in OpenAI connection (G2, US$2 approved): nine
+requests to `gpt-image-2.6-flare`, about US$0.42 by the reported usage at
+the documented rates.
+
+- Every 1,024 px request returned a PNG with real transparency in 6 to 10 s.
+  A medium image reports 1,449 output tokens (about US$0.044), a low one 824
+  (about US$0.026). A reference image adds about 1,024 input tokens.
+- Raw images always break the art budget on size and bytes, and report
+  `near_opaque`. After `effects:assets fix` seven of the nine pass. The two
+  Marker hearts stay over the 256 KiB byte budget at 512 px (396 and
+  293 KiB), and so does the Marker bulb made for the authoring trial
+  (272 KiB): three of three Marker images. Crayon grain compresses badly.
+- The Ink sweat drop, the Marker heart, the glossy glint and the flat petal
+  each read as their style on dark and light. A style reference pulled the
+  Ink drop closer to manga screentone, and made the Marker heart gain motion
+  marks nobody asked for.
+- One Ink drop, fixed and placed in the definition a chat model wrote for
+  the same request, passes `pnpm -s effects check` on both Avatars and
+  reads at the temple in the render sheet.
+- Frames drawn by editing the previous frame keep the canvas, line and
+  colour, but barely follow the change asked for (two frames tried).
+
+Not tried: another image model, another size, high quality, and an opaque
+request.
+
+From documentation only, no request: Google's OpenAI-compatible endpoint
+generates images (`images/generations`, inline base64) but documents no
+edits and no background control, and ignores unlisted parameters; its
+native API offers transparent output on one model through another API
+shape. LocalAI documents `images/generations` and `images/edits` in
+OpenAI's shape and says nothing about transparency.
+
+### Authoring trial, 2026-12-13
+
+Phase 0 step 2 on `gpt-6-luna` through the ChatGPT plan connection at its
+default reasoning level (G1): 19 of the 30 requests, through
+`scripts/effect_generation_probe.py`, with the skills' references as
+guidance and the tools of D9. Every result was judged with
+`pnpm -s effects check` and `effects:render` after its art was put in place.
+
+| Pass | Requests | Result |
+| --- | --- | --- |
+| Avatar Effect, sweat drop | 1 | Valid on the first call (9,000 input tokens, 12 s). With the image trial's Ink drop it passes the check on both Avatars. |
+| Avatar Effect, idea bulb | 1 | Valid on the first call. With a generated Marker bulb it shows beside the head on both Avatars; the art is 272 KiB against the 256 KiB budget. |
+| Scene, confident glow | 1 | Valid on the first call; uses an Included sticker; passes. |
+| Scene, shock lines | 1 | Valid on the first call; no image; passes. |
+| Particle, heart, manifest written whole | 3 | Read an example, one refusal for art names, then valid (127 s). Three emitters; passes readiness, the particle estimate and the visible-art check. |
+| Particle, glints, manifest written whole | 3 | Same path (59 s). One emitter; passes. |
+| Particle, heart, edited from an example | 2 | Passed the server's bounds, but **failed to play**: an emitter named a material that did not exist. |
+| Repair of that effect | 2 | Given the check's findings, two edits; the result plays and passes. |
+| Frame review, seeded fault | 1 | Given one sheet of a drop moved out of frame, it said the drop was not visible and moved it back (5 s). |
+| SVG art, four requests | 4 | Four valid restricted SVG files under 1 KB each on the first call. As images they read at chat size as clean, simple shapes. |
+
+- Guidance sizes: 33 KB for an Avatar Effect, 29 KB for a Particle Effect,
+  20 KB for a Scene, each including 6 KB of art guidance.
+- Asked for an art slot, the model filled the skill's prompt template line
+  by line, so the fields D4 lets a slot carry are enough.
+- The probe's example approach starts from the Included effect that is not
+  the request's reference. The whole-manifest approach read an example
+  first in both runs.
+- Not tried: the short emitter list of D9, a second model, a higher
+  reasoning level, and a batch.
+
+Decisions from Phase 0 (agent, inside the approved plan; the owner may
+reverse any):
+
+- **D9 stands with one change.** `submit_effect` carries the whole project
+  for every kind, a Particle manifest included, with `read_effect_example`;
+  `edit_effect` stays for revisions and repairs. Writing the manifest whole
+  worked in two runs of two. Starting from a copy of an example is not
+  built: its one run was cheaper (2 requests and 29 s against 3 and 127 s
+  for the same request) but left an emitter naming a material that did not
+  exist, and it adds a tool for no gain in validity. The short emitter list
+  was not needed. The server adds a check that every emitter's material,
+  texture and image references resolve; that check would have refused the
+  one fault seen, whichever way the manifest was written. Both whole runs
+  were refused once for an art slot's name, so the tool's description must
+  state the `textures/<name>.png` form.
+- **D10: a renderer of the page's own, created for a check or a sheet and
+  disposed after it.** It gives the skill's counts and the chat's colours;
+  a render target is not tone-mapped. Phase 1 loads each Included Avatar
+  once for a check, for the baseline and the effect, and yields between
+  steps. Not measured: whether a disposed renderer gives its GPU memory and
+  its WebGL context back. A browser drops its oldest context past a cap,
+  which in the app could be the chat's canvas, so Phase 1 measures this and
+  releases the context explicitly, or falls back to the render target with
+  tone mapping applied by hand.
+- **D11: snapshot the real Scene layers**, from a `data:` URL, drawn twice
+  in WebKit. No canvas painter.
+- **D12: shared pixel code with a PNG codec in plain JavaScript.** A
+  decoder and encoder on the platform's deflate streams are exact, including
+  colour under alpha 0, run in a page, a worker and Node, and write files
+  0.9% larger than `sharp`'s in total on the 12 sampled images, with none
+  over budget (`scripts/effect-art-png.mjs`). The reviewer measured all 107
+  Included Avatar Effect images: 2.0% larger in total, the worst image a
+  third larger, none over budget, all decoded exactly. No canvas decodes or
+  encodes art and no dependency is added. An attached JPEG or WebP is
+  turned into a PNG on the server by the bounded decoder before the page
+  sees it. Resampling still moves into the shared code in Phase 1.
+- **D13: model-written SVG must state a width and a height**, checked on
+  the server.
+- **An owner-added image model is not probed with a request.** It is added
+  from the connection's model list or by name, and its first use reports a
+  failure plainly. A probe would spend the person's money.
+- **Art that stays over its byte budget is shrunk further.** The app steps
+  the size down until the bytes fit, as the skill advises, before it warns.
+- **The image request defaults**: `gpt-image-2.6-flare`, 1,024 px, medium
+  quality, transparent PNG. Whether the style's reference image is attached
+  stays as D4 and T15 have it until the owner decides (G5, item 5).
+
+For the owner (G5):
+
+1. **Frame-by-frame flipbooks (R2.8, P4).** Two edited frames kept their
+   look but barely followed the change. Proposed: not in this plan's
+   deliveries; line-boil flipbooks stay.
+2. **Image limits (P6).** At about US$0.044 a medium image, the limits allow
+   at most about US$0.40 for one effect and about US$2 for one request of
+   ten effects. Proposed: keep them.
+3. **What the SVG fallback promises (R2.2).** Clean simple shapes that read
+   at chat size; never one of the hand-drawn styles. The wording in R2.2
+   already says so.
+4. **Other providers.** Through Google's OpenAI-compatible endpoint an
+   image model would work without edits or transparency, so its art would
+   rely on background removal. Nothing was sent to it.
+5. **The style reference image (D4, T15, D16, G6).** The approved design
+   attaches the style's reference image to every Ink or Marker request. Two
+   requests tried it: the Ink drop moved closer to manga screentone, and
+   the Marker heart gained motion marks nobody asked for. Without a
+   reference, the style line alone gave a recognisable Ink drop and Marker
+   heart. A reference also adds about 1,000 input tokens and uses the edits
+   endpoint, which Google's compatible endpoint lacks. Two requests are
+   thin evidence. Proposed: keep D4 as approved, and compare both ways on
+   the D20 requests at Phase 4's manual check before changing it.
+6. **For information: the app gets its own PNG decoder and encoder (D12).**
+   The approved D12 named the browser's encoder, with a Pillow re-encode as
+   the fallback. The trial showed a canvas cannot decode or encode art
+   exactly, so D12 now uses about 400 lines of the project's own code on
+   the platform's deflate streams. It parses untrusted bytes, so Phase 1
+   gives it bounds, refusals and tests of its own.
 
 ## Decision Log
 
@@ -525,7 +754,7 @@ Steps:
    encoder, how an owner-added image model is probed without spending, and
    whether P6's numbers hold.
 
-Checks: the browser test; `uv run --no-sync pytest -q` on the probes' test
+Checks: the trial tests; `uv run --no-sync pytest -q` on the probes' test
 files; `uv run ruff check` on the probes; `pnpm exec tsc -p
 tsconfig.scripts.json --noEmit` and ESLint on the trial scripts from
 `src/frontend/web`; the source check.
@@ -542,6 +771,134 @@ owner sets (G2).
 Recovery: the probes write to a scratch directory and no database row. The
 plan probe is a second process over the stack's session file, so restart
 the server after a probe session or sign in again.
+
+As built (2026-12-13, from `cd0f461f9`):
+
+- Page trial: three runners under `src/frontend/web/scripts/`, each with a
+  page under `scripts/effect-trial/` and a trial test:
+  `effect-art-trial.mjs` (art checks, fixes and PNG handling),
+  `effect-session-trial.mjs` (effect checks without a screenshot) and
+  `effect-scene-trial.mjs` (Scenes as pixels, SVG as an image). Each prints
+  its measurements as JSON.
+- `scripts/effect-art-pixels.mjs` now holds the pure pixel rules, and
+  `effect-assets.mjs` imports them; `pnpm -s effects:assets` is unchanged.
+  `scripts/effect-art-png.mjs` is the PNG decoder and encoder D12 chose.
+  Phase 1 moves both under `lib/effect-art/`.
+- Probes: `scripts/effect_generation_probe.py` (effect definitions and SVG
+  art on a ChatGPT plan model, at most 30 requests) and
+  `scripts/image_model_probe.py` (art on the built-in OpenAI connection, at
+  most 24 requests), each with tests that use fakes and open no socket.
+  Both reuse the request budget and output rules of
+  `scripts/generation_probe.py` and stay as developer tooling.
+- Playwright's Firefox and WebKit were installed on the development machine
+  for the Scene trial. The trial tests use Chromium only.
+- The task stack `animama-effectgen` ran at
+  `http://animama-effectgen.localhost:9400` for the authoring trial and was
+  stopped afterwards; its data is kept.
+- Differences from the steps: the short emitter list was not built or
+  tried; starting from an example was tried on one of the two Particle
+  requests; four SVG requests were sent, not five; the style reference was
+  attached for two of the four briefs; the probe let the model write an
+  art slot's whole prompt, which D4 does not; a tenth image (a Marker bulb)
+  was made to judge the second Avatar Effect; no request went to a
+  provider other than OpenAI.
+- The three trial tests are named `effect-*-trial.trial.test.mjs`, outside
+  the browser suite's `*.browser.test.mjs` pattern, so no hosted run or
+  release build runs them. They were run on macOS only, and two of them
+  hold thresholds set there. Phase 1 turns the art test into the lasting
+  parity test and places it in a browser test group on purpose.
+
+Check record, from the worktree root unless noted, on the index tree
+`f07fd5d102c183475ddb4a1b2ca58348d66cb2ea`:
+
+| Check | Result |
+| --- | --- |
+| `uv run --no-sync pytest -q tests/test_effect_generation_probe.py tests/test_image_model_probe.py tests/test_generation_probe.py -p no:cacheprovider` | 206 passed |
+| `uv run --no-sync ruff check` and `ruff format --check` on the two probes and their tests | Clean |
+| `uv run --no-sync mypy` on the same four files | No issues |
+| `node --test scripts/effect-assets.test.mjs` and `scripts/effects.test.mjs` (from `src/frontend/web`) | 41 and 34 passed, as before the move |
+| `node --test --test-concurrency=1` on the three trial tests, then named `effect-*-trial.browser.test.mjs` (from `src/frontend/web`) | 5, 5 and 1 passed |
+| `pnpm exec tsc -p tsconfig.scripts.json --noEmit` and `pnpm exec eslint` on the trial files (from `src/frontend/web`) | Clean |
+| `pnpm prettier:check` (from `src/frontend`) | Clean |
+| `python3 scripts/public-release/check_source.py` | Every tracked file covered once |
+
+Not run: the full pre-push suite, the wider backend and frontend suites and
+`pnpm web:test:browser`, which this phase's files are no part of.
+
+#### Code Review #1 Findings
+
+Standard tier, initial round, on the staged index against `cd0f461f9`
+(2026-12-13). The reviewer reused the check record and reran none of it. It
+ran the codec's format checks (17 of 17), its own edge cases against
+`sharp`, and the codec over all 107 Included Avatar Effect images. It found
+no code defect in the move of the pixel rules (every moved body is
+byte-identical), in the PNG codec, in either probe's budget, output and
+image rules, or in the session trial's comparison. Result: pass once
+P0-R1-F1 is fixed.
+
+| ID | Severity | Finding |
+| --- | --- | --- |
+| P0-R1-F1 | Required | Dropping the style reference image was recorded as an agent decision. It reverses D4, T15, D16 and G6, which the owner approved, on two requests of evidence. |
+| P0-R1-F2 | Recommended | "Six of eight pass" does not match the nine fixed images (seven pass). |
+| P0-R1-F3 | Recommended | D9's reason for dropping the example approach overstates one run, and leaves out that the run was cheaper and that the new reference check would have refused its fault. |
+| P0-R1-F4 | Recommended | D10 chose the page's own renderer, but release of GPU memory was measured only for the render-target path. |
+| P0-R1-F5 | Recommended | D12's own PNG codec is neither option the owner approved; list it for the owner, name a decoder for JPEG and WebP, and qualify the 0.9%. |
+| P0-R1-F6 | Recommended | No test asserts the codec's format checks or the page-against-Node fix parity. |
+| P0-R1-F7 | Recommended | The three browser tests would run in the always-run group on every hosted run, unverified on Linux; the Scene test covers throwaway code. |
+| P0-R1-F8 | Optional | The art record's "6 with seeded faults" and "findings are identical" are loose. |
+| P0-R1-F9 | Optional | "Differences from the steps" omits three; the image trial has no "Not tried". |
+| P0-R1-F10 | Optional | The GPU comparison is against software-renderer screenshots; the block is not attributed to a step; the WebKit wait is one machine's. |
+| P0-R1-F11 | Optional | Orientation cites line numbers of `effect-assets.mjs` that the move made stale. |
+| P0-R1-F12 | Optional | Inherited from `generation_probe.py`: a new `--budget-file` restarts the count, the count has no lock, and the image probe follows `OPENAI_BASE_URL`. The session runner ignored `CHROMIUM_PATH`. |
+
+#### Code Review #1 Revisions
+
+- **F1, accepted.** The style reference is now item 5 of the owner's list
+  with both results; D4, T15, D16 and G6 stand.
+- **F2, F3, F8, F9, F10, F11, accepted.** The records are corrected as the
+  findings say.
+- **F4, accepted.** D10 records the gap and Phase 1's measurement and
+  fallback.
+- **F5, accepted.** D12 names the server's decoder for JPEG and WebP and
+  gives both size figures; the codec is item 6 of the owner's list.
+- **F6, accepted.** The art test asserts every format check and the
+  page-against-Node fix parity (6 tests pass).
+- **F7, accepted in part.** The three tests are renamed out of the browser
+  suite's pattern, which changes no CI file. Placing a lasting test in a
+  group is Phase 1's.
+- **F12, accepted in part.** The session runner honours `CHROMIUM_PATH`.
+  The budget and base-URL points match the reviewed Gesture probe and are
+  left; the probes are run by hand.
+
+Checks after the revisions, on index tree
+`25cb04981f492e662d77c43b7dfe09570e34413e`, from `src/frontend/web`:
+`node --test --test-concurrency=1` on the three
+`effect-*-trial.trial.test.mjs` files (6, 5 and 1 passed),
+`pnpm exec tsc -p tsconfig.scripts.json --noEmit` and
+`pnpm exec prettier --check` on the touched files (clean), and
+`python3 scripts/public-release/check_source.py` from the root. One repair
+round used; one remains.
+
+#### Code Review #2 Findings
+
+Standard tier, repair round 1, a targeted recheck of the repairs
+(2026-12-13). The reviewer confirmed F1 resolved and every other repair as
+the Revisions describe, reran the session trial test (1 passed) and ESLint
+on the changed files (clean), and found no regression. Result: pass.
+
+| ID | Severity | Finding |
+| --- | --- | --- |
+| P0-R2-F1 | Recommended | Progress still said four owner items and a pending review. |
+| P0-R2-F2 | Recommended | The check record's test row was edited to the new names under the old tree. |
+| P0-R2-F3 | Optional | "As built" calls the trial tests browser tests. |
+| P0-R2-F4 | Optional | D12's server-side conversion of JPEG and WebP is a decision for Phase 3 to implement, not a trial result. |
+| P0-R2-F5 | Optional | A dead `check.id` fallback in the art test's failure label. |
+
+#### Code Review #2 Revisions
+
+F1, F2, F3 and F5 are corrected in this commit. F4 is noted: Phase 3
+implements that conversion and tests it. No further review round was
+needed.
 
 ### Phase 1: Art fixes, effect checks, sheets and guidance in app source
 
