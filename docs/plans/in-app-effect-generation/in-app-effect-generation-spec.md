@@ -449,8 +449,10 @@ This document. No issue is published yet.
 
 ## ExecPlan
 
-Not written. Required before implementation: the work is substantial and
-C1 to C4 are open.
+Drafted on 2026-12-13 as
+[in-app-effect-generation-execplan.md](in-app-effect-generation-execplan.md).
+It awaits the owner's review, and opens with a feasibility phase for C1 to
+C4.
 
 ## Delivery links
 
