@@ -193,7 +193,13 @@ async def answer_connector_request(request: Request, principal: RequestPrincipal
     )
     if answer.body is None:
         return Response(status_code=answer.status, headers={"cache-control": "no-store"})
-    return _json(answer.status, answer.body)
+    try:
+        return _json(answer.status, answer.body)
+    except ValueError:
+        # The answer quotes the message (a tool's name, a version, an example's name), and what it quotes
+        # cannot be written: half of a surrogate pair. Such a message is refused as one that is not JSON.
+        refused = connector_protocol.parse_error()
+        return _json(refused.status, refused.body or {})
 
 
 # --- The page's long poll ------------------------------------------------------------------------

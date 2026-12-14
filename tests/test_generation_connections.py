@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from animama.adapters.repositories.sqlalchemy.generation_repo import SQLAlchemyGenerationRepository
 from animama.adapters.repositories.sqlalchemy.uow import SQLAlchemyUnitOfWork
+from animama.app.generation import connector
 from animama.app.generation.connections import (
     MAX_CONNECTION_NAME_LENGTH,
     MAX_CONNECTIONS,
@@ -25,6 +26,7 @@ from animama.app.generation.connections import (
     GenerationConversationFullError,
     GenerationUnsavedDraftLimitError,
 )
+from animama.app.generation.connector_work import MAX_CALLS_PER_MINUTE
 from animama.app.generation.service import GenerationService
 from animama.domain.generation import (
     GenerationConnection,
@@ -32,6 +34,7 @@ from animama.domain.generation import (
     GenerationNotFoundError,
     connector_generation_scope,
 )
+from animama.local.http.config import CONNECTOR_BODY_LIMIT
 from animama.orm.generation import ORMGenerationConnection, ORMGenerationConversation
 
 
@@ -77,6 +80,16 @@ async def _clean_tables(async_session: AsyncSession) -> AsyncIterator[None]:
     await async_session.execute(delete(ORMGenerationConversation))
     await async_session.execute(delete(ORMGenerationConnection))
     await async_session.commit()
+
+
+def test_the_limits_are_the_ones_decided() -> None:
+    """Decision D30, as the API page states it. A changed limit is a decision, not a refactoring."""
+
+    assert MAX_CONNECTIONS == 5
+    assert (connector.MAX_CONVERSATION_DRAFTS, connector.MAX_UNSAVED_DRAFTS) == (10, 50)
+    assert MAX_CALLS_PER_MINUTE == 120
+    assert (connector.CHECK_WAIT_SECONDS, connector.FRAMES_WAIT_SECONDS) == (20.0, 20.0)
+    assert CONNECTOR_BODY_LIMIT == 4 * 1024 * 1024
 
 
 # ----------------------------------------------------------------- pairing

@@ -12,7 +12,7 @@ import base64
 import copy
 import json
 import sys
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -112,6 +112,8 @@ class _Client:
         self.factory, self.owner, self.shared = factory, owner, shared
         self.connection_id = ""
         self.stopping = False
+        # Awaited when a tool reads the Library, which is between a tool's first read and what it stores.
+        self.in_library: Callable[[], Awaitable[None]] | None = None
 
     @asynccontextmanager
     async def storage(self) -> AsyncIterator[ConnectorStorage]:
@@ -129,6 +131,8 @@ class _Client:
 
     def tools(self) -> ConnectorTools:
         async def library(intent: str, saved_item_id: str | None) -> _Library:
+            if self.in_library is not None:
+                await self.in_library()
             return _Library()
 
         return ConnectorTools(
@@ -425,6 +429,23 @@ async def test_a_conversation_holds_ten_drafts_and_a_connection_fifty_unsaved(
     assert len(json.loads((await client.call("list_drafts")).text)) == 4
 
 
+async def test_a_revision_for_a_connection_revoked_meanwhile_is_not_stored(client: _Client) -> None:
+    made = await client.created()
+
+    async def revoke() -> None:
+        async with client.storage() as storage:
+            await storage.connections.revoke(client.owner, client.connection_id)
+
+    # The revocation lands after the call has read its draft and before it stores the revision.
+    client.in_library = revoke
+    result = await client.call("revise_draft", draft_id=made["draft_id"], name="Too late")
+
+    assert result.is_error and "no such draft" in result.text
+    async with client.storage() as storage:
+        kept = await storage.drafts.get_draft(client.owner, made["draft_id"])
+    assert kept.version == made["version"] and kept.project is not None and kept.project["name"] == "Shy Wave"
+
+
 async def test_a_new_draft_is_never_stored_without_its_clip(
     client: _Client, async_session_factory: async_sessionmaker[AsyncSession], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -577,6 +598,30 @@ async def test_frames_are_asked_of_the_page_returned_as_images_and_kept_nowhere(
     assert "2 image(s), one per Included Avatar" in result.text
     assert work.frames_wanted() == [] and frames.held() == 0
     assert not frames.expects(made["draft_id"], made["version"])
+
+
+async def test_frames_drawn_for_a_connection_revoked_meanwhile_are_not_handed_over(client: _Client) -> None:
+    made = await client.created()
+    await _page_reports(client, made["draft_id"], made["version"], PASSED)
+    work, frames = client.shared.work, client.shared.frames
+
+    async def page() -> None:
+        with work.page_waiting():
+            while not work.frames_wanted():
+                await asyncio.sleep(0.01)
+            wanted = work.frames_wanted()[0]
+            # The person revokes the connection while its call waits for the sheets.
+            async with client.storage() as storage:
+                await storage.connections.revoke(client.owner, client.connection_id)
+            assert frames.offer(wanted.draft_id, wanted.version, [SHEET, SHEET])
+
+    drawing = asyncio.create_task(page())
+    await asyncio.sleep(0)
+    result = await client.call("get_review_frames", draft_id=made["draft_id"])
+    await drawing
+
+    assert result.is_error and result.images == () and "no such draft" in result.text
+    assert frames.held() == 0
 
 
 async def test_frames_that_never_come_end_the_wait_and_leave_nothing_wanted(client: _Client) -> None:

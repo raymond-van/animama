@@ -104,6 +104,9 @@ async def test_a_paired_token_is_admitted_as_the_owner_on_the_connector_path(ori
         {"authorization": "Bearer short"},
         {"cookie": f"token={TOKEN}"},
         {"x-animama-connector-token": TOKEN},
+        # What admits a page's own request admits nothing here.
+        {"x-animama-csrf": "1"},
+        {"x-animama-csrf": "1", "sec-fetch-mode": "cors"},
     ],
 )
 async def test_a_missing_malformed_unknown_or_revoked_token_is_refused(headers: dict[str, str]) -> None:

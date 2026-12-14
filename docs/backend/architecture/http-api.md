@@ -1487,9 +1487,10 @@ none is open. A check report is returned without its `expression_names`,
 and `read_draft` and `list_drafts` tell a draft's status as that report
 gives it. A new draft is stored with its first version in one transaction
 that holds the connection's row, so calls that overlap cannot pass a limit
-together, and a call still running when its connection is revoked reads and
-writes nothing more. No tool saves, deletes or restores a draft, and no
-connector call makes a model request.
+together and none is stored after its connection is revoked. Any other call
+still running at a revocation is refused at its next read of a draft or
+conversation. No tool saves, deletes or restores a draft, and no connector
+call makes a model request.
 
 ### Drafts
 

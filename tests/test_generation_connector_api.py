@@ -265,8 +265,11 @@ async def test_a_body_that_is_not_json_and_a_message_that_is_not_a_request_are_r
     assert (notification.status_code, notification.content) == (202, b"")
 
 
-async def test_a_message_id_that_cannot_be_echoed_is_refused_not_a_broken_answer(installation: _Installation) -> None:
-    """Python reads ``NaN`` as JSON; an answer that echoed it could not be written (review finding P8-R1-FA5)."""
+async def test_a_message_no_answer_can_quote_is_refused_not_a_broken_answer(installation: _Installation) -> None:
+    """Python reads ``NaN`` and half a surrogate pair as JSON; an answer that echoed either could not be written.
+
+    Review findings P8-R1-FA5 and P8-R2-FA2.
+    """
 
     token = (await installation.pair())["token"]
     bearer = {"authorization": f"Bearer {token}", "content-type": "application/json"}
@@ -281,6 +284,22 @@ async def test_a_message_id_that_cannot_be_echoed_is_refused_not_a_broken_answer
     # An id of a kind no answer may carry is not echoed either.
     listed = await installation.outside.post(PATH, headers=bearer, json={"jsonrpc": "2.0", "id": [1], "method": 5})
     assert (listed.status_code, listed.json()["id"]) == (400, None)
+    # Half of a surrogate pair: as an id it is refused before anything runs; quoted from elsewhere, the
+    # answer is a refusal that can be written.
+    lone = rb"\ud800"
+    half_id = await installation.outside.post(
+        PATH, headers=bearer, content=b'{"jsonrpc":"2.0","id":"' + lone + b'","method":"tools/call","params":{}}'
+    )
+    assert (half_id.status_code, half_id.json()["id"], half_id.json()["error"]["code"]) == (400, None, -32600)
+    for params in (
+        b'{"name":"' + lone + b'","arguments":{}}',
+        b'{"name":"read_example","arguments":{"kind":"gesture","name":"' + lone + b'"}}',
+    ):
+        quoted = await installation.outside.post(
+            PATH, headers=bearer, content=b'{"jsonrpc":"2.0","id":7,"method":"tools/call","params":' + params + b"}"
+        )
+        assert quoted.status_code in (200, 400), params
+        assert "error" in quoted.json() or quoted.json()["result"]["isError"] is True, params
 
 
 async def test_the_token_appears_in_no_log_line(installation: _Installation, caplog: pytest.LogCaptureFixture) -> None:
@@ -299,7 +318,9 @@ async def test_the_token_appears_in_no_log_line(installation: _Installation, cap
     assert (await installation.rpc(token, "ping")).status_code == 401
 
     logged = "\n".join(caplog.handler.format(record) + repr(record.__dict__) for record in caplog.records)
-    assert caplog.records, "the calls above log something, or this test proves nothing"
+    # The app's own lines for these calls are among what was captured, or this test proves nothing.
+    own = {record.getMessage() for record in caplog.records if record.name.startswith("anima.")}
+    assert {"Generation connection paired", "Connector draft created", "Generation connection revoked"} <= own
     for secret in (token, token_hash(token), unknown, token_hash(unknown)):
         assert secret not in logged
 

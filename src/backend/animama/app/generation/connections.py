@@ -9,8 +9,10 @@ from the next request on.
 A connection reaches only the conversations it started and the drafts in
 them. Every read here that takes a connection answers a conversation or draft
 of the page, of a creator or of another connection exactly as a missing one,
-and answers a connection that was revoked the same way: a call admitted just
-before the revocation reads and writes nothing after it.
+and answers a connection that was revoked the same way. A call admitted just
+before the revocation is refused at its next read here, and a new draft is
+never stored after it (``add_draft`` holds the connection's row). A revision
+whose last read came just before the revocation is still stored.
 """
 
 from __future__ import annotations

@@ -75,11 +75,20 @@ def parse_error() -> Answer:
 
 
 def _echoed_id(message: Mapping[str, Any]) -> str | int | None:
-    """The message's id when an answer may carry it: a string or a whole number. Anything else is not echoed."""
+    """The message's id when an answer may carry it: a whole number, or a string that can be written as UTF-8.
+
+    Anything else is not echoed. JSON can spell half of a surrogate pair,
+    which Python reads as text and no response can encode.
+    """
 
     message_id = message.get("id")
     if isinstance(message_id, bool) or not isinstance(message_id, str | int):
         return None
+    if isinstance(message_id, str):
+        try:
+            message_id.encode("utf-8")
+        except UnicodeEncodeError:
+            return None
     return message_id
 
 
