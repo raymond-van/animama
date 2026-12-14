@@ -12,7 +12,9 @@ Phases 4 to 7 on 2026-11-27, with the merge of the first pull request. D18 to
 D20 were added after G0 to meet R3.7. Gates G1 to G9 still apply where the
 phases name them. On 2026-12-13 the owner authorized Phase 8's spike and
 candidate design, then approved the design as proposed (G6) and with it
-Phase 8's build. Phase 9 is not authorized.
+Phase 8's build, which was done and reviewed by 2026-12-14. Its live trials
+in the owner's own Claude clients and the full pre-push suite (G3) are
+open. Phase 9 is not authorized.
 Planning baseline: `origin/main` at `4ba6db1c5`, which the line numbers below
 refer to. Implementation base: `origin/main` at `be048d5b3`, merged as
 `c2f9fa3b5`; the two commits between them change only lifecycle and licensing
@@ -265,8 +267,8 @@ provider, and, in Phase 8, an outside client and the backend.
 | T9 | An outside process drives the authoring tools without the person's consent (Phase 8). | The connector's admission rule (D22): a paired token, on the connector's path only, never from a page. Pairing is the person's action, and on the desktop app only the app's own window can pair. The token is shown once, stored hashed and revocable. | Phase 8's negative tests: unpaired and revoked clients are refused; the token opens no other route. |
 | T10 | Text the person did not write steers the model: blendshape names from an Avatar file, names, descriptions and labels of Library effects and Gestures, and words inside a reference image. | Names are capped in number and length, lose control characters and reach the model as a list of data. Library text reaches the model only as tagged, escaped data. Words inside an image cannot be escaped and are declared not to be instructions. The tools can only author a draft, so the worst result is a poor draft. | An over-long name and one with control characters are dropped; the cap holds; a name worded as an instruction changes no tool behavior. |
 | T11 | A paired client reaches beyond authoring (Phase 8). | A fixed tool list; the token opens no other route; a connection reads and changes only its own drafts; no tool saves, deletes, or takes a path, a URL or a command; no connector call starts a model request (T3). | The tool list is pinned; another connection's draft and an in-app draft read as missing; no model client is built. |
-| T12 | Something leaves the machine through the connector that should not (Phase 8). | D27 and D28: the frame renderer takes only the Included Avatars, a report leaves out the comparison with the person's Avatar, and no tool reads the Library beyond the named examples. | Tool results hold no Library text and no Avatar name; the renderer's existing test. |
-| T13 | Text the connector returns steers the person's agent, which may be able to run commands (Phase 8). | The connector returns only Animama's shipped text, the connection's own drafts and reports that Animama's code builds. Connector conversations take no in-app run, so Library text cannot enter them. | An in-app run on a connector conversation is refused. |
+| T12 | Something leaves the machine through the connector that should not (Phase 8). | D27 and D28: the frame renderer takes only the Included Avatars, a report and a draft's status leave out the comparison with the person's Avatar, and no tool reads the Library beyond the named examples. One fact of the Library is told: whether a Selector ID the client proposes is taken (D24's validation). | Tool results hold no Library text and no Avatar name; a draft the chosen Avatar lacks a name for reads as one it does not; the renderer's existing test. |
+| T13 | Text the connector returns steers the person's agent, which may be able to run commands (Phase 8). | The connector returns only Animama's shipped text, the connection's own drafts and reports that Animama's code builds. Connector conversations take no in-app run, so Library text cannot enter them. The backend takes a report from the page as it takes any: on a self-hosted stack a local program that sends a page's headers can store one, which ADR 0002 already accepts; in the desktop app only the app's own window can. | An in-app run on a connector conversation is refused. |
 | T14 | The connector's token leaks: from the client's configuration, where it is readable, or to a program that takes the port while Animama is closed and receives the client's next call (Phase 8). | Accepted and stated in the instructions. The harm is the authoring tools on the connection's own drafts, and **Revoke** ends it. The extension keeps its code in the operating system's secure storage. | The token is in no log, listing or later answer. |
 | T15 | A client fills the disk or keeps the page busy (Phase 8). | The limits of D30. | Each limit refuses, and the drafts stay. |
 
@@ -376,7 +378,23 @@ provider, and, in Phase 8, an outside client and the backend.
 - [x] G6: the owner approved the connector's design as proposed, D21 to
   D32, and authorized the build (2026-12-13). The live trials still need
   the number of requests he sets for each.
-- [ ] Phase 8: the connector's build (step 3).
+- [x] Phase 8, the connector's build (2026-12-13 and 2026-12-14): commits
+  `7c4853561` to `78ce829c4` on `feat/in-app-generation-phase-8`. Admission
+  by paired token on `/connector/mcp`, connections, the MCP endpoint with
+  eight tools, the page's poll and Connections dialog, the desktop
+  extension, the journey, ADR 0044 and the documentation. The phase's
+  affected checks passed (the check record is in Phase 8). The page was
+  shown to check and draw with its window hidden or minimised, in a headed
+  browser and in the desktop app, once it has been on screen. The
+  high-risk review found one blocking finding, a draft's status that told a
+  client of the chosen Avatar's expression names; it was repaired, and the
+  recheck and the checks half found no other. Two repair rounds.
+- [ ] Phase 8, still open: the live trials in the owner's own Claude
+  clients (an image result read by the model in a Code tab session and in a
+  Claude conversation through the extension, then the check in each
+  client), each within a number of requests he sets; the full pre-push
+  suite (G3); and his decisions on the connection code's form, the Selector
+  ID check and a page that has never been on screen.
 - [ ] Phase 9: acceptance and closing records.
 
 ## Surprises & Discoveries
@@ -566,6 +584,27 @@ The full record is in Phase 8. What was not expected:
 - Found in the build: Node's own `fetch` sends `Sec-Fetch-Mode: cors` on
   every request, so "no `Sec-Fetch-*` header" cannot be the test for "not a
   page". `Origin`, `Sec-Fetch-Site` and `Sec-Fetch-Dest` can.
+
+### Connector build, 2026-12-13 and 2026-12-14
+
+The full record is in Phase 8. What was not expected:
+
+- A Generate page that has never been on screen cannot draw review
+  frames. The preview's canvas is set up only when the page is first shown,
+  and the sheet renderer borrows that canvas's renderer. Once shown, the
+  page checks and draws while minimised, hidden or behind other windows, in
+  a browser and in the desktop app.
+- The guard against bearer credentials in browser code refuses a page that
+  composes an `Authorization` header even as text to show. The backend
+  builds a new connection's setup lines.
+- A draft's status is a way out for what its report holds back. A status
+  told as stored said whether the chosen Avatar lacks a keyed expression
+  name, which the report itself already left out for a client.
+- A draft stored before its project can be deleted by an ordinary read of
+  its conversation, because that read tidies drafts a stopped run left and
+  a connector conversation never has a run.
+- Frontend commands that run at once in one worktree fail each other:
+  each rebuilds `packages/*/dist`. A gate runs them one at a time.
 
 ## Decision Log
 
@@ -791,6 +830,18 @@ The full record is in Phase 8. What was not expected:
 - 2026-12-13, owner: **the narrowed third item of D22 is confirmed**:
   refuse `Origin`, `Sec-Fetch-Site` and `Sec-Fetch-Dest`, and allow
   `Sec-Fetch-Mode`.
+- 2026-12-13, owner: **go-ahead for the hidden-window check in the desktop
+  app**, which drives a real window of the app on his computer.
+- 2026-12-13 and 2026-12-14, agent, during the build: the choices listed in
+  Phase 8's build record, each for the owner to overturn. Two came from the
+  review: **a client is told a draft's status without the comparison with
+  the chosen Avatar**, which applies D28 to the status as well as to the
+  report, and **a new draft is stored with its first version in one
+  transaction** that holds the connection's row.
+- 2026-12-14, open for the owner, with nothing changed for any of them:
+  the connection code's form (a string that is not a URL, or as built);
+  what a refused Selector ID tells a client; and whether a Generate page
+  that has never been on screen should draw frames.
 
 ## Phased implementation
 
@@ -2474,9 +2525,12 @@ Requirements: R9.1 to R9.3; check C4. Threats T3 and T9.
 This phase is planned in outline. Its design is fixed only after a spike and
 the owner's review (G6), because it changes ADR 0002's admission.
 
-Status on 2026-12-13: steps 1 and 2 are done and recorded below, and the
-owner approved the design as proposed at G6, D21 to D32. Step 3, the build,
-is authorized and follows the build order below.
+Status on 2026-12-14: all three steps are done and recorded below. The
+owner approved the design as proposed at G6, D21 to D32, on 2026-12-13. The
+build followed the build order, was reviewed at the high-risk tier and is
+committed on `feat/in-app-generation-phase-8`. Open: the live trials in the
+owner's own Claude clients (G6 item 8), the full pre-push suite (G3), and
+the decisions under "For later phases and the owner" below.
 
 1. Spike (C4), against the clients' current documentation and a real
    install: how Claude Desktop and Claude Code reach a local connector today;
@@ -2981,10 +3035,329 @@ The owner approved all ten as proposed on 2026-12-13.
 9. **The limits (D30).**
 10. **Authorization of step 3,** the build.
 
-Records: the spike and the candidate design above, committed as a
+Records: the spike and the candidate design above were committed as a
 documentation change on branch `feat/in-app-generation-phase-8`, cut from
-`8155045fa`. No code changed and no check, stack or review ran. Code
-Review #1 Findings and Revisions go here.
+`8155045fa`, before any code. The build's record and its review follow.
+
+#### Build record (step 3), 2026-12-13 and 2026-12-14
+
+Built on branch `feat/in-app-generation-phase-8` from `61ca4e8e1` (the
+design as approved), in the order the design set. As built:
+
+- **Admission (D22, D31).** `LocalHTTPAdmission` routes every path under
+  `/connector` to one rule before the page's Host rule. In order: 404
+  unless the composition offers the connector, the path is exactly
+  `/connector/mcp` and the scope is HTTP; 421 unless Host is exactly
+  `127.0.0.1:<port>`; 403 when the request carries `Origin`,
+  `Sec-Fetch-Site` or `Sec-Fetch-Dest`; 405 for a method other than POST;
+  401 `connector_unauthorized` unless exactly one `Authorization` header
+  holds `Bearer` and 20 to 200 URL-safe characters; 413 above 4 MiB; 503
+  while the runtime stops; 401 when no connection has the token. The token
+  opens no other path, and no page credential opens this one. The Vite
+  development proxy passes `/connector/mcp` and refuses the rest of
+  `/connector`. The hosted composition does not install the rule.
+- **Connections (D23).** Table `generation_connections` (revision
+  `generation_connections_20261213`, file `0007_generation_connections.py`)
+  holds a name, the SHA-256 of the token and the times of creation and last
+  use. A token is `amc_` and 43 URL-safe characters from
+  `secrets.token_urlsafe(32)`, returned once by
+  `POST /v1/generation/connections` and compared in constant time. At most
+  five connections; a name of at most 60 characters. Revoking deletes the
+  row, so the next call with its token is refused; the connection's
+  conversations and drafts stay with the person.
+- **The endpoint (D21).** `POST /connector/mcp`, written by hand, JSON in
+  and JSON out, with no stream, session or GET. It answers the handshake
+  revisions 2025-03-26, 2025-06-18 and 2025-11-25 (`initialize`,
+  `notifications/initialized`, `ping`, `tools/list`, `tools/call`) and the
+  stateless revision 2026-07-28 (`server/discover`, the version in
+  `_meta`, the `MCP-Protocol-Version`, `Mcp-Method` and `Mcp-Name` headers,
+  errors -32020 and -32022, and 404 with -32601 for an unknown method). It
+  is absent from the OpenAPI document.
+- **Tools (D24, D28).** The eight tools of the design, on Phase 2's
+  service and validation. `create_draft` starts a conversation of scope
+  `connector` for its draft unless the client names one of its own; a batch
+  is several calls. A new draft is stored with its first version in one
+  transaction that holds the connection's row. `check_draft` and
+  `get_review_frames` wait up to 20 seconds for the page and say so when it
+  is closed or late. A check report and the status a client is told leave
+  out the comparison with the person's Avatar. A connection reads and
+  revises only its own drafts, and none once it is revoked.
+- **Conversations (D25).** A connector conversation is listed on the
+  Generate page under the connection's name, with the request field off,
+  and refuses an in-app run (`409 generation_connector_conversation`).
+- **The page's part (D26, D27).** The open page holds
+  `GET /v1/generation/connector/work?revision=N`, answered within ten
+  seconds or at once when a connector draft waits for checks, a tool wants
+  frames, or a connector conversation changed. An answer lists at most
+  three drafts to check, the newest first, and a stored report wakes the
+  poll again, so a queue drains without waiting. The page checks those
+  drafts in its worker whichever conversation is on screen, uploads reports
+  and sheets through the routes a run uses, and refreshes its lists. Sheets
+  are drawn on the Included Avatars only, returned whole as JPEG images and
+  never stored.
+- **Pairing on the page (D29).** A **Connections** button in the Generate
+  header and on the setup screen opens a dialog that lists, adds and
+  removes connections. A new connection shows once: the command for Claude
+  Code, the extension file and its connection code for the Claude desktop
+  app, and the address with its header for another client. The backend
+  builds these lines; the page shows them and keeps the token in component
+  state only, in no cache or storage. The workspace shows without an in-app
+  model while a connection or a client's conversation exists.
+- **The desktop extension (D29).** `src/frontend/web/connector-extension/`
+  holds a dependency-free stdio bridge, its manifest and a generated copy
+  of the tool list (`packaging/connector_extension.py --check` fails on
+  drift). A Vite plugin packs them into
+  `downloads/animama-authoring.mcpb` in a local build and serves it in
+  development; a hosted build has none. The bridge reaches only
+  `127.0.0.1`, takes the connection code as its one setting, and answers
+  for itself when Animama is not running. It is unsigned.
+- **Limits (D30).** 4 MiB a request, ten drafts a conversation, 50 unsaved
+  drafts a connection, five connections, 120 calls a minute for each
+  connection (`429`), and 20-second waits.
+- **Records (D32).** ADR 0044, with a note in ADR 0002 and a pointer in
+  ADR 0041; the local HTTP, API, data-model, feature, journey and glossary
+  pages; the agent guides. `local-http` is 30.0.0 and `runtime-contracts`
+  0.30.0.
+
+Choices the agent made within the design, each for the owner to overturn:
+
+- **`Sec-Fetch-Mode` is allowed (D22).** Node's `fetch` sends it on a plain
+  POST, so refusing every `Sec-Fetch-*` header would have refused
+  Node-based clients. The owner confirmed this on 2026-12-13.
+- **A new conversation for a draft unless the client names one.** The
+  protocol gives a tool call no conversation to belong to, and one
+  conversation for a whole connection would meet the ten-draft limit after
+  ten drafts.
+- **405 comes before the token check,** so a GET learns nothing about
+  tokens. A browser's request is refused earlier still.
+- **The poll holds ten seconds and lists three drafts,** newest first.
+- **Sheets go whole,** not in halves, until the first live check in a real
+  client says otherwise (G6 item 8).
+- **The page opens a client's newest conversation by itself** only while
+  the conversation on screen is empty and idle. Text typed into that empty
+  conversation's request field is lost when this happens.
+- **The setup lines are built by the backend.** The repository's guard
+  against bearer credentials in browser code refuses a page that composes
+  an `Authorization` header, even as text to show.
+- **The workspace stays** for a client's conversations after their
+  connection is removed and with no in-app model, so their drafts can
+  still be saved.
+
+Test-first note: the admission rule's negative tests were written and
+seen to fail before the rule. The other tests were written alongside
+their code, not before it; the checks reviewer's mutations are the
+evidence that they fail when the behaviour is removed.
+
+Hidden-window proofs (build step 1). A scripted client played a paired
+client (`create_draft`, `check_draft`, `get_review_frames`) against a
+disposable built stack with the deterministic author, while a real window
+held the Generate page. Each round read the page's own
+`document.visibilityState` and counted its animation frames over two
+seconds, so "hidden" below means the page said so and ran none.
+
+| Where | Page state | Check returned | Frames returned |
+| --- | --- | --- | --- |
+| Headed Chrome for Testing, 2026-12-13 | Visible | 0.2 to 0.3 s | 0.8 to 1.5 s, 2 sheets |
+| | Another tab in front | 0.2 s | 2.5 s, 2 sheets |
+| | Window minimised | 0.2 s | 2.0 to 3.0 s, 2 sheets |
+| | Minimised for 330 s (two rounds) | 0.3 and 0.4 s | 5.0 and 3.6 s, 2 sheets |
+| Desktop app, 2026-12-14 (unpackaged shell, Electron 45.3.1, on the stack) | Visible | 0.4 s | 0.7 s, 2 sheets |
+| | Window minimised | 0.3 s | 2.4 s, 2 sheets |
+| | Minimised for 330 s (two rounds) | 0.3 and 0.2 s | 3.8 s each, 2 sheets |
+| | Window hidden | 0.3 s | 2.4 s, 2 sheets |
+| | Window shown again without focus, page still reporting hidden | 0.3 s | 2.2 s, 2 sheets |
+| Desktop app, page never on screen, 2026-12-13 | Window opened without focus and its page reported hidden; then minimised | 11.9 and 11.0 s | Not drawn within 20 s |
+| Chrome for Testing, page never on screen, 2026-12-14 | Window minimised before the page opened | 12.0 s | Not drawn within 20 s |
+| | Shown once, then minimised | 0.4 s | 3.1 s, 2 sheets |
+
+The browser runs of 2026-12-13 used a stack built from `45a54fb2e`, and
+every other run one built from `105d9bd29`; the page's checking and drawing
+code is the same in both.
+
+So D26 holds for a page that has been on screen once since it loaded:
+checks and sheets arrive while the window is minimised (also past the five
+minutes after which a browser slows a hidden page's timers further) or
+hidden. It does not hold for a page that has never been on screen. There
+the preview's canvas is never set up: it stays at the default 300 by 150
+until the page is first shown, since the canvas library waits for a size
+that a never-drawn page does not report. So the sheet renderer, which
+borrows that canvas's renderer (Phase 3), does not exist, and the chosen
+Avatar's expression names never arrive. A check then waits out the
+ten-second allowance for those names, and `get_review_frames` answers
+after its 20 seconds that the frames were not drawn and that the person
+should bring the Generate page to the front. Showing the page once ends
+it. The feature page says so. Whether a never-shown page should be made to
+draw (the sheet renderer would need a renderer of its own when the preview
+has none) is the owner's to decide, and nothing was changed for it. He gave
+the go-ahead for the desktop runs on 2026-12-13.
+
+One desktop run is not counted: its window had entered full screen, which
+macOS does not minimise, so its "minimised" rounds were visible ones. The
+packaged app, with its own services and port, was not part of these runs.
+
+For later phases and the owner:
+
+- **Decisions the build leaves to the owner.** The connection code's form
+  (P8-R1-FA2): a string that is not a URL, such as the port and the token,
+  or the address, `#` and the token as built. What a refused Selector ID
+  tells a client (the design-level point of the review): keep the
+  validation as the assistant's own, or check a client's Selector ID only
+  when the person saves. And whether a Generate page that has never been on
+  screen should draw frames.
+- **The page tries a version's check once** (P8-R1-FA6). When the check of
+  a client's draft fails while its conversation is not on screen, the draft
+  stays `checking` until the person opens it and uses the card's retry, or
+  reloads. Three such drafts hold older ones back in the poll's list.
+- **Several open Generate tabs** each hold one request to the origin for
+  the poll, of the six a browser allows. The desktop app has one window.
+- **Text typed into an empty conversation's request field is lost** when
+  the page opens a client's newest conversation by itself.
+- **The packaged desktop app** was not built or staged with the extension
+  file, so whether the release stage and its audit take
+  `downloads/animama-authoring.mcpb` is not known. The desktop runs above
+  used the unpackaged shell on a stack. The app keeps its port between
+  launches, so a client's address stays valid.
+- **Windows** has run none of this.
+- **The extension** is unsigned, was never installed in the Claude app,
+  and its bridge has met only this plan's tests: whether the app's stdio
+  client opens with `server/discover` is not known.
+- **ADR 0044 and revision `generation_connections_20261213`** are taken
+  here. Another unmerged branch that takes the same ADR number has to
+  move.
+- One desktop test, `tests/fuses.test.mjs` ("keeps Electron's own defaults
+  as recorded"), failed once, in a run that overlapped other commands in
+  this worktree, and passed in every run since. This branch changes nothing
+  under `src/frontend/desktop`. It is noted, not acted on.
+
+Check record, on working tree `0cca8a3f7a934c9f40b4b146c36866dca3dd65b7`
+(HEAD `78ce829c4`) unless a row says otherwise. Nothing under
+`src/frontend` changed after `cd4710aa…` (HEAD `3bafb2515`), and the checks
+reviewer reran the frontend rows on `56e1848d…` with the same results.
+
+| Check | Result |
+| --- | --- |
+| `uv run --no-sync pytest -q -p no:cacheprovider` with the generation, local HTTP, inventory, capability, composition, fresh-install, boundary, packaging, guidance, OpenAPI export and contract files (33 files) | 1,484 passed |
+| `ruff check`; `ruff format --check src/backend/animama tests scripts`; `mypy src/backend/animama tests`; the import boundary; `check_source.py`; `packaging/connector_extension.py --check` | Clean; 1,125 files; 1,017 source files; no forbidden edge; every file covered; exit 0 |
+| The CI policy tests, on `cd4710aa…` and by the checks reviewer on `56e1848d…` | 145 OK |
+| From `src/frontend`: `pnpm openapi-ts:check` | Current, 17 files |
+| From `src/frontend`, on `cd4710aa…`: `pnpm check`; `pnpm web:lint`; `pnpm web:test` through the heavy slot; `pnpm prettier:check`; `pnpm e2e:check:source`; `pnpm desktop:test` | Exit 0; exit 0; 779 files and 7,755 tests passed; clean; exit 0; 50 files and 866 tests passed |
+| The journey `generate-connector-authoring` on a disposable built stack (`animama-gen8`, base port 9400, deterministic author, no credentials) built from `a6cecc3fd`, by the implementer and again by the checks reviewer | 2 passed each time: the setup step and the journey, which pairs in the dialog, plays a paired client through the handshake and all eight tools, sees its draft checked and listed on the page, receives two sheets, and revokes |
+| The hidden-window proofs above | As tabled |
+
+A first run of this gate, on `d8687cfb…`, failed two checks that the build
+then repaired: the guard against bearer text in browser code (the dialog
+composed the header it shows) and a stale generated client. Two more
+failures in that run came from running frontend commands at once in one
+worktree and did not repeat alone.
+
+Not run: the full pre-push suite (the whole backend suite, `pnpm build`,
+`pnpm web:test:browser`), which waits for the owner's go-ahead (G3); the
+fast and full journey suites; the package-set comparison; a packaged
+desktop build; and anything in a real Claude client. The journey did not
+run again after `78ce829c4`, which changes what a malformed message is
+answered and nothing the journey sends. The stack was taken down with its
+volume on 2026-12-14.
+
+#### Code Review #1 Findings
+
+Independent review at the high-risk tier, in two halves. The analysis half
+read working tree `cd4710aa0aa62a45edcaa9c183055b066ddcce9e` (HEAD
+`3bafb2515`) against `61ca4e8e1`. Result: one blocking finding (FA1). It
+found the admission rule, the token's handling, a connection's isolation,
+the limits, the bridge and the migration sound against the bypasses it
+tried.
+
+| Id | Severity | Finding |
+| --- | --- | --- |
+| P8-R1-FA1 | Blocking | `read_draft` and `list_drafts` returned the stored status, which the check-report route sets from the whole report. A draft whose only warning was an expression name the chosen Avatar lacks read `warnings` and any other read `ready`, so a client could key one name a version and learn that Avatar's names (D28, T12). No test went through the route. |
+| P8-R1-FA2 | Should fix | The connection code is the address, `#` and the token. It has the shape of a URL, so an app may make it a link, and opening it leaves the token in a browser's history. |
+| P8-R1-FA3 | Should fix | No test captured the logs for the token, which T14's "in no log line" needs. The code was sound by reading. |
+| P8-R1-FA4 | Should fix | `create_draft` stored the draft, then its project, then the conversation's title, in three transactions. A read of the conversation between the first two deletes a draft without a project. The limits were read in an earlier transaction still, so calls that overlap could pass them together. |
+| P8-R1-FA5 | Should fix | A message whose id is `NaN`, which Python reads as JSON, got an error answer that echoed it and could not be written: a 500. |
+| P8-R1-FA6 | Optional | The page tries a version's check once. A failed check of a connector draft that is not on screen leaves it `checking`: `check_draft` answers "not finished yet" without end, and three such drafts fill the poll's list ahead of older ones, which a comment denied. |
+| P8-R1-FA7 | Optional | A call admitted just before a revocation still revised a draft, or returned a check or frames it was waiting for. Only `create_draft` read the connection again. |
+
+Design-level, not code findings: a refused `selector_id` tells a client
+that a Selector ID exists in the person's Library, which follows from
+"validated as `submit_draft` is" (D24) and sits against D28; and on a
+self-hosted stack a local program that sends a page's headers can store a
+report on a connector draft, whose text then reaches the client's model.
+Not confirmed by the reviewer: whether Vite answers a cross-origin
+preflight for the connector's path in development (the backend refuses the
+request itself), and that each open Generate tab holds one of a browser's
+six connections to the origin for its poll.
+
+The checks half ran on working tree
+`56e1848dcdc9274cab3d1334288f019dc98afaaa` (HEAD `a6cecc3fd`, with the
+repairs below). Result: pass, no blocking finding. It reran every line of
+the check record with the same result, the Prettier check apart, which its
+rules leave to the implementer. Of 62 mutations made on an export of the
+tree, 53 failed a test. Each repair below was among them: the stored status
+told as it stands, the creation without its hold or split in two commits,
+a revoked connection still read, `NaN` still parsed, and the token logged.
+So were every item of the admission rule, the token stored as itself, a
+revoked token still verified, owner scoping dropped, another connection's
+draft reached, an in-app run on a connector conversation, the rate limit
+not applied, the protocol's refusals and the migration's columns. Nine
+survived, which gave three findings; two of the nine change nothing a test
+could see.
+
+| Id | Severity | Finding |
+| --- | --- | --- |
+| P8-R1-FC1 | Should fix | No test covered the reads that P8-R1-FA7 added inside a call: `get_review_frames` after its wait and `revise_draft` before it stores. The revocation test revoked before each call. |
+| P8-R1-FC2 | Should fix | D30's values of 10, 50 and 120 were pinned by no test: each test set the constant or looped over it. |
+| P8-R1-FC3 | Optional | No refusal case sent the page's CSRF marker without a token, so a rule that admitted it passed every test. The shipped rule reads no such header. |
+
+#### Code Review #1 Revisions
+
+| Id | Disposition |
+| --- | --- |
+| P8-R1-FA1 | Fixed. A client is told a status that leaves the comparison out: a draft left with warnings is judged again from its report without `expression_names` (`_status_for_client`), in `read_draft` and `list_drafts`. The listing reads the report only for such drafts. A test stores three reports through the page's route and reads the same status for a draft the Avatar lacks a name for as for one it does not; it failed before the fix. |
+| P8-R1-FA2 | Not changed, and put to the owner. D29 words the code as the address and the token; the `#` between them is the build's. A form that is not a URL, such as the port and the token, would end the concern and changes the bridge's pattern, the dialog and the tests. |
+| P8-R1-FA3 | Test added: pairing, a paired call, a refused call, an unknown token and a revocation log neither a token nor its hash. It passed at once, as the reviewer had read. |
+| P8-R1-FA4 | Fixed. `ConnectionService.add_draft` stores the conversation when a new one is needed, the draft with its first version and the title in one transaction that holds the connection's row from the first read. A test looks at storage from another session after every commit and sees no draft without a project; another makes eight calls at once against a limit of three and gets three drafts. Both failed before the fix. |
+| P8-R1-FA5 | Fixed. `NaN` and the infinities are refused as a parse error, and an id that is not a string or a whole number is never echoed. Test added; it failed before the fix. |
+| P8-R1-FA6 | Partly. `check_draft`'s answer now says what to do when it repeats: ask the person to open the draft on the Generate page, where a failed check can be tried again. The comment is corrected. The page still tries a version once; see the limits below. |
+| P8-R1-FA7 | Fixed. Every read of a conversation, a draft or the listing for a connection reads the connection first, and `get_review_frames` reads the draft again after its wait, so a revoked connection is answered as one whose drafts are gone. The revocation test now covers every tool; it failed before the fix. |
+
+The design-level points are recorded: ADR 0044 and the feature page now
+say that a client learns whether a Selector ID it proposes is taken, and T13
+names the self-hosted case as accepted under ADR 0002. Both are the owner's
+to change.
+
+#### Code Review #2 Findings
+
+Targeted recheck of the repair commit `a6cecc3fd` against `3bafb2515`, by
+the analysis reviewer. Result: no blocking findings. P8-R1-FA1, FA3, FA4,
+FA5 and FA7 are closed, FA6 as described, and FA2's disposition is
+defensible. For FA1 the reviewer tried six report shapes against the
+status a client is told and found no remaining difference with the chosen
+Avatar's names in any tool's status, wording, order, errors or timing. For
+the new creation it found no lock cycle, nothing half stored on a refusal,
+and the stored draft's version and status as before.
+
+| Id | Severity | Finding |
+| --- | --- | --- |
+| P8-R2-FA1 | Optional | The API page and the connections module said a call running at a revocation "writes nothing more". That is exact for a new draft. A revision whose last read came just before the revocation is still stored. |
+| P8-R2-FA2 | Optional | A message with half of a surrogate pair as its id, a tool's name or a declared version still got an answer that could not be written. It predates the repair, and only a paired client's own malformed message does it. |
+| P8-R2-FA3 | Optional | The same gap as P8-R1-FC1 for the frames call. |
+| P8-R2-FA4 | Optional | The log test's guard that something was logged could be met by the HTTP client's own lines. |
+
+#### Code Review #2 Revisions
+
+Commit `78ce829c4`. No third review: the round is tests, wording and one
+guard, and each new test was seen to fail on an export of the tree with its
+behaviour removed (the two re-reads, the guard, the surrogate id and a
+limit).
+
+| Id | Disposition |
+| --- | --- |
+| P8-R1-FC1, P8-R2-FA3 | Fixed. One test revokes the connection while a frames call waits for its sheets and gets a refusal with no image. Another revokes inside a revision, after its first read, and finds the draft unrevised. |
+| P8-R1-FC2 | Fixed. A test pins five connections, ten and 50 drafts, 120 calls a minute, the two 20-second waits and the 4 MiB body. |
+| P8-R1-FC3 | Fixed. The refusal cases now send the page's CSRF marker alone and with `Sec-Fetch-Mode`. |
+| P8-R2-FA1 | Fixed. Both texts now say that a new draft is never stored after a revocation and that any other call is refused at its next read. |
+| P8-R2-FA2 | Fixed. A string id that cannot be written as UTF-8 is refused before a tool runs, and an answer that would quote such text from elsewhere is refused as a message that is not JSON. The test covers an id, a tool's name and an example's name. |
+| P8-R2-FA4 | Fixed. The test requires the app's own lines for pairing, a draft and a revocation among what it captured. |
 
 ### Phase 9: Acceptance and closing records
 
