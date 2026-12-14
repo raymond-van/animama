@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 from collections.abc import AsyncIterator
 from typing import Any
 from uuid import uuid4
@@ -23,6 +24,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from animama.app.generation import connector
+from animama.app.generation.connections import token_hash
 from animama.app.generation.connector_work import MAX_CALLS_PER_MINUTE
 from animama.local.http.composition import install_local_http
 from animama.local.http.config import LocalHTTPConfig
@@ -261,6 +263,93 @@ async def test_a_body_that_is_not_json_and_a_message_that_is_not_a_request_are_r
     assert unknown_tool.json()["error"]["code"] == -32602
     assert unknown_method.json()["error"]["code"] == -32601
     assert (notification.status_code, notification.content) == (202, b"")
+
+
+async def test_a_message_id_that_cannot_be_echoed_is_refused_not_a_broken_answer(installation: _Installation) -> None:
+    """Python reads ``NaN`` as JSON; an answer that echoed it could not be written (review finding P8-R1-FA5)."""
+
+    token = (await installation.pair())["token"]
+    bearer = {"authorization": f"Bearer {token}", "content-type": "application/json"}
+
+    for body in (
+        b'{"jsonrpc":"2.0","id":NaN,"method":5}',
+        b'{"jsonrpc":"2.0","id":Infinity,"method":"ping"}',
+        b'{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"read_draft","arguments":{"draft_id":NaN}}}',
+    ):
+        refused = await installation.outside.post(PATH, headers=bearer, content=body)
+        assert (refused.status_code, refused.json()["error"]["code"]) == (400, -32700), body
+    # An id of a kind no answer may carry is not echoed either.
+    listed = await installation.outside.post(PATH, headers=bearer, json={"jsonrpc": "2.0", "id": [1], "method": 5})
+    assert (listed.status_code, listed.json()["id"]) == (400, None)
+
+
+async def test_the_token_appears_in_no_log_line(installation: _Installation, caplog: pytest.LogCaptureFixture) -> None:
+    """Threat T14: pairing, a paired call, a refused call and a revocation log neither the token nor its hash."""
+
+    caplog.set_level(logging.DEBUG)
+    created = await installation.pair()
+    token = created["token"]
+    made = await installation.create(token)
+    await installation.tool(token, "read_draft", draft_id=made["draft_id"])
+    await installation.tool(token, "read_draft", draft_id="no-such-draft")
+    unknown = "amc_" + "x" * 43
+    assert (await installation.rpc(unknown, "ping")).status_code == 401
+    revoked = await installation.page.delete(f"/v1/generation/connections/{created['connection']['id']}")
+    assert revoked.status_code == 204
+    assert (await installation.rpc(token, "ping")).status_code == 401
+
+    logged = "\n".join(caplog.handler.format(record) + repr(record.__dict__) for record in caplog.records)
+    assert caplog.records, "the calls above log something, or this test proves nothing"
+    for secret in (token, token_hash(token), unknown, token_hash(unknown)):
+        assert secret not in logged
+
+
+async def test_a_drafts_status_tells_a_client_nothing_of_the_chosen_avatar(installation: _Installation) -> None:
+    """Decision D28: no tool's answer differs with the expression names the person's own Avatar has.
+
+    The page reports which keyed names the chosen Avatar lacks, and a draft
+    is left with warnings for them. A client that read that status could key
+    one name a version and learn the Avatar's names (review finding P8-R1-FA1).
+    """
+
+    token = (await installation.pair())["token"]
+    reports = {
+        "lacking": {**PASSED, "expression_names": {"missing": ["OWNER_AVATAR_SECRET_SHAPE"], "avatar_only": []}},
+        "having": {**PASSED, "expression_names": {"missing": [], "avatar_only": ["OWNER_ONLY_SHAPE"]}},
+        "flawed": FAILED,
+    }
+    made = {name: await installation.create(token) for name in reports}
+    for name, report in reports.items():
+        reported = await installation.page.put(
+            f"/v1/generation/drafts/{made[name]['draft_id']}/check-report",
+            json={"version": made[name]["version"], **report},
+        )
+        assert reported.status_code == 200, reported.text
+
+    # The person is still told on the page, where the stored status is theirs to see.
+    stored = {}
+    for name, draft in made.items():
+        snapshot = (await installation.page.get(f"/v1/generation/conversations/{draft['conversation_id']}")).json()
+        stored[name] = snapshot["drafts"][0]["status"]
+    assert stored == {"lacking": "warnings", "having": "ready", "flawed": "warnings"}
+
+    # A client is told the same for a draft whose only warning is a name that Avatar lacks as for one without it.
+    read = {}
+    for name, draft in made.items():
+        answer = await installation.tool(token, "read_draft", draft_id=draft["draft_id"])
+        read[name] = json.loads(answer["content"][0]["text"])["status"]
+        assert "OWNER" not in answer["content"][0]["text"]
+    listing = (await installation.tool(token, "list_drafts"))["content"][0]["text"]
+    listed = {item["draft_id"]: item["status"] for item in json.loads(listing)}
+    expected = {"lacking": "ready", "having": "ready", "flawed": "warnings"}
+    assert read == expected
+    assert {name: listed[draft["draft_id"]] for name, draft in made.items()} == expected
+    assert "OWNER" not in listing
+    checks = {
+        name: (await installation.tool(token, "check_draft", draft_id=draft["draft_id"]))["content"][0]["text"]
+        for name, draft in made.items()
+    }
+    assert "found nothing to fix" in checks["lacking"] and "found nothing to fix" in checks["having"]
 
 
 async def test_a_paired_clients_draft_appears_for_the_page_is_checked_by_it_and_reads_back(

@@ -74,8 +74,8 @@ port on their computer, so an open loopback path is not an option.
    Animama's shipped text, the connection's own drafts, and reports and
    frames the app made of them. It returns nothing from the person's Library
    and nothing of their own Avatar: review frames are drawn on the Included
-   Avatars, and a check report leaves out the comparison with the chosen
-   Avatar's expression names.
+   Avatars, and a check report and a draft's status leave out the comparison
+   with the chosen Avatar's expression names.
 7. **The open Generate page does the checks and frames.** It holds a long
    poll, through which the backend hands it connector drafts to check and
    frames to draw. With no page open the tools say so at once.
@@ -124,6 +124,9 @@ Consequences to accept:
   connection's drafts and reports, and frames of the Included Avatars.
 - A client keys the faces every Avatar plays, not one Avatar's own shapes:
   the chosen Avatar's expression names are not offered to it.
+- A client learns one thing of the person's Library: whether a Selector ID it
+  proposes for a draft is already taken. A draft is validated as the
+  assistant's own are, so that it can be saved as it stands.
 
 ## Alternatives considered
 

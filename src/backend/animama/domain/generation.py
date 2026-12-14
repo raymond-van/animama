@@ -147,7 +147,13 @@ class GenerationConnection:
 
 @dataclass(frozen=True, slots=True)
 class GenerationDraftOutline:
-    """A draft of a connection without its project: what a listing shows."""
+    """A draft of a connection without its project: what a listing shows.
+
+    ``check_report`` is the stored report of a draft left with warnings, and
+    ``None`` for any other draft. A listing for a client needs it to say
+    whether anything but the comparison with the person's Avatar warned
+    (decision D28).
+    """
 
     id: str
     conversation_id: str
@@ -157,6 +163,7 @@ class GenerationDraftOutline:
     version: int
     name: str | None
     saved: bool
+    check_report: Mapping[str, Any] | None = None
 
 
 def connector_generation_scope(connection_id: str, connection_name: str) -> dict[str, Any]:

@@ -8,7 +8,9 @@ from the next request on.
 
 A connection reaches only the conversations it started and the drafts in
 them. Every read here that takes a connection answers a conversation or draft
-of the page, of a creator or of another connection exactly as a missing one.
+of the page, of a creator or of another connection exactly as a missing one,
+and answers a connection that was revoked the same way: a call admitted just
+before the revocation reads and writes nothing after it.
 """
 
 from __future__ import annotations
@@ -16,14 +18,16 @@ from __future__ import annotations
 import hashlib
 import hmac
 import secrets
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
-from typing import Final
+from typing import Any, Final
 from uuid import uuid4
 
 from animama.app.ports.generation_port import GenerationRepository
 from animama.app.ports.uow_port import UnitOfWork
 from animama.domain.generation import (
+    GENERATION_INTENTS,
     GenerationConnection,
     GenerationConversation,
     GenerationDraft,
@@ -56,6 +60,18 @@ class GenerationConnectionNameError(GenerationError):
     """A connection's name is empty, too long or holds a character that cannot be stored."""
 
     code = "generation_connection_name_invalid"
+
+
+class GenerationConversationFullError(GenerationError):
+    """The conversation already holds as many drafts as a connection may put in one."""
+
+    code = "generation_connector_conversation_full"
+
+
+class GenerationUnsavedDraftLimitError(GenerationError):
+    """The connection already has as many unsaved drafts as it may have."""
+
+    code = "generation_connector_unsaved_limit"
 
 
 @dataclass(frozen=True, slots=True)
@@ -179,22 +195,90 @@ class ConnectionService:
 
     # ----------------------------------------- a connection's conversations and drafts
 
-    async def start_conversation(self, owner_user_id: str, connection: GenerationConnection) -> GenerationConversation:
-        """Start an untitled conversation that is this connection's own."""
+    async def add_draft(
+        self,
+        owner_user_id: str,
+        connection_id: str,
+        intent: str,
+        project: Mapping[str, Any],
+        *,
+        conversation_id: str | None,
+        conversation_limit: int,
+        unsaved_limit: int,
+    ) -> GenerationDraft:
+        """Store a new draft with its first version, awaiting the page's checks, in one transaction.
 
-        conversation = await self._repository.add_conversation(
-            conversation_id=str(uuid4()),
-            owner_user_id=owner_user_id,
-            scope=connector_generation_scope(connection.id, connection.name),
-        )
+        The draft goes into ``conversation_id``, one of the connection's own,
+        or into a conversation started for it and named from the project. The
+        caller has already validated ``project``.
+
+        The connection's row is held from the first read to the commit. Two
+        calls of one connection therefore cannot both pass a limit, and the
+        draft is never stored without its project: a read of the conversation
+        deletes a draft without one that no run is writing, and a connector
+        conversation never has a run.
+
+        Raises ``GenerationNotFoundError`` when the connection was revoked or
+        the conversation is not its own, ``GenerationConversationFullError``
+        at ``conversation_limit`` drafts in the conversation, and
+        ``GenerationUnsavedDraftLimitError`` at ``unsaved_limit`` unsaved
+        drafts of the connection. Nothing is stored then.
+        """
+
+        if intent not in GENERATION_INTENTS:
+            raise ValueError(f"Unknown intent: {intent!r}")
+        try:
+            connection = await self._repository.get_connection(
+                owner_user_id=owner_user_id, connection_id=connection_id, for_update=True
+            )
+            if connection is None:
+                raise GenerationNotFoundError
+            if conversation_id is not None:
+                await self.conversation(owner_user_id, connection_id, conversation_id)
+                if await self.conversation_draft_count(owner_user_id, conversation_id) >= conversation_limit:
+                    raise GenerationConversationFullError
+            if await self.unsaved_draft_count(owner_user_id, connection_id) >= unsaved_limit:
+                raise GenerationUnsavedDraftLimitError
+            if conversation_id is None:
+                conversation_id = (
+                    await self._repository.add_conversation(
+                        conversation_id=str(uuid4()),
+                        owner_user_id=owner_user_id,
+                        scope=connector_generation_scope(connection.id, connection.name),
+                    )
+                ).id
+            added = await self._repository.add_draft(
+                draft_id=str(uuid4()),
+                owner_user_id=owner_user_id,
+                conversation_id=conversation_id,
+                intent=intent,
+                status="writing",
+            )
+            if added is None:
+                raise GenerationNotFoundError
+            stored = await self._repository.save_draft(
+                replace(added, project=dict(project), version=added.version + 1, status="checking")
+            )
+            name = project.get("name")
+            if stored is None or not await self._repository.touch_conversation(
+                owner_user_id=owner_user_id,
+                conversation_id=conversation_id,
+                title=name if isinstance(name, str) else None,
+            ):
+                raise GenerationNotFoundError
+        except BaseException:
+            # End the transaction that holds the connection's row, and with it anything half stored.
+            await self._uow.rollback()
+            raise
         await self._uow.commit()
-        return conversation
+        return stored
 
     async def conversation(
         self, owner_user_id: str, connection_id: str, conversation_id: str
     ) -> GenerationConversation:
-        """Return one of the connection's own conversations."""
+        """Return one of the connection's own conversations; a revoked connection has none."""
 
+        await self.get(owner_user_id, connection_id)
         conversation = await self._repository.get_conversation(
             owner_user_id=owner_user_id, conversation_id=conversation_id
         )
@@ -223,6 +307,7 @@ class ConnectionService:
     async def outline(self, owner_user_id: str, connection_id: str) -> list[GenerationDraftOutline]:
         """The connection's drafts without their projects, the newest conversation first."""
 
+        await self.get(owner_user_id, connection_id)
         return await self._repository.list_connector_draft_outlines(
             owner_user_id=owner_user_id, connection_id=connection_id
         )
@@ -252,6 +337,8 @@ __all__ = [
     "ConnectionSetup",
     "GenerationConnectionLimitError",
     "GenerationConnectionNameError",
+    "GenerationConversationFullError",
+    "GenerationUnsavedDraftLimitError",
     "connection_setup",
     "token_hash",
 ]

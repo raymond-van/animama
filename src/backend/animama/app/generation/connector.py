@@ -40,7 +40,7 @@ from animama.resources.authoring_guidance import authoring_guidance
 
 from .check_report import final_status, is_loadable, is_unchecked
 from .clip_edits import JsonObject
-from .connections import ConnectionService
+from .connections import ConnectionService, GenerationConversationFullError, GenerationUnsavedDraftLimitError
 from .connector_work import ConnectorWork
 from .draft_validation import DETAIL_FIELDS, Intent, clip_and_details
 from .prompts import check_report_text
@@ -413,6 +413,29 @@ def _failed(text: str) -> ToolResult:
 
 
 _GONE: Final = "There is no such draft of yours. Use list_drafts to see your drafts."
+
+
+def _without_avatar_names(report: Mapping[str, Any]) -> dict[str, Any]:
+    """A check report as a client may have it: without the comparison with the person's own Avatar (D28)."""
+
+    return {key: value for key, value in report.items() if key != "expression_names"}
+
+
+def _status_for_client(status: str, report: Mapping[str, Any] | None) -> str:
+    """A draft's status as a client is told it, which says nothing of the person's own Avatar (D28).
+
+    Stored, ``warnings`` can mean no more than that the chosen Avatar lacks
+    an expression name the draft keys. Told to a client, the difference
+    between that and ``ready`` would answer, a name a version, which names
+    that Avatar has. So a draft left with warnings is judged again without
+    that comparison. Every other status says nothing of the Avatar.
+    """
+
+    if status != "warnings" or report is None:
+        return status
+    return final_status(_without_avatar_names(report))[0]
+
+
 _PAGE_CLOSED: Final = (
     "Animama's Generate page is not open, so the app cannot {what} now. Ask the person to open the Generate page "
     "in Animama and keep it open, then call this tool again. The draft is stored and waits for them."
@@ -549,23 +572,19 @@ class ConnectorTools:
         conversation_id = arguments.get("conversation_id")
         if conversation_id is not None and not isinstance(conversation_id, str):
             return _failed("conversation_id must be a conversation's id, or left out.")
+        # Refused before the clip is validated when a limit is already met. The limits are decided again,
+        # for good, when the draft is stored.
         async with self._storage() as storage:
-            connection = await storage.connections.get(self._owner, self._connection)
+            await storage.connections.get(self._owner, self._connection)
             if conversation_id is not None:
                 await storage.connections.conversation(self._owner, self._connection, conversation_id)
                 if (
                     await storage.connections.conversation_draft_count(self._owner, conversation_id)
                     >= MAX_CONVERSATION_DRAFTS
                 ):
-                    return _failed(
-                        f"That conversation already holds {MAX_CONVERSATION_DRAFTS} drafts. Leave conversation_id "
-                        "out to start a new one."
-                    )
+                    return self._conversation_full()
             if await storage.connections.unsaved_draft_count(self._owner, self._connection) >= MAX_UNSAVED_DRAFTS:
-                return _failed(
-                    f"This connection already has {MAX_UNSAVED_DRAFTS} drafts the person has not saved. Ask them "
-                    "to save or discard some on Animama's Generate page first."
-                )
+                return self._too_many_unsaved()
         library = await self._library(kind, None)
         working = WorkingDraft(intent=kind)
         reply = run_tool(
@@ -576,19 +595,41 @@ class ConnectorTools:
         )
         if working.outcome != "submitted":
             return self._refusal(reply)
-        project = working.project()
         async with self._storage() as storage:
-            if conversation_id is None:
-                conversation_id = (await storage.connections.start_conversation(self._owner, connection)).id
-            draft = await storage.drafts.create_draft(self._owner, conversation_id, kind)
-            draft = await storage.drafts.store_project(self._owner, draft.id, project, "checking")
-            await storage.connections.wrote(self._owner, conversation_id, title=str(project.get("name", "")))
-        self._work.changed(conversation_id)
+            try:
+                draft = await storage.connections.add_draft(
+                    self._owner,
+                    self._connection,
+                    kind,
+                    working.project(),
+                    conversation_id=conversation_id,
+                    conversation_limit=MAX_CONVERSATION_DRAFTS,
+                    unsaved_limit=MAX_UNSAVED_DRAFTS,
+                )
+            except GenerationConversationFullError:
+                return self._conversation_full()
+            except GenerationUnsavedDraftLimitError:
+                return self._too_many_unsaved()
+        self._work.changed(draft.conversation_id)
         _log.info("Connector draft created", draft_id=draft.id, intent=kind, version=draft.version)
         return ToolResult(
-            _compact({"draft_id": draft.id, "conversation_id": conversation_id, "version": draft.version})
+            _compact({"draft_id": draft.id, "conversation_id": draft.conversation_id, "version": draft.version})
             + "\nThe draft is valid and stored. "
             + self._checks_next()
+        )
+
+    @staticmethod
+    def _conversation_full() -> ToolResult:
+        return _failed(
+            f"That conversation already holds {MAX_CONVERSATION_DRAFTS} drafts. Leave conversation_id out to "
+            "start a new one."
+        )
+
+    @staticmethod
+    def _too_many_unsaved() -> ToolResult:
+        return _failed(
+            f"This connection already has {MAX_UNSAVED_DRAFTS} drafts the person has not saved. Ask them to save "
+            "or discard some on Animama's Generate page first."
         )
 
     async def _revise_draft(self, arguments: Mapping[str, Any]) -> ToolResult:
@@ -644,7 +685,7 @@ class ConnectorTools:
             "conversation_id": draft.conversation_id,
             "kind": draft.intent,
             "version": draft.version,
-            "status": draft.status,
+            "status": _status_for_client(draft.status, draft.check_report),
             "saved": draft.saved_item_id is not None,
         }
         if draft.project is not None:
@@ -666,7 +707,7 @@ class ConnectorTools:
                         "kind": item.intent,
                         "name": item.name,
                         "version": item.version,
-                        "status": item.status,
+                        "status": _status_for_client(item.status, item.check_report),
                         "saved": item.saved,
                     }
                     for item in outline
@@ -691,8 +732,7 @@ class ConnectorTools:
 
     @staticmethod
     def _report_result(draft: GenerationDraft, report: Mapping[str, Any]) -> ToolResult:
-        # The comparison with the person's own Avatar stays in the app: a client is told nothing of that Avatar.
-        shown = {key: value for key, value in report.items() if key != "expression_names"}
+        shown = _without_avatar_names(report)
         status, _ = final_status(shown)
         if not is_loadable(shown):
             opening = (
@@ -737,7 +777,11 @@ class ConnectorTools:
                     return self._report_result(draft, report)
         if not self._work.page_open():
             return ToolResult(_PAGE_CLOSED.format(what="check the draft"))
-        return ToolResult("The checks have not finished yet. Call check_draft again in a moment.")
+        return ToolResult(
+            "The checks have not finished yet. Call check_draft again in a moment. If the answer stays the same, "
+            "ask the person to open this draft on Animama's Generate page, where a check that failed can be "
+            "tried again."
+        )
 
     async def _get_review_frames(self, arguments: Mapping[str, Any]) -> ToolResult:
         draft_id = _text(arguments, "draft_id")
@@ -775,6 +819,9 @@ class ConnectorTools:
                     "to bring its Generate page to the front, then call this tool again."
                 )
             sheets = arrival.result()
+        # Read again under the connection's own rule: it may have been revoked, or the draft discarded,
+        # while the sheets were drawn.
+        await self._current(draft_id)
         if draft.intent == "reaction":
             shown = "Each row is one beat, in time order, and shows the face from the front and from three-quarters."
         else:

@@ -22,9 +22,16 @@ from animama.app.generation.connections import (
     ConnectionService,
     GenerationConnectionLimitError,
     GenerationConnectionNameError,
+    GenerationConversationFullError,
+    GenerationUnsavedDraftLimitError,
 )
 from animama.app.generation.service import GenerationService
-from animama.domain.generation import GenerationNotFoundError
+from animama.domain.generation import (
+    GenerationConnection,
+    GenerationConversation,
+    GenerationNotFoundError,
+    connector_generation_scope,
+)
 from animama.orm.generation import ORMGenerationConnection, ORMGenerationConversation
 
 
@@ -45,6 +52,22 @@ def _services(session: AsyncSession) -> tuple[ConnectionService, GenerationServi
 
 def _owner() -> str:
     return f"owner-{uuid4().hex}"
+
+
+async def _conversation(session: AsyncSession, owner: str, connection: GenerationConnection) -> GenerationConversation:
+    """An empty conversation of the connection, put into storage directly.
+
+    The service starts one only together with its first draft; these tests
+    also need drafts in states a client's call never leaves behind.
+    """
+
+    conversation = await SQLAlchemyGenerationRepository(session).add_conversation(
+        conversation_id=str(uuid4()),
+        owner_user_id=owner,
+        scope=connector_generation_scope(connection.id, connection.name),
+    )
+    await session.commit()
+    return conversation
 
 
 @pytest_asyncio.fixture(autouse=True)
@@ -96,7 +119,7 @@ async def test_revoking_ends_the_token_and_keeps_the_drafts(async_session: Async
     connections, drafts = _services(async_session)
     owner = _owner()
     connection, token = await connections.create(owner, "Claude Code")
-    conversation = await connections.start_conversation(owner, connection)
+    conversation = await _conversation(async_session, owner, connection)
     draft = await drafts.create_draft(owner, conversation.id, "gesture")
     await drafts.store_project(owner, draft.id, _project("Wave"), "checking")
 
@@ -168,12 +191,12 @@ async def test_a_connection_reaches_only_its_own_conversations_and_drafts(async_
     owner = _owner()
     mine, _ = await connections.create(owner, "Claude Code")
     other, _ = await connections.create(owner, "Another client")
-    conversation = await connections.start_conversation(owner, mine)
+    conversation = await _conversation(async_session, owner, mine)
     draft = await drafts.create_draft(owner, conversation.id, "gesture")
     await drafts.store_project(owner, draft.id, _project("Wave"), "checking")
     page = await drafts.create_conversation(owner, {"kind": "page"})
     page_draft = await drafts.create_draft(owner, page.id, "gesture")
-    theirs = await connections.start_conversation(owner, other)
+    theirs = await _conversation(async_session, owner, other)
     their_draft = await drafts.create_draft(owner, theirs.id, "gesture")
 
     assert conversation.scope == {"kind": "connector", "connection_id": mine.id, "connection_name": "Claude Code"}
@@ -190,11 +213,54 @@ async def test_a_connection_reaches_only_its_own_conversations_and_drafts(async_
         await connections.draft(_owner(), mine.id, draft.id)
 
 
+async def test_a_new_draft_is_stored_whole_or_not_at_all(async_session: AsyncSession) -> None:
+    connections, drafts = _services(async_session)
+    owner = _owner()
+    mine, _ = await connections.create(owner, "Claude Code")
+    other, _ = await connections.create(owner, "Another client")
+    limits = {"conversation_limit": 2, "unsaved_limit": 3}
+
+    first = await connections.add_draft(owner, mine.id, "gesture", _project("Shy Wave"), conversation_id=None, **limits)
+    second = await connections.add_draft(
+        owner, mine.id, "gesture", _project("Big Wave"), conversation_id=first.conversation_id, **limits
+    )
+
+    # A draft arrives with its first version, waiting for the page, in a conversation named after the first one.
+    assert (first.status, first.project and first.project["name"]) == ("checking", "Shy Wave")
+    assert second.conversation_id == first.conversation_id and second.version == first.version
+    kept = await drafts.get_conversation(owner, first.conversation_id)
+    assert kept.conversation.title == "Shy Wave"
+    assert kept.conversation.scope == {"kind": "connector", "connection_id": mine.id, "connection_name": "Claude Code"}
+    assert [draft.id for draft in kept.drafts] == [first.id, second.id]
+
+    with pytest.raises(GenerationConversationFullError):
+        await connections.add_draft(
+            owner, mine.id, "gesture", _project("Third"), conversation_id=first.conversation_id, **limits
+        )
+    # Another connection's conversation, and a conversation of the page, read as missing.
+    page = await drafts.create_conversation(owner, {"kind": "page"})
+    for conversation_id in (first.conversation_id, page.id):
+        with pytest.raises(GenerationNotFoundError):
+            await connections.add_draft(
+                owner, other.id, "gesture", _project("Theirs"), conversation_id=conversation_id, **limits
+            )
+    await connections.add_draft(owner, mine.id, "gesture", _project("Third"), conversation_id=None, **limits)
+    with pytest.raises(GenerationUnsavedDraftLimitError):
+        await connections.add_draft(owner, mine.id, "gesture", _project("Fourth"), conversation_id=None, **limits)
+    await connections.revoke(owner, other.id)
+    with pytest.raises(GenerationNotFoundError):
+        await connections.add_draft(owner, other.id, "gesture", _project("Late"), conversation_id=None, **limits)
+    # Every refusal stored nothing: no draft and no conversation started for one.
+    assert len(await connections.outline(owner, mine.id)) == 3
+    listed = [conversation.id for conversation in await drafts.list_conversations(owner)]
+    assert len(listed) == 3 and page.id in listed
+
+
 async def test_an_outline_lists_a_connections_drafts_without_their_projects(async_session: AsyncSession) -> None:
     connections, drafts = _services(async_session)
     owner = _owner()
     connection, _ = await connections.create(owner, "Claude Code")
-    conversation = await connections.start_conversation(owner, connection)
+    conversation = await _conversation(async_session, owner, connection)
     first = await drafts.create_draft(owner, conversation.id, "gesture")
     await drafts.store_project(owner, first.id, _project("Shy Wave"), "checking")
     await connections.wrote(owner, conversation.id, title="Shy Wave")
@@ -223,7 +289,7 @@ async def test_drafts_awaiting_checks_are_the_unchecked_connector_drafts_newest_
     connections, drafts = _services(async_session)
     owner = _owner()
     connection, _ = await connections.create(owner, "Claude Code")
-    conversation = await connections.start_conversation(owner, connection)
+    conversation = await _conversation(async_session, owner, connection)
     waiting = []
     for name in ("One", "Two", "Three"):
         draft = await drafts.create_draft(owner, conversation.id, "gesture")

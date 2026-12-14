@@ -628,6 +628,10 @@ so and adds none.
 - **Another client:** the address and the header `Authorization: Bearer
   <token>`, wherever that client takes an HTTP MCP server.
 
+The backend builds these lines and returns them with the new connection;
+the dialog shows them as given. Browser code composes no credential header,
+which `tests/test_accountless_repository_boundaries.py` enforces.
+
 The client's model works with eight tools: it reads Animama's authoring
 guide and the Included examples, writes a draft, asks for the app's checks,
 revises, and looks at review frames. It cannot save, delete or restore
@@ -651,14 +655,29 @@ it is checked when the page is next opened; the checks and frames tools tell
 the client's model to ask for the page to be opened. With Animama closed the
 client cannot connect at all.
 
+The page keeps checking and drawing while its window is minimised, hidden or
+behind another window, provided it has been on screen once since it loaded.
+The preview's canvas is set up the first time the page is shown, and frames
+are drawn on its renderer. A page that has never been on screen, such as a
+tab opened in the background or a window that opened behind others, has no
+renderer yet: a check then takes about ten seconds, because the worker waits
+that long for the chosen Avatar's expression names, and frames are not
+drawn. The frames tool then tells the client's model to ask for the page to
+be brought to the front.
+
 What the client's model is sent goes to that client's provider, under the
 person's own agreement with it: the tools' descriptions, Animama's authoring
 guidance, the Included examples, the connection's own drafts with their
 validation problems and check findings, and review frames, which show only
 the Included Avatars. A check report is passed on without the comparison
-with the chosen Avatar's expression names. Nothing of the person's own
-Avatar is sent, no Library item beyond those examples, and none of the
-assistant's own conversations, drafts or reference images.
+with the chosen Avatar's expression names, and a draft's status is told
+without it: a draft whose only warning is a name the chosen Avatar lacks
+reads `ready` to the client and `warnings` on the page.
+Nothing of the person's own Avatar is sent, no Library item beyond those
+examples, and none of the assistant's own conversations, drafts or reference
+images. One fact of the Library does reach a client: a draft is refused when
+the Selector ID it proposes is already taken, as the assistant's own drafts
+are.
 
 The token is readable where the client keeps it: Claude Code stores the
 header in its own configuration file, and the extension's code is kept in

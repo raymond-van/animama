@@ -152,6 +152,12 @@ def _json(status: int, body: dict[str, Any]) -> Response:
     return JSONResponse(body, status_code=status, headers={"cache-control": "no-store"})
 
 
+def _not_json(constant: str) -> None:
+    """Refuse ``NaN`` and the infinities, which Python reads and JSON does not have: no answer could carry one."""
+
+    raise ValueError(f"not JSON: {constant}")
+
+
 async def answer_connector_request(request: Request, principal: RequestPrincipal) -> Response:
     """Answer one message of a paired client.
 
@@ -173,7 +179,7 @@ async def answer_connector_request(request: Request, principal: RequestPrincipal
             headers={"cache-control": "no-store", "retry-after": "10"},
         )
     try:
-        message = json.loads(await request.body())
+        message = json.loads(await request.body(), parse_constant=_not_json)
     except (ValueError, RecursionError):
         refused = connector_protocol.parse_error()
         return _json(refused.status, refused.body or {})

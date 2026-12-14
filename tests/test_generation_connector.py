@@ -20,7 +20,7 @@ from uuid import uuid4
 
 import pytest
 import pytest_asyncio
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from animama.adapters.repositories.sqlalchemy.generation_repo import SQLAlchemyGenerationRepository
@@ -31,7 +31,7 @@ from animama.app.generation.connector import ConnectorStorage, ConnectorTools, T
 from animama.app.generation.connector_work import MAX_CALLS_PER_MINUTE, ConnectorWork
 from animama.app.generation.review_frames import ReviewFrameStore, ReviewSheet
 from animama.app.generation.service import CheckReportSignal, GenerationService
-from animama.orm.generation import ORMGenerationConnection, ORMGenerationConversation
+from animama.orm.generation import ORMGenerationConnection, ORMGenerationConversation, ORMGenerationDraft
 from animama.resources.authoring_guidance import GESTURE_GUIDANCE_FILES, REACTION_GUIDANCE_FILES, authoring_guidance
 
 REPOSITORY = Path(__file__).parents[1]
@@ -389,10 +389,16 @@ async def test_a_connection_reaches_no_draft_but_its_own(
 
 async def test_a_revoked_connection_writes_nothing_more(client: _Client) -> None:
     made = await client.created()
+    await _page_reports(client, made["draft_id"], made["version"], PASSED)
     async with client.storage() as storage:
         await storage.connections.revoke(client.owner, client.connection_id)
 
     assert (await client.call("create_draft", **GESTURE)).is_error
+    # Nor does a call admitted just before the revocation read, revise, check or draw what it made.
+    assert (await client.call("revise_draft", draft_id=made["draft_id"], name="Still mine")).is_error
+    for tool in ("read_draft", "check_draft", "get_review_frames"):
+        assert (await client.call(tool, draft_id=made["draft_id"])).is_error, tool
+    assert (await client.call("list_drafts")).is_error
     # The draft it made stays, for the person.
     async with client.storage() as storage:
         assert (await storage.drafts.get_draft(client.owner, made["draft_id"])).project is not None
@@ -417,6 +423,56 @@ async def test_a_conversation_holds_ten_drafts_and_a_connection_fifty_unsaved(
         await storage.drafts.mark_saved(client.owner, third["draft_id"], "library-item")
     await client.created()
     assert len(json.loads((await client.call("list_drafts")).text)) == 4
+
+
+async def test_a_new_draft_is_never_stored_without_its_clip(
+    client: _Client, async_session_factory: async_sessionmaker[AsyncSession], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A read of the conversation deletes a draft without a project that no run is writing.
+
+    A connector conversation never has a run, so a draft committed before
+    its project could be deleted by the page's next read of the conversation
+    (review finding P8-R1-FA4). Every commit of a creation is looked at from
+    another session.
+    """
+
+    without_a_project: list[int] = []
+    commit = SQLAlchemyUnitOfWork.commit
+
+    async def watched(self: SQLAlchemyUnitOfWork) -> None:
+        await commit(self)
+        async with async_session_factory() as other:
+            drafts = await other.execute(
+                select(ORMGenerationDraft).where(ORMGenerationDraft.owner_user_id == client.owner)
+            )
+            without_a_project.append(sum(1 for draft in drafts.scalars() if draft.project is None))
+
+    monkeypatch.setattr(SQLAlchemyUnitOfWork, "commit", watched)
+
+    first = await client.created()
+    await client.created(conversation_id=first["conversation_id"])
+
+    assert without_a_project and set(without_a_project) == {0}
+
+
+async def test_calls_made_at_once_cannot_pass_a_limit_together(
+    client: _Client, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Threat T15: the limits hold for calls that overlap, not only for calls made one after another."""
+
+    monkeypatch.setattr(connector, "MAX_UNSAVED_DRAFTS", 3)
+    results = await asyncio.gather(*(client.call("create_draft", **GESTURE) for _ in range(8)))
+
+    assert sum(1 for result in results if not result.is_error) == 3
+    assert len(json.loads((await client.call("list_drafts")).text)) == 3
+
+    monkeypatch.setattr(connector, "MAX_UNSAVED_DRAFTS", 50)
+    monkeypatch.setattr(connector, "MAX_CONVERSATION_DRAFTS", 2)
+    conversation_id = json.loads((await client.call("list_drafts")).text)[0]["conversation_id"]
+    more = await asyncio.gather(
+        *(client.call("create_draft", **{**GESTURE, "conversation_id": conversation_id}) for _ in range(6))
+    )
+    assert sum(1 for result in more if not result.is_error) == 1
 
 
 # ---------------------------------------------------------------- the page's part

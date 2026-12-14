@@ -156,7 +156,11 @@ class GenerationRepository(Protocol):
         """Return the owner's connections, the oldest first."""
         ...
 
-    async def get_connection(self, *, owner_user_id: str, connection_id: str) -> GenerationConnection | None: ...
+    async def get_connection(
+        self, *, owner_user_id: str, connection_id: str, for_update: bool = False
+    ) -> GenerationConnection | None:
+        """Return a connection. ``for_update`` holds its row until the transaction ends."""
+        ...
 
     async def delete_connection(self, *, owner_user_id: str, connection_id: str) -> bool:
         """Delete a connection; ``False`` when there was none. Its conversations and drafts stay."""
@@ -191,7 +195,10 @@ class GenerationRepository(Protocol):
     async def list_connector_draft_outlines(
         self, *, owner_user_id: str, connection_id: str
     ) -> list[GenerationDraftOutline]:
-        """The drafts in the connection's conversations without their projects, the newest conversation first."""
+        """The drafts in the connection's conversations without their projects, the newest conversation first.
+
+        Each draft left with warnings comes with its check report, and no other does.
+        """
         ...
 
     async def list_connector_drafts_awaiting_checks(self, *, owner_user_id: str, limit: int) -> list[GenerationDraft]:

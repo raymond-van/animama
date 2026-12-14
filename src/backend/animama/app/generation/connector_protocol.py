@@ -74,6 +74,15 @@ def parse_error() -> Answer:
     return _error(None, PARSE_ERROR, "Parse error", status=400)
 
 
+def _echoed_id(message: Mapping[str, Any]) -> str | int | None:
+    """The message's id when an answer may carry it: a string or a whole number. Anything else is not echoed."""
+
+    message_id = message.get("id")
+    if isinstance(message_id, bool) or not isinstance(message_id, str | int):
+        return None
+    return message_id
+
+
 def _server_info(version: str) -> JsonObject:
     return {"name": SERVER_NAME, "title": SERVER_TITLE, "version": version}
 
@@ -103,15 +112,15 @@ async def answer(message: object, *, headers: Mapping[str, str], server_version:
     if method is None and ("result" in message or "error" in message):
         return Answer(202)
     if not isinstance(method, str):
-        return _error(message.get("id"), INVALID_REQUEST, "Invalid request", status=400)
+        return _error(_echoed_id(message), INVALID_REQUEST, "Invalid request", status=400)
     params = message.get("params", {})
     if not isinstance(params, dict):
-        return _error(message.get("id"), INVALID_PARAMS, "Invalid params", status=400)
+        return _error(_echoed_id(message), INVALID_PARAMS, "Invalid params", status=400)
     if "id" not in message:
         # A notification, such as the handshake's ``notifications/initialized``: nothing is answered.
         return Answer(202)
-    message_id = message["id"]
-    if isinstance(message_id, bool) or not isinstance(message_id, str | int):
+    message_id = _echoed_id(message)
+    if message_id is None:
         return _error(None, INVALID_REQUEST, "Invalid request", status=400)
 
     meta = params.get("_meta")

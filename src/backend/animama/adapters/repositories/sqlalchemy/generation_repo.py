@@ -364,7 +364,9 @@ class SQLAlchemyGenerationRepository(GenerationRepository):
         )
         return [generation_connection_orm_to_domain(orm) for orm in (await self._s.execute(statement)).scalars()]
 
-    async def get_connection(self, *, owner_user_id: str, connection_id: str) -> GenerationConnection | None:
+    async def get_connection(
+        self, *, owner_user_id: str, connection_id: str, for_update: bool = False
+    ) -> GenerationConnection | None:
         statement = (
             select(ORMGenerationConnection)
             .where(
@@ -373,6 +375,8 @@ class SQLAlchemyGenerationRepository(GenerationRepository):
             )
             .execution_options(populate_existing=True)
         )
+        if for_update:
+            statement = statement.with_for_update()
         orm = (await self._s.execute(statement)).scalar_one_or_none()
         return generation_connection_orm_to_domain(orm) if orm is not None else None
 
@@ -465,7 +469,8 @@ class SQLAlchemyGenerationRepository(GenerationRepository):
     async def list_connector_draft_outlines(
         self, *, owner_user_id: str, connection_id: str
     ) -> list[GenerationDraftOutline]:
-        # Plain columns and one key of the project: a listing never loads a clip.
+        # Plain columns and one key of the project: a listing never loads a clip. The report is read only
+        # for a draft left with warnings, whose listing has to tell what warned.
         rows = await self._s.execute(
             select(
                 ORMGenerationDraft.id,
@@ -476,6 +481,9 @@ class SQLAlchemyGenerationRepository(GenerationRepository):
                 ORMGenerationDraft.version,
                 ORMGenerationDraft.project["name"].as_string().label("name"),
                 ORMGenerationDraft.saved_item_id,
+                case((ORMGenerationDraft.status == "warnings", ORMGenerationDraft.check_report), else_=None).label(
+                    "check_report"
+                ),
             )
             .join(ORMGenerationConversation, ORMGenerationConversation.id == ORMGenerationDraft.conversation_id)
             .where(*self._in_connector_conversation(owner_user_id, connection_id))
@@ -497,6 +505,7 @@ class SQLAlchemyGenerationRepository(GenerationRepository):
                 version=int(row.version),
                 name=row.name if isinstance(row.name, str) else None,
                 saved=row.saved_item_id is not None,
+                check_report=row.check_report if isinstance(row.check_report, Mapping) else None,
             )
             for row in rows
         ]
@@ -515,7 +524,8 @@ class SQLAlchemyGenerationRepository(GenerationRepository):
                 ),
             )
             # The newest first: a client is usually waiting on the draft it just wrote, and a draft whose
-            # check keeps failing can then never hold back the ones written after it.
+            # check failed cannot hold back the ones written after it. As many such drafts as the limit do
+            # hold back older ones, until the page is reloaded or the person tries their checks again.
             .order_by(ORMGenerationDraft.updated_at.desc(), ORMGenerationDraft.id)
             .limit(limit)
             .execution_options(populate_existing=True)

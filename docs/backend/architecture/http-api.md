@@ -1483,9 +1483,13 @@ waiting for the page's checks in a connector conversation, which holds at
 most ten drafts; a connection holds at most 50 the person has not saved. A
 connection reads and changes only the drafts it wrote. `check_draft` and
 `get_review_frames` wait up to 20 seconds for the page and say at once when
-none is open. A check report is returned without its `expression_names`.
-No tool saves, deletes or restores a draft, and no connector call makes a
-model request.
+none is open. A check report is returned without its `expression_names`,
+and `read_draft` and `list_drafts` tell a draft's status as that report
+gives it. A new draft is stored with its first version in one transaction
+that holds the connection's row, so calls that overlap cannot pass a limit
+together, and a call still running when its connection is revoked reads and
+writes nothing more. No tool saves, deletes or restores a draft, and no
+connector call makes a model request.
 
 ### Drafts
 
